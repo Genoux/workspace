@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Clipboard history behind the QuickShell clipboard popover.
+#   system-clipboard watch    record every copy; autostart runs it once per session
+#   system-clipboard record   save the current clipboard; `watch` runs it on each copy
+# QuickShell cannot record on its own: Wayland only lets the focused window read
+# the clipboard, and the shell is never focused while you copy in other apps.
+set -euo pipefail
+
+CLIPBOARD_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/clipboard"
+HISTORY_FILE="$CLIPBOARD_DIR/history.json"
+IMAGE_DIR="$CLIPBOARD_DIR/images"
+HISTORY_LIMIT=100
+TEXT_LIMIT_BYTES=262144
+
+usage() {
+    echo "usage: system-clipboard watch|record" >&2
+    exit 2
+}
+
+watch_clipboard() {
+    mkdir -p "$IMAGE_DIR"
+    exec wl-paste --watch "$0" record
+}
+
+# Adds the entry on top; an identical earlier copy moves up instead of repeating.
+add_entry() {
+    local value_file="$1" image_path="$2"
+    [[ -s $HISTORY_FILE ]] || echo '{"entries":[]}' >"$HISTORY_FILE"
+    jq --rawfile value "$value_file" --arg filePath "$image_path" \
+        --arg recorded "$(date -Iseconds)" --argjson limit "$HISTORY_LIMIT" '
+        .entries = ([{value: $value, filePath: $filePath, recorded: $recorded}]
+            + [.entries[] | select(.value != $value or .filePath != $filePath)])[:$limit]
+    ' "$HISTORY_FILE" >"$HISTORY_FILE.tmp"
+    # Replaced, never rewritten in place, so the popover never reads half a file.
+    mv "$HISTORY_FILE.tmp" "$HISTORY_FILE"
+}
+
+remove_unlisted_images() {
+    local image listed
+    listed="$(jq -r '.entries[].filePath | select(. != "")' "$HISTORY_FILE")"
+    for image in "$IMAGE_DIR"/*.png; do
+        [[ -e $image && $'\n'$listed$'\n' != *$'\n'$image$'\n'* ]] && rm -f "$image"
+    done
+    return 0
+}
+
+record_clipboard() {
+    # The copied content arrives on stdin in a type wl-paste picks; it is read
+    # again below by explicit type instead.
+    cat >/dev/null
+    # wl-clipboard sets "sensitive" for password-manager copies and "nil" or
+    # "clear" when the clipboard emptied; only real data is recorded.
+    [[ ${CLIPBOARD_STATE:-data} == data ]] || return 0
+
+    local types capture image_path=""
+    types="$(wl-paste --list-types)" || return 0
+    mkdir -p "$IMAGE_DIR"
+    capture="$(mktemp "$CLIPBOARD_DIR/capture.XXXXXX")"
+    trap 'rm -f "$capture"' RETURN
+
+    if [[ $'\n'$types == *$'\n'text/plain* || $'\n'$types == *$'\n'UTF8_STRING* ]]; then
+        wl-paste --no-newline --type text >"$capture" || return 0
+        (($(stat -c %s "$capture") <= TEXT_LIMIT_BYTES)) || return 0
+        [[ -n $(tr -d '[:space:]' <"$capture") ]] || return 0
+    elif [[ $'\n'$types == *$'\n'image/png* ]]; then
+        wl-paste --type image/png >"$capture" || return 0
+        image_path="$IMAGE_DIR/$(sha256sum "$capture" | cut -c1-32).png"
+        mv "$capture" "$image_path"
+        : >"$capture"
+    else
+        return 0
+    fi
+
+    exec {lock}>"$CLIPBOARD_DIR/.lock"
+    flock "$lock"
+    add_entry "$capture" "$image_path"
+    remove_unlisted_images
+}
+
+case "${1:-}" in
+watch) watch_clipboard ;;
+record) record_clipboard ;;
+*) usage ;;
+esac

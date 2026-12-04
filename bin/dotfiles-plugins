@@ -1,0 +1,90 @@
+#!/bin/bash
+# summary: Install or update oh-my-zsh, zsh plugins and Hyprland plugins from packages/
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+ohmyzsh="$HOME/.oh-my-zsh"
+
+# Clones when missing, fast-forwards otherwise; a repo that cannot update is
+# reported and left as it is.
+sync_repo() {
+    local url="$1" destination="$2"
+    if [[ ! -d $destination/.git ]]; then
+        git clone --quiet --depth 1 "$url" "$destination" && log_info "installed $(basename "$destination")"
+    else
+        git -C "$destination" pull --quiet --ff-only || log_warn "could not update $(basename "$destination")"
+    fi
+}
+
+sync_zsh() {
+    local line name url
+    # A plain clone, not the upstream installer: that one rewrites ~/.zshrc.
+    sync_repo https://github.com/ohmyzsh/ohmyzsh.git "$ohmyzsh"
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        [[ $line == *:* ]] || continue
+        name="${line%%:*}"
+        url="${line#*:}"
+        sync_repo "${url// /}" "$ohmyzsh/custom/plugins/${name// /}"
+    done <"$DOTFILES_PATH/packages/zsh-plugins.package"
+}
+
+# hyprpm revokes the sudo ticket after every command; lib/hyprpm-sudo/sudo keeps it.
+hyprpm() {
+    PATH="$DOTFILES_PATH/lib/hyprpm-sudo:$PATH" command hyprpm "$@"
+}
+
+# "name enabled" per plugin hyprpm knows, colours stripped.
+hyprpm_plugins() {
+    hyprpm list 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk '/Plugin / { name = $NF } /enabled:/ && name { print name, $NF; name = "" }'
+}
+
+sync_hyprland() {
+    local -A wanted=()
+    local line name url state
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        [[ $line == *=* ]] || continue
+        name="${line%%=*}"
+        url="${line#*=}"
+        wanted[${name// /}]="${url// /}"
+    done <"$DOTFILES_PATH/packages/hyprland-plugins.package"
+    ((${#wanted[@]})) || return 0
+    type -P hyprpm >/dev/null || {
+        log_warn "hyprpm is missing; Hyprland plugins skipped"
+        return 0
+    }
+    # hyprpm talks to the running compositor.
+    HYPRLAND_INSTANCE_SIGNATURE="$(hyprland_signature)"
+    if [[ -z $HYPRLAND_INSTANCE_SIGNATURE ]]; then
+        log_warn "no Hyprland session is running; plugins are rebuilt on the next update inside one"
+        return 0
+    fi
+    export HYPRLAND_INSTANCE_SIGNATURE
+
+    # Rebuilds the headers and every plugin against the installed Hyprland; after
+    # a Hyprland upgrade, stale plugins are refused at load ("version mismatch").
+    # Answers come from a redirect, not `yes |`: under pipefail, yes dying of
+    # SIGPIPE when hyprpm exits would fail a successful run.
+    hyprpm update >/dev/null < <(yes) || log_warn "hyprpm update failed; plugins may not load until it succeeds"
+    for name in "${!wanted[@]}"; do
+        hyprpm_plugins | grep -q "^$name " && continue
+        if hyprpm add "${wanted[$name]}" >/dev/null < <(yes); then
+            log_info "added Hyprland plugin $name"
+        else
+            log_warn "could not add Hyprland plugin $name"
+        fi
+    done
+    while read -r name state; do
+        if [[ -n ${wanted[$name]:-} && $state != true ]]; then
+            hyprpm enable "$name" >/dev/null && log_info "enabled Hyprland plugin $name"
+        elif [[ -z ${wanted[$name]:-} && $state == true ]]; then
+            hyprpm disable "$name" >/dev/null && log_info "disabled Hyprland plugin $name (not in hyprland-plugins.package)"
+        fi
+    done < <(hyprpm_plugins)
+}
+
+acquire_lock
+sync_zsh
+sync_hyprland

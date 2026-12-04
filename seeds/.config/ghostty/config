@@ -1,0 +1,2 @@
+# Shared defaults; your own settings go below and win over them.
+config-file = ~/.local/share/dotfiles/defaults/ghostty/config

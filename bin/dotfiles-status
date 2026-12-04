@@ -1,0 +1,69 @@
+#!/bin/bash
+# summary: Show system health (--json for machine-readable output)
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+# shellcheck source=../lib/migrations.sh
+source "$DOTFILES_PATH/lib/migrations.sh"
+
+# null, not [], when systemd cannot be queried: unknown is not healthy.
+failed_units_json() {
+    local output
+    if output="$(systemctl "$@" --failed --plain --no-legend 2>/dev/null)"; then
+        awk 'NF { print $1 }' <<<"$output" | jq -R . | jq -s .
+    else
+        echo null
+    fi
+}
+
+status_json() {
+    local version root_free root_used update
+    version="$(git -C "$DOTFILES_PATH" describe --tags --match '[0-9]*' --always --dirty 2>/dev/null || echo unknown)"
+    read -r root_free root_used < <(df -B1 --output=avail,pcent / | tail -n 1)
+    update="$(jq -e --slurpfile check <(jq -e . "$DOTFILES_STATE/check.json" 2>/dev/null || echo null) ". + {check: \$check[0]}" "$DOTFILES_STATE/update.json" 2>/dev/null || echo null)"
+
+    jq -n \
+        --arg version "$version" \
+        --arg mode "$(install_mode)" \
+        --arg path "$(active_path || true)" \
+        --arg role "$(host_value ROLE)" \
+        --arg gpu "$(host_value GPU)" \
+        --arg cpu "$(host_value CPU)" \
+        --argjson pending "$(pending_migrations | xargs -r -n 1 basename | jq -R . | jq -s .)" \
+        --argjson failed_system "$(failed_units_json)" \
+        --argjson failed_user "$(failed_units_json --user)" \
+        --argjson root_free "$root_free" \
+        --argjson root_used "${root_used%\%}" \
+        --argjson update "$update" \
+        --arg last_backup "$(cat "$DOTFILES_STATE/last-backup" 2>/dev/null || true)" \
+        '{
+            version: $version,
+            mode: $mode,
+            path: (if $path == "" then null else $path end),
+            host: (if $role == "" then null else {role: $role, gpu: $gpu, cpu: $cpu} end),
+            migrations_pending: $pending,
+            failed_units: {system: $failed_system, user: $failed_user},
+            disk: {root_free_bytes: $root_free, root_used_percent: $root_used},
+            update: $update,
+            last_backup: (if $last_backup == "" then null else $last_backup end)
+        }'
+}
+
+render_human() {
+    jq -r '
+        def units: if . == null then "unknown" elif length == 0 then "none" else join(", ") end;
+        "Version     \(.version)",
+        "Mode        \(.mode) (\(.path // "not installed"))",
+        "Host        \(if .host == null then "not configured" else "\(.host.role), \(.host.gpu) gpu, \(.host.cpu) cpu" end)",
+        "Migrations  \(.migrations_pending | length) pending",
+        "Failed      system: \(.failed_units.system | units); user: \(.failed_units.user | units)",
+        "Disk        \(.disk.root_free_bytes / 1073741824 | floor) GiB free (\(.disk.root_used_percent)% used)",
+        "Update      \(if .update == null then "never updated" else "\(.update.version) at \(.update.updated_at)\(if .update.check.release_available == true then "; \(.update.check.latest) available" else "" end)\(if .update.warning then " (\(.update.warning))" else "" end)" end)",
+        "Backup      \(.last_backup // "never")"
+    '
+}
+
+case ${1:-} in
+--json) status_json ;;
+"") status_json | render_human ;;
+*) die "usage: dotfiles status [--json]" ;;
+esac

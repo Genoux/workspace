@@ -1,0 +1,5 @@
+#!/bin/bash
+# Opens `dotfiles update` in a floating terminal, or focuses the one already
+# running. The terminal waits for a key at the end so the summary stays readable.
+exec "$(dirname "$(readlink -f "$0")")/launch-or-focus" "System Update" \
+    "$HOME/.local/share/dotfiles/bin/dotfiles" dotfiles-update update

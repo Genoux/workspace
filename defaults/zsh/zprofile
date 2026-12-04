@@ -1,0 +1,5 @@
+# Shared login-shell environment, sourced by ~/.zprofile and ~/.profile.
+export GTK_USE_PORTAL=0
+export CHROME_FLAGS="--enable-features=UseOzonePlatform --ozone-platform=wayland"
+export PATH="$HOME/.local/share/dotfiles/bin:$HOME/.local/bin:$PATH"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

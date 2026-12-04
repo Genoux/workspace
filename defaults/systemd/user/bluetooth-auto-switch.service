@@ -1,0 +1,12 @@
+[Unit]
+Description=Auto-switch audio to Bluetooth devices
+After=pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/dotfiles/bin/system-bluetooth-audio-switch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

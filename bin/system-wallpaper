@@ -1,0 +1,92 @@
+#!/bin/bash
+# Usage: system-wallpaper [image | --restore]
+#   no argument  pick a random wallpaper from assets/wallpapers, apply it, regenerate the theme
+#   image        apply that image and regenerate the theme
+#   --restore    re-apply the current wallpaper only (after resume); no theme change
+set -euo pipefail
+
+dotfiles="$HOME/.local/share/dotfiles"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+current="$state/wallpaper.jpg"
+awww_settings="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallpaper-awww.conf"
+
+random_wallpaper() {
+    local -a images
+    mapfile -t images < <(find -L "$dotfiles/assets/wallpapers" -maxdepth 1 -type f \
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \))
+    ((${#images[@]})) || {
+        echo "system-wallpaper: no images in $dotfiles/assets/wallpapers" >&2
+        exit 1
+    }
+    printf '%s\n' "${images[RANDOM % ${#images[@]}]}"
+}
+
+# awww img needs a running daemon; start it through its unit when there is one.
+ensure_awww_daemon() {
+    awww query &>/dev/null && return 0
+    systemctl --user start awww-daemon.service 2>/dev/null || (awww-daemon &>/dev/null &)
+    for _ in $(seq 20); do
+        sleep 0.05
+        awww query &>/dev/null && return 0
+    done
+    echo "system-wallpaper: awww-daemon did not start" >&2
+    return 1
+}
+
+apply_wallpaper() {
+    # The installer runs this in a chroot to have a theme before the first
+    # login; there is no compositor to show a wallpaper on yet.
+    if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
+        echo "system-wallpaper: no session; theme generated, wallpaper shown at login" >&2
+        return 0
+    fi
+    # Defaults that wallpaper-awww.conf may override. awww's own 'simple' steps
+    # every pixel by a fixed amount per frame, so dark areas arrive first and a
+    # bright sky about 3 s later; 'fade' brings the whole image in evenly, and
+    # 30 fps (awww's default) stutters on a fast screen.
+    export AWWW_TRANSITION=fade AWWW_TRANSITION_DURATION=0.6 AWWW_TRANSITION_FPS=144
+    if [[ -f $awww_settings ]]; then
+        set -a
+        # shellcheck source=/dev/null
+        source "$awww_settings"
+        set +a
+    fi
+    ensure_awww_daemon
+    awww img "$current"
+}
+
+# Greyscale wallpapers get a monochrome scheme; tonal-spot invents colors otherwise.
+color_scheme() {
+    local saturation
+    saturation="$(magick "$current" -colorspace HSL -channel g -separate -format '%[fx:mean]' info: 2>/dev/null || echo 1)"
+    if awk -v s="$saturation" 'BEGIN { exit !(s < 0.05) }'; then
+        echo scheme-monochrome
+    else
+        echo scheme-tonal-spot
+    fi
+}
+
+generate_theme() {
+    mkdir -p "$state/theme"
+    matugen -c "$dotfiles/defaults/matugen/config.toml" image -t "$(color_scheme)" "$current"
+}
+
+case ${1:-} in
+--restore)
+    [[ -f $current ]] || exec "$0"
+    apply_wallpaper
+    exit 0
+    ;;
+"") source_image="$(random_wallpaper)" ;;
+*) source_image="$1" ;;
+esac
+[[ -f $source_image ]] || {
+    echo "system-wallpaper: no such image: $source_image" >&2
+    exit 1
+}
+
+mkdir -p "$state"
+# matugen picks the decoder from the extension, so the current wallpaper is always a real JPEG.
+magick "$source_image" -quality 95 "$current"
+apply_wallpaper
+generate_theme

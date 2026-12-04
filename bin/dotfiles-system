@@ -1,0 +1,153 @@
+#!/bin/bash
+# summary: Apply root-owned config modules from system/ (files under /, services, groups)
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+# A module is system/<name>/ holding root/ (mirrored onto /) and module.conf:
+#   WHEN=KEY:value    apply only when host.conf KEY lists value; several, space-separated, must all hold
+#   ENABLE / MASK     systemd units, space-separated
+#   GROUPS            groups the user joins
+#   RELOAD            root command run when any of the module's files changed
+#   REBOOT=true       a changed file only takes effect after a reboot
+# An optional hook.sh runs as root on every apply, for what files cannot say. It
+# must be idempotent, print only what it changes, write under $TARGET_ROOT, and
+# skip live actions (restarts, ethtool) when TARGET_ROOT is set.
+# Installed files are recorded with their checksum. Only a file still matching
+# its recorded checksum is ever replaced or removed silently; anything else in
+# the way is backed up first.
+
+target_root=""
+case ${1:-} in
+--root) target_root="$(readlink -f "${2:?usage: dotfiles system [--root <dir>]}")" ;;
+"") ;;
+*) die "usage: dotfiles system [--root <dir>]" ;;
+esac
+# With --root (the installer, before first boot) nothing runs inside the target:
+# units are enabled offline and RELOAD is skipped.
+systemctl_target=(systemctl ${target_root:+--root="$target_root"})
+
+modules_dir="$DOTFILES_PATH/system"
+shopt -s nullglob
+installed="$DOTFILES_STATE/system-files"
+backups="$DOTFILES_STATE/backups/system"
+reboot_marker="$DOTFILES_STATE/reboot-needed"
+
+# WHEN holds space-separated KEY:value conditions; all of them must hold.
+module_applies() {
+    local condition key value
+    for condition in $(conf_value "$1/module.conf" WHEN); do
+        key="${condition%%:*}"
+        value="${condition#*:}"
+        [[ " $(host_value "$key") " == *" $value "* ]] || return 1
+    done
+}
+
+checksum() { sha256sum "$1" 2>/dev/null | awk '{print $1}'; }
+
+recorded_checksum() {
+    [[ -f $installed ]] && awk -v path="$1" '$1 == path { print $2 }' "$installed"
+}
+
+# Prints "<destination> <checksum>" for every file the applicable modules own.
+wanted_files() {
+    local module source
+    for module in "$modules_dir"/*/; do
+        module="${module%/}"
+        module_applies "$module" || continue
+        [[ -d $module/root ]] || continue
+        while IFS= read -r -d '' source; do
+            printf '%s %s\n' "${source#"$module/root"}" "$(checksum "$source")"
+        done < <(find "$module/root" -type f -print0)
+    done | sort
+}
+
+install_module_files() {
+    local module="$1" source destination wanted current mode changed=1
+    while IFS= read -r -d '' source; do
+        destination="${source#"$module/root"}"
+        wanted="$(checksum "$source")"
+        current="$(checksum "$target_root$destination")"
+        [[ $current == "$wanted" ]] && continue
+        if [[ -n $current && $current != "$(recorded_checksum "$destination")" ]]; then
+            mkdir -p "$backups$(dirname "$destination")"
+            # Read as root, written as the user: the backup belongs in the user's state.
+            # shellcheck disable=SC2024
+            sudo cat "$target_root$destination" >"$backups$destination.$(date +%Y%m%d%H%M%S)"
+            log_info "backed up $destination before replacing it"
+        fi
+        mode=644
+        [[ -x $source ]] && mode=755
+        sudo install -D -o root -g root -m "$mode" "$source" "$target_root$destination"
+        log_info "installed $destination"
+        changed=0
+    done < <(find "$module/root" -type f -print0 2>/dev/null)
+    return "$changed"
+}
+
+remove_dropped_files() {
+    local destination recorded
+    [[ -f $installed ]] || return 0
+    while read -r destination recorded; do
+        [[ -e $target_root$destination ]] || continue
+        if [[ $(checksum "$target_root$destination") == "$recorded" ]]; then
+            sudo rm -f "$target_root$destination"
+            log_info "removed $destination (no module installs it any more)"
+        else
+            log_warn "$destination is no longer managed but was edited; left in place"
+        fi
+    # Compared by path: a managed file whose content changed is not dropped.
+    done < <(comm -23 <(cut -d' ' -f1 "$installed" | sort) <(wanted_files | cut -d' ' -f1) |
+        while IFS= read -r destination; do
+            printf '%s %s\n' "$destination" "$(recorded_checksum "$destination")"
+        done)
+}
+
+apply_units_and_groups() {
+    local conf="$1" unit group
+    for unit in $(conf_value "$conf" ENABLE); do
+        "${systemctl_target[@]}" is-enabled --quiet "$unit" 2>/dev/null && continue
+        if sudo "${systemctl_target[@]}" enable "$unit"; then log_info "enabled $unit"; else log_warn "could not enable $unit"; fi
+    done
+    for unit in $(conf_value "$conf" MASK); do
+        [[ $("${systemctl_target[@]}" is-enabled "$unit" 2>/dev/null) == masked ]] && continue
+        if sudo "${systemctl_target[@]}" mask "$unit"; then log_info "masked $unit"; else log_warn "could not mask $unit"; fi
+    done
+    for group in $(conf_value "$conf" GROUPS); do
+        [[ -z $target_root && " $(id -nG "$USER") " == *" $group "* ]] && continue
+        if sudo usermod ${target_root:+--root "$target_root"} -aG "$group" "$USER"; then
+            log_info "added $USER to $group (log in again to use it)"
+        else
+            log_warn "could not add $USER to $group"
+        fi
+    done
+}
+
+acquire_lock
+acquire_sudo
+for module in "$modules_dir"/*/; do
+    module="${module%/}"
+    module_applies "$module" || continue
+    conf="$module/module.conf"
+    files_changed=false
+    install_module_files "$module" && files_changed=true
+    # Units first, so a RELOAD that restarts a service finds it enabled.
+    [[ -n $target_root ]] || ! $files_changed || sudo systemctl daemon-reload
+    apply_units_and_groups "$conf"
+    if $files_changed && [[ -z $target_root ]]; then
+        reload="$(conf_value "$conf" RELOAD)"
+        if [[ -n $reload ]]; then
+            sudo sh -c "$reload" || log_warn "$(basename "$module"): reload failed: $reload"
+        fi
+        if [[ $(conf_value "$conf" REBOOT) == true ]]; then
+            touch "$reboot_marker"
+            log_warn "$(basename "$module") changed; reboot to apply it"
+        fi
+    fi
+    if [[ -f $module/hook.sh ]]; then
+        sudo env TARGET_ROOT="$target_root" TARGET_USER="$USER" DOTFILES_PATH="$DOTFILES_PATH" \
+            bash -euo pipefail "$module/hook.sh" || log_warn "$(basename "$module"): hook.sh failed"
+    fi
+done
+remove_dropped_files
+mkdir -p "$DOTFILES_STATE"
+wanted_files >"$installed"

@@ -1,0 +1,142 @@
+# The Workspace boot splash: the logo, and under it either three dots that
+# pulse while the machine works, or the disk unlock box. A prompt that comes
+# back right after Enter means the password was wrong, and says so.
+
+Window.SetBackgroundTopColor(0.063, 0.063, 0.063);
+Window.SetBackgroundBottomColor(0.063, 0.063, 0.063);
+
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+center_x = screen_width / 2;
+
+# The logo spans half the screen at most; everything else scales with it.
+logo_image = Image("logo.png");
+scale = screen_width * 0.5 / logo_image.GetWidth();
+if (scale > 1) scale = 1;
+logo_width = Math.Int(logo_image.GetWidth() * scale);
+logo_height = Math.Int(logo_image.GetHeight() * scale);
+logo = Sprite(logo_image.Scale(logo_width, logo_height));
+logo.SetPosition(Math.Int(center_x - logo_width / 2), Math.Int(screen_height * 0.42 - logo_height / 2), 1);
+
+unit = Math.Int(logo_height * 0.075) + 1;
+
+# The box and the loader share one center, the screen's, so nothing moves when
+# one replaces the other; the padlock hangs outside the box on its left.
+box_width = Math.Int(logo_width * 0.32);
+box_height = unit * 3;
+box_x = Math.Int(center_x - box_width / 2);
+box_y = Math.Int(screen_height * 0.42 + logo_height / 2 + logo_height * 0.45);
+box_middle_y = box_y + box_height / 2;
+
+# Three pulsing dots: working, nothing to do but wait.
+loader_size = Math.Int(unit * 0.8) + 1;
+loader_gap = Math.Int(loader_size * 1.4);
+loader_image = Image("dot.png").Scale(loader_size, loader_size);
+for (index = 0; index < 3; index++) {
+    loader[index] = Sprite(loader_image);
+    loader[index].SetPosition(Math.Int(center_x + (index - 1) * (loader_size + loader_gap) - loader_size / 2), Math.Int(box_middle_y - loader_size / 2), 2);
+}
+
+# Whole screen pixels per padlock pixel, so its squares stay sharp; its grid
+# is 9 by 10 (render-assets.py).
+lock_pixel = Math.Int(box_height * 0.07 + 0.5);
+if (lock_pixel < 1) lock_pixel = 1;
+lock_height = lock_pixel * 10;
+lock_image = Image("lock.png").Scale(lock_pixel * 9, lock_height);
+lock = Sprite(lock_image);
+lock.SetPosition(box_x - unit - lock_image.GetWidth(), Math.Int(box_middle_y - lock_height / 2), 3);
+box[0] = Sprite(Image("faint.png").Scale(box_width, 1));
+box[0].SetPosition(box_x, box_y, 3);
+box[1] = Sprite(Image("faint.png").Scale(box_width, 1));
+box[1].SetPosition(box_x, box_y + box_height - 1, 3);
+box[2] = Sprite(Image("faint.png").Scale(1, box_height));
+box[2].SetPosition(box_x, box_y, 3);
+box[3] = Sprite(Image("faint.png").Scale(1, box_height));
+box[3].SetPosition(box_x + box_width - 1, box_y, 3);
+
+wrong_source = Image("wrong.png");
+wrong_image = wrong_source.Scale(Math.Int(wrong_source.GetWidth() * unit / wrong_source.GetHeight()), unit);
+wrong = Sprite(wrong_image);
+wrong.SetPosition(Math.Int(center_x - wrong_image.GetWidth() / 2), box_y + box_height + unit, 4);
+
+dot_size = Math.Int(unit * 0.6) + 1;
+dot_gap = Math.Int(dot_size * 0.8);
+dot_image = Image("dot.png").Scale(dot_size, dot_size);
+maximum_dots = Math.Int((box_width - unit * 2) / (dot_size + dot_gap));
+for (index = 0; index < maximum_dots; index++) {
+    dots[index] = Sprite(dot_image);
+    dots[index].SetZ(5);
+}
+
+state = "working";
+wrong_password = 0;
+submitted = 0;
+progress_now = 0;
+progress_at_enter = 0;
+
+fun show_box(opacity, bullets) {
+    for (index = 0; index < 4; index++) box[index].SetOpacity(opacity);
+    lock.SetOpacity(opacity);
+    wrong.SetOpacity(0);
+    if (opacity == 1 && wrong_password) wrong.SetOpacity(1);
+    if (bullets > maximum_dots) bullets = maximum_dots;
+    first_x = Math.Int(center_x - (bullets * (dot_size + dot_gap) - dot_gap) / 2);
+    dot_y = Math.Int(box_middle_y - dot_size / 2);
+    for (index = 0; index < maximum_dots; index++) {
+        if (opacity == 1 && index < bullets) {
+            dots[index].SetPosition(first_x + index * (dot_size + dot_gap), dot_y, 5);
+            dots[index].SetOpacity(1);
+        } else {
+            dots[index].SetOpacity(0);
+        }
+    }
+}
+
+fun show_loader(opacity) {
+    for (index = 0; index < 3; index++) loader[index].SetOpacity(opacity);
+}
+
+# Each dot brightens in turn: a slow wave, about one cycle a second.
+frame = 0;
+fun refresh_callback() {
+    frame++;
+    if (state != "working") return;
+    for (index = 0; index < 3; index++) {
+        wave = Math.Cos(frame * 0.12 - index * 0.9);
+        if (wave < 0) wave = 0;
+        loader[index].SetOpacity(0.2 + 0.8 * wave);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# A prompt that returns before boot has moved on since Enter means the
+# password was wrong; boot moving on means the disk opened.
+fun display_password_callback(prompt, bullets) {
+    if (state != "prompt") {
+        wrong_password = 0;
+        if (submitted && progress_now < progress_at_enter + 0.05) wrong_password = 1;
+        submitted = 0;
+    }
+    state = "prompt";
+    show_loader(0);
+    show_box(1, bullets);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    if (state == "prompt") {
+        submitted = 1;
+        progress_at_enter = progress_now;
+    }
+    state = "working";
+    show_box(0, 0);
+    show_loader(1);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+fun progress_callback(duration, progress) {
+    progress_now = progress;
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+show_box(0, 0);

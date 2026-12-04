@@ -1,0 +1,11 @@
+#!/bin/sh
+# Writes greetd's config plus an initial_session for the installer's user (uid
+# 1000). greetd runs initial_session once per boot; later logins use the greeter.
+set -eu
+user="$(getent passwd 1000 | cut -d: -f1)"
+{
+    cat /etc/greetd/config.toml
+    # Hyprland prints its logo and debug lines to the console before its config
+    # turns stdout logging off; the journal keeps them off the screen.
+    printf '\n[initial_session]\ncommand = "systemd-cat --identifier=hyprland start-hyprland"\nuser = "%s"\n' "$user"
+} >/run/greetd-autologin.toml

@@ -1,0 +1,51 @@
+#!/bin/bash
+# summary: Snapshot home and system config to the encrypted restic repository (--list shows snapshots)
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+# The repository lives where host.conf says (BACKUP_REPO, on the external drive);
+# its password lives only in the user layer and in the user's password manager,
+# never in the repo or next to the repository.
+repository="$(host_value BACKUP_REPO)"
+password_file="$DOTFILES_CONFIG/secrets/restic-password"
+
+[[ -n $repository ]] || die "set BACKUP_REPO in $DOTFILES_CONFIG/host.conf (e.g. /mnt/backup/restic)"
+[[ -d $(dirname "$repository") ]] || die "$(dirname "$repository") is not there; plug in and mount the backup drive"
+command -v restic >/dev/null || die "restic is not installed"
+
+restic_as_root() {
+    sudo RESTIC_REPOSITORY="$repository" RESTIC_PASSWORD_FILE="$password_file" restic "$@"
+}
+
+if [[ ${1:-} == --list ]]; then
+    acquire_sudo
+    restic_as_root snapshots
+    exit 0
+fi
+[[ -z ${1:-} ]] || die "usage: dotfiles backup [--list]"
+
+acquire_lock
+acquire_sudo
+if [[ ! -f $password_file ]]; then
+    mkdir -p "$(dirname "$password_file")"
+    (umask 077 && head -c 48 /dev/urandom | base64 -w0 >"$password_file")
+    log_warn "new restic password in $password_file; copy it to your password manager now: without it the backups cannot be read"
+fi
+if ! restic_as_root cat config &>/dev/null; then
+    log_info "creating the restic repository at $repository"
+    restic_as_root init
+fi
+
+mapfile -t paths < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e "s|^~|$HOME|" "$DOTFILES_PATH/defaults/backup/include")
+exclude_file="$(mktemp)"
+trap 'rm -f "$exclude_file"' EXIT
+sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e "s|^~|$HOME|" "$DOTFILES_PATH/defaults/backup/exclude" >"$exclude_file"
+
+# Root, so /etc and other users' files are readable; --one-file-system keeps
+# the backup drive itself and pseudo filesystems out.
+restic_as_root backup --one-file-system --exclude-caches --exclude-file "$exclude_file" \
+    --tag dotfiles --host "$(hostname)" "${paths[@]}"
+restic_as_root forget --tag dotfiles --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+mkdir -p "$DOTFILES_STATE"
+date -Is >"$DOTFILES_STATE/last-backup"
+log_info "backup done; restore with: dotfiles backup --list, then restic restore"

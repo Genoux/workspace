@@ -1,0 +1,49 @@
+#!/bin/bash
+# summary: Look for a newer release and pending packages; records state/check.json, changes nothing
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+notify=false
+case ${1:-} in
+--notify) notify=true ;;
+"") ;;
+*) die "usage: dotfiles check [--notify]" ;;
+esac
+
+checkout="$(active_path)" || die "$DOTFILES_LINK is missing"
+current="$(git -C "$checkout" describe --tags --always 2>/dev/null || echo unknown)"
+latest="$current"
+if [[ $(install_mode) == managed ]]; then
+    git -C "$checkout" fetch --quiet --tags --force origin 2>/dev/null || log_warn "could not reach the release origin"
+    latest="$(git -C "$checkout" tag -l '[0-9]*' --sort=-v:refname | sed -n 1p)"
+elif git -C "$checkout" rev-parse --abbrev-ref '@{upstream}' &>/dev/null; then
+    git -C "$checkout" fetch --quiet 2>/dev/null || log_warn "could not reach the dev upstream"
+    behind="$(git -C "$checkout" rev-list --count 'HEAD..@{upstream}')"
+    ((behind == 0)) || latest="$behind new commit(s) upstream"
+fi
+
+# checkupdates syncs a private copy of the database, so it is safe without root.
+packages="$(
+    {
+        checkupdates --nocolor 2>/dev/null || true
+        yay -Qua 2>/dev/null || true
+    } | grep -c . || true
+)"
+
+previous_latest="$(jq -r '.latest // empty' "$DOTFILES_STATE/check.json" 2>/dev/null || true)"
+mkdir -p "$DOTFILES_STATE"
+jq -n --arg current "$current" --arg latest "$latest" --argjson packages "$packages" \
+    '{checked_at: (now | todate), current: $current, latest: $latest,
+      release_available: ($current != $latest), packages_pending: $packages}' \
+    >"$DOTFILES_STATE/check.json.new"
+mv "$DOTFILES_STATE/check.json.new" "$DOTFILES_STATE/check.json"
+
+if [[ $current != "$latest" ]]; then
+    echo "update available: $current -> $latest ($packages package update(s))"
+    # One notification per new release, not one every check.
+    if $notify && [[ $latest != "$previous_latest" ]] && command -v notify-send >/dev/null; then
+        notify-send --app-name="System Update" "System update available" "$latest is ready"
+    fi
+else
+    echo "up to date: $current ($packages package update(s) pending)"
+fi

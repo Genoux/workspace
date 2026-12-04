@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+public_email="9342798+Genoux@users.noreply.github.com"
+author="$(git var GIT_AUTHOR_IDENT)"
+[[ $author == *"<$public_email>"* ]] || {
+    echo "pre-commit: this repo is public; commit as <$public_email>, not ${author%% <*}" >&2
+    exit 1
+}
+
+exec "$(dirname "$0")/scan-leaks" staged

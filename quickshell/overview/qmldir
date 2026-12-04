@@ -1,0 +1,6 @@
+module qs.overview
+OverviewWindow 1.0 OverviewWindow.qml
+WorkspaceTile 1.0 WorkspaceTile.qml
+TileChrome 1.0 TileChrome.qml
+WindowSlot 1.0 WindowSlot.qml
+WindowThumb 1.0 WindowThumb.qml

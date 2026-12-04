@@ -1,0 +1,25 @@
+#!/bin/bash
+# Usage: scan-leaks staged | range <rev-range> | dir <path>
+# Scans with the repo's public rules, then with the owner's private markers when
+# ~/.config/gitleaks/private.toml exists; that file is never committed.
+set -euo pipefail
+
+rules="$(dirname "$(readlink -f "$0")")/../.gitleaks.toml"
+checkout="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+private="${XDG_CONFIG_HOME:-$HOME/.config}/gitleaks/private.toml"
+mode="${1:-}" target="${2:-}"
+
+command -v gitleaks >/dev/null || { echo "scan-leaks: gitleaks is not installed" >&2; exit 1; }
+
+scan() {
+    local config="$1"
+    case $mode in
+    staged) gitleaks git --pre-commit --staged --no-banner --redact --config "$config" "$checkout" ;;
+    range) gitleaks git --no-banner --redact --config "$config" --log-opts="$target" "$checkout" ;;
+    dir) gitleaks dir --no-banner --redact --config "$config" "$target" ;;
+    *) echo "usage: scan-leaks staged | range <rev-range> | dir <path>" >&2; exit 2 ;;
+    esac
+}
+
+scan "$rules"
+[[ ! -f $private ]] || scan "$private"

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Launch the Quickshell session lock as an isolated instance (separate from the bar shell).
+set -euo pipefail
+
+LOCK_CONFIG="${HOME}/.config/quickshell/lock.qml"
+
+if [[ ! -f "$LOCK_CONFIG" ]]; then
+    echo "system-lock: missing config at $LOCK_CONFIG" >&2
+    exit 1
+fi
+
+if quickshell list 2>/dev/null | grep -Fq "$LOCK_CONFIG"; then
+    exit 0
+fi
+
+if pgrep -af "quickshell.*lock\.qml" >/dev/null 2>&1; then
+    exit 0
+fi
+
+# The bar locks in its own process, so the island itself becomes the lock in
+# one motion. The timeout keeps a hung bar from delaying the lock: it falls
+# through to the standalone lock instead.
+if timeout 2 quickshell ipc call lock lock >/dev/null 2>&1; then
+    exit 0
+fi
+
+exec quickshell -p "$LOCK_CONFIG" -n

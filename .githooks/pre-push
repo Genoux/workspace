@@ -1,0 +1,15 @@
+#!/bin/bash
+# Re-scans everything about to leave the machine: a commit made with --no-verify
+# or from another checkout still gets caught here.
+set -euo pipefail
+
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+    [[ $local_sha != "$zero" ]] || continue
+    if [[ $remote_sha == "$zero" ]]; then
+        range="$local_sha --not --remotes"
+    else
+        range="$remote_sha..$local_sha"
+    fi
+    "$(dirname "$0")/scan-leaks" range "$range"
+done

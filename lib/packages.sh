@@ -1,0 +1,99 @@
+PACKAGES_DIR="$DOTFILES_PATH/packages"
+MANAGED_PACKAGES="$DOTFILES_STATE/packages-managed"
+
+# One package per line; `#` starts a comment, blank lines are ignored.
+manifest_entries() {
+    local file line
+    for file in "$@"; do
+        [[ -f $file ]] || continue
+        while IFS= read -r line || [[ -n $line ]]; do
+            line="${line%%#*}"
+            line="${line//[[:space:]]/}"
+            [[ -n $line ]] && printf '%s\n' "$line"
+        done <"$file"
+    done
+}
+
+# Hardware manifests are picked by host.conf, never by detection at update time.
+hardware_manifests() {
+    local gpu cpu
+    gpu="$(host_value GPU)"
+    cpu="$(host_value CPU)"
+    [[ -z $gpu ]] || printf '%s\n' "$PACKAGES_DIR/hardware/$gpu.package"
+    [[ -z $cpu ]] || printf '%s\n' "$PACKAGES_DIR/hardware/$cpu-ucode.package"
+}
+
+official_packages() {
+    local -a manifests
+    mapfile -t manifests < <(hardware_manifests)
+    manifest_entries "$PACKAGES_DIR/arch.package" "${manifests[@]}" | sort -u
+}
+
+aur_packages() {
+    manifest_entries "$PACKAGES_DIR/aur.package" | sort -u
+}
+
+# Recipes kept in packages/pkgbuilds/<name>/, built from this repo.
+owned_pkgbuilds() {
+    local recipe
+    for recipe in "$PACKAGES_DIR"/pkgbuilds/*/PKGBUILD; do
+        if [[ -f $recipe ]]; then
+            basename "$(dirname "$recipe")"
+        fi
+    done
+}
+
+# An owned recipe has no commit of its own; its content is the revision.
+owned_revision() {
+    (cd "$PACKAGES_DIR/pkgbuilds/$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-40)
+}
+
+# packages/rebuild.package lines, "<package> <library>...", comments dropped.
+rebuild_entries() {
+    [[ -f $PACKAGES_DIR/rebuild.package ]] || return 0
+    sed -e 's/#.*//' -e 's/[[:space:]]\+/ /g' -e 's/^ //' -e 's/ $//' "$PACKAGES_DIR/rebuild.package" | grep -v '^$' || true
+}
+
+rebuild_packages() {
+    rebuild_entries | cut -d' ' -f1
+}
+
+# What a rebuild is made from: Arch's version of the package, then the installed
+# version of each library it must match. Any change makes the build stale.
+rebuild_revision() {
+    local name="$1" library
+    shift
+    pacman -Si "$name" | awk -F' *: ' '$1 == "Version" { printf "%s", $2; exit }'
+    for library in "$@"; do
+        printf ' %s' "$(pacman -Q "$library" | cut -d' ' -f2)"
+    done
+}
+
+# Everything built here rather than by yay: custom.package repos (the package is
+# assumed to carry the repo name) and the owned recipes.
+custom_packages() {
+    {
+        manifest_entries "$PACKAGES_DIR/custom.package" | while IFS= read -r repo; do
+            printf '%s\n' "${repo##*/}"
+        done
+        owned_pkgbuilds
+    } | sort -u
+}
+
+managed_packages() {
+    { official_packages; aur_packages; custom_packages; } | sort -u
+}
+
+# Packages an earlier update managed that no manifest lists any more and that are
+# still installed. Never removed automatically.
+dropped_packages() {
+    [[ -f $MANAGED_PACKAGES ]] || return 0
+    comm -23 "$MANAGED_PACKAGES" <(managed_packages) | while IFS= read -r package; do
+        pacman -Q "$package" &>/dev/null && printf '%s\n' "$package"
+    done
+}
+
+record_managed_packages() {
+    mkdir -p "$DOTFILES_STATE"
+    managed_packages >"$MANAGED_PACKAGES"
+}

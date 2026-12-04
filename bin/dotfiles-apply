@@ -1,0 +1,117 @@
+#!/bin/bash
+# summary: Create links, copy missing seed files and enable user units; never overwrites
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+[[ -L $DOTFILES_LINK ]] || die "$DOTFILES_LINK is missing; run 'dotfiles dev <checkout>' first"
+acquire_lock
+
+applied_links="$DOTFILES_STATE/links"
+conflicts=0
+report_conflict() {
+    log_warn "$1"
+    conflicts=$((conflicts + 1))
+}
+
+# Prints "<destination> <target>" for every entry in a links.conf-format file.
+link_entries() {
+    local home_path source_path
+    while read -r home_path source_path; do
+        [[ -z $home_path || $home_path == \#* ]] && continue
+        # Through the stable link, so `dotfiles dev` retargets every link at once.
+        printf '%s %s\n' "$HOME/$home_path" "$DOTFILES_LINK/$source_path"
+    done <"$1"
+}
+
+apply_links() {
+    local destination target
+    while read -r destination target; do
+        if [[ -L $destination && $(readlink "$destination") == "$target" ]]; then
+            continue
+        elif [[ -e $destination || -L $destination ]]; then
+            report_conflict "$destination exists and is not the expected link; left alone"
+        else
+            mkdir -p "$(dirname "$destination")"
+            ln -s "$target" "$destination"
+            log_info "linked $destination"
+        fi
+    done < <(link_entries "$DOTFILES_PATH/links.conf")
+}
+
+# Links dropped from links.conf since the last apply are removed, but only while
+# they still point where this command put them.
+remove_stale_links() {
+    local destination target
+    [[ -f $applied_links ]] || return 0
+    while read -r destination target; do
+        if [[ -L $destination && $(readlink "$destination") == "$target" ]]; then
+            rm "$destination"
+            log_info "removed stale link $destination"
+        fi
+    done < <(link_entries "$DOTFILES_PATH/links.conf" | sort | comm -13 - <(sort "$applied_links"))
+}
+
+record_links() {
+    mkdir -p "$DOTFILES_STATE"
+    link_entries "$DOTFILES_PATH/links.conf" | sort >"$applied_links"
+}
+
+apply_seeds() {
+    local seed relative destination
+    while IFS= read -r -d '' seed; do
+        relative="${seed#"$DOTFILES_PATH/seeds/"}"
+        destination="$HOME/$relative"
+        if [[ -L $destination && ! -e $destination ]]; then
+            report_conflict "$destination is a broken link; left alone"
+        elif [[ ! -e $destination ]]; then
+            mkdir -p "$(dirname "$destination")"
+            cp "$seed" "$destination"
+            log_info "seeded $destination"
+        fi
+    done < <(find "$DOTFILES_PATH/seeds" -type f -print0 | sort -z)
+}
+
+# units.conf: "<unit> [feature]"; a unit with a feature is enabled only on hosts
+# that list it in FEATURES.
+enable_units() {
+    local unit feature
+    systemctl --user daemon-reload 2>/dev/null || return 0
+    while read -r unit feature; do
+        [[ -z $unit || $unit == \#* ]] && continue
+        [[ -z $feature ]] || host_has_feature "$feature" || continue
+        systemctl --user is-enabled --quiet "$unit" 2>/dev/null && continue
+        if systemctl --user enable "$unit" 2>/dev/null; then
+            log_info "enabled $unit"
+        else
+            report_conflict "could not enable $unit"
+        fi
+    done <"$DOTFILES_PATH/units.conf"
+}
+
+apply_settings() {
+    local schema key value
+    command -v gsettings >/dev/null || return 0
+    # Without a session bus gsettings cannot write; the installer provides one
+    # with dbus-run-session.
+    if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} && ! -S ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus ]]; then
+        log_info "no session bus; desktop settings are applied at the next login"
+        return 0
+    fi
+    while read -r schema key value; do
+        [[ -z $schema || $schema == \#* ]] && continue
+        [[ $(gsettings get "$schema" "$key" 2>/dev/null) == "$value" ]] && continue
+        if gsettings set "$schema" "$key" "$value"; then
+            log_info "set $schema $key $value"
+        else
+            report_conflict "could not set $schema $key"
+        fi
+    done <"$DOTFILES_PATH/settings.conf"
+}
+
+remove_stale_links
+apply_links
+record_links
+apply_seeds
+enable_units
+apply_settings
+((conflicts == 0)) || die "$conflicts item(s) need attention; nothing was overwritten"

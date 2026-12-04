@@ -1,0 +1,69 @@
+# Run by bin/system-wallpaper with `matugen -c <this file>`. Outputs are
+# generated per machine and never written inside the dotfiles tree.
+
+[config]
+reload_apps = false
+set_wallpaper = false
+custom_colors = {}
+# When multiple source colors are extracted, pick the most saturated (e.g. grass vs grey sky).
+prefer = "saturation"
+
+# Ghostty - selected via theme = matugen in the ghostty config
+[templates.ghostty]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/ghostty"
+output_path = "~/.config/ghostty/themes/matugen"
+post_hook = "pkill -USR2 -x ghostty 2>/dev/null || true"
+
+# Btop - selected via color_theme = "matugen" in btop.conf
+[templates.btop]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/btop.theme"
+output_path = "~/.config/btop/themes/matugen.theme"
+post_hook = "pkill -USR2 btop 2>/dev/null || true"
+
+# Quickshell - read live by the Colors singleton (quickshell/Colors.qml).
+# Data, not QML: a regenerated QML file hot-reloaded the whole shell on every
+# wallpaper change.
+[templates.quickshell]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/quickshell-colors.json"
+output_path = "~/.local/state/dotfiles/theme/quickshell-colors.json"
+
+# GTK4 / libadwaita - imported by ~/.config/gtk-4.0/gtk.css (bin/dotfiles-theme); apps
+# pick up new colors on their next launch
+[templates.gtk4]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/gtk4-colors.css"
+output_path = "~/.config/gtk-4.0/matugen-colors.css"
+
+# Starship - matugen renders the full config (replaces the previous static stow copy)
+[templates.starship]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/starship.toml"
+output_path = "~/.config/starship.toml"
+
+# ZSH syntax highlighting + autosuggestions colors
+[templates.zsh_highlight]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/zsh-highlight.zsh"
+output_path = "~/.config/zsh/highlight-colors.zsh"
+
+# Cursor — installs a local color theme extension. After matugen has run once,
+# select "Matugen Material You" via the Cursor command palette
+# (Ctrl+Shift+P -> "Color Theme") to activate it. Theme JSON updates
+# hot-reload while Cursor is running.
+[templates.cursor_manifest]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/cursor-package.json"
+output_path = "~/.cursor/extensions/matugen.material-you-1.0.0/package.json"
+
+[templates.cursor]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/cursor-theme.json"
+output_path = "~/.cursor/extensions/matugen.material-you-1.0.0/themes/matugen-color-theme.json"
+
+# Texa — theme file read by app.crynta.terax on startup
+[templates.terax]
+input_path = "~/.local/share/dotfiles/defaults/matugen/templates/terax-theme.json"
+output_path = "~/.config/app.crynta.terax/themes/my-theme-6edc8f0c.terax-theme"
+
+
+# Hyprland borders — require from hyprland.lua if enabled
+# Uncomment to enable
+# [templates.hyprland]
+# input_path = "~/.local/share/dotfiles/defaults/matugen/templates/hyprland-colors.lua"
+# output_path = "~/.config/hypr/matugen-colors.lua"
+# post_hook = "hyprctl reload"

@@ -1,0 +1,45 @@
+# Owned copy of the AUR apple-fonts recipe, which broke on Apple's 2026-10-29
+# re-release and stayed broken; both differences are commented below. Bump
+# pkgrel to pick up new Apple files: a rebuild only follows a recipe change.
+pkgname=apple-fonts
+pkgver=7.0.6
+pkgrel=2
+pkgdesc='Fonts for Apple platforms, including San Francisco and New York typefaces'
+arch=(any)
+url='https://developer.apple.com/fonts/'
+license=('custom')
+provides=('ttf-font')
+makedepends=(7zip)
+_baseurl='https://devimages-cdn.apple.com/design/resources/download/'
+source=("SF-Pro.dmg::${_baseurl}SF-Pro.dmg"
+        "SF-Compact.dmg::${_baseurl}SF-Compact.dmg"
+        "SF-Mono.dmg::${_baseurl}SF-Mono.dmg"
+        "NY.dmg::${_baseurl}NY.dmg")
+# Apple replaces these files in place at unversioned URLs, so pinned sums break
+# on every re-release without anything being wrong; https from Apple's CDN is the check.
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+noextract=("${source[@]%%::*}")
+
+prepare() {
+    mkdir -p fonts licenses
+    local archive installer component
+    for archive in *.dmg; do
+        rm -rf work && mkdir work
+        7z e "$archive" -y -owork/ >/dev/null
+        # The dmg holds one installer .pkg file; extracting it adds a component .pkg directory.
+        installer="$(find work -maxdepth 1 -type f -name '*.pkg')"
+        # bsdtar, not `7z x -txar`: Apple's current packages store their xar entries
+        # uncompressed and 7-Zip 26 extracts each of them as the whole archive.
+        bsdtar -xf "$installer" -C work
+        component="$(find work -maxdepth 1 -type d -name '*.pkg')"
+        cp work/Resources/English.lproj/License.rtf "licenses/LICENSE.${archive%.dmg}.rtf"
+        (cd "$component" && 7z x Payload -y >/dev/null && 7z x 'Payload~' -y >/dev/null)
+        mv "$component"/Library/Fonts/* fonts/
+    done
+    rm -rf work
+}
+
+package() {
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" licenses/*
+    install -Dm644 -t "$pkgdir/usr/share/fonts/$pkgname" fonts/*
+}

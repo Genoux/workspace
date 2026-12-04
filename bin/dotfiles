@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+
+bin_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
+usage() {
+    local command_file
+    echo "Usage: dotfiles <command> [options]"
+    echo
+    echo "Commands:"
+    for command_file in "$bin_dir"/dotfiles-*; do
+        [[ -x $command_file ]] || continue
+        printf '  %-10s %s\n' "${command_file##*/dotfiles-}" "$(sed -n 's/^# summary: //p' "$command_file")"
+    done
+}
+
+command="${1:-}"
+case $command in
+"" | -h | --help | help)
+    usage
+    exit 0
+    ;;
+esac
+shift
+
+if [[ ! $command =~ ^[a-z]+$ || ! -x $bin_dir/dotfiles-$command ]]; then
+    echo "dotfiles: unknown command '$command'" >&2
+    usage >&2
+    exit 1
+fi
+exec "$bin_dir/dotfiles-$command" "$@"

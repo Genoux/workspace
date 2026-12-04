@@ -1,0 +1,125 @@
+#!/bin/bash
+# summary: Install the pinned MacTahoe GTK theme and the gtk-3.0/gtk-4.0 wrappers (--force reinstalls)
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+pin="$DOTFILES_PATH/defaults/gtk/mactahoe.conf"
+installed_marker="$DOTFILES_STATE/gtk-theme"
+gtk4_dir="$HOME/.config/gtk-4.0"
+gtk3_dir="$HOME/.config/gtk-3.0"
+force=false
+case ${1:-} in
+--force) force=true ;;
+"") ;;
+*) die "usage: dotfiles theme [--force]" ;;
+esac
+
+pin_value() {
+    conf_value "$pin" "$1"
+}
+
+install_theme() {
+    local tag="$1" sha256="$2" options="$3" workdir archive
+    # The installer places the archive here from the ISO, so a fresh install
+    # gets the theme with no network; anywhere else it is downloaded once.
+    archive="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/MacTahoe-gtk-theme-$tag.tar.gz"
+    workdir="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '$workdir'" EXIT
+    log_info "Installing MacTahoe GTK theme $tag"
+    [[ -f $archive ]] || curl -fsSL --create-dirs -o "$archive" \
+        "https://github.com/vinceliuice/MacTahoe-gtk-theme/archive/refs/tags/$tag.tar.gz"
+    echo "$sha256  $archive" | sha256sum -c --quiet - || {
+        rm -f "$archive"
+        die "MacTahoe $tag does not match its pinned checksum; not installing"
+    }
+    mkdir "$workdir/source"
+    bsdtar -xf "$archive" -C "$workdir/source" --strip-components 1
+    # install.sh calls setterm under errexit, which fails without a terminal type.
+    # shellcheck disable=SC2086
+    (cd "$workdir/source" && TERM=xterm-256color ./install.sh --dest "$HOME/.themes" $options >/dev/null)
+    # install.sh always drops its gnome-theme-switcher app; nothing here uses it.
+    rm -f "$HOME/.local/bin/gnome-theme-switcher" \
+        "$HOME/.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop"
+}
+
+# MacTahoe hardcodes its blue and red instead of the named libadwaita colors,
+# so suggested and destructive actions ignored the matugen palette. It also
+# hardcodes #ffffff as the color drawn on (or under) those fills, so a white
+# matugen accent left selected labels and checked buttons white on white.
+# Retargeting both to named colors fixes every widget at once, where
+# per-selector overrides kept missing the next one. Theme @define-colors and
+# --custom properties keep their literals: they name fixed hues (weather, tags).
+# The GTK3 build uses #0088FF and rgba() forms; the GTK4 build #2E7CF7.
+write_patched_theme() {
+    local vendor_css="$1" theme_css="$2"
+    gawk 'BEGIN {
+            IGNORECASE = 1
+            hex["accent_bg_color"] = "#2E7CF7|#0088FF"
+            rgb["accent_bg_color"] = "46, 124, 247|0, 136, 255"
+            hex["error_bg_color"] = "#ED5F5D"
+            rgb["error_bg_color"] = "237, 95, 93"
+        }
+        !/^@define-color|^[[:space:]]*--/ {
+            for (name in hex) {
+                gsub(hex[name], "@" name)
+                $0 = gensub("rgba\\((" rgb[name] "), ([0-9.]+)\\)", "alpha(@" name ", \\2)", "g")
+            }
+        }
+        { print }' "$vendor_css" |
+        gawk 'BEGIN {
+            RS = "}"; ORS = "}"
+            on_fill["accent_bg_color"] = "accent_fg_color"
+            on_fill["error_bg_color"] = "error_fg_color"
+        }
+        {
+            for (fill in on_fill) {
+                if (index($0, "@" fill)) {
+                    $0 = gensub(/([^-a-z])(color|background-color): (#ffffff|white);/, "\\1\\2: @" on_fill[fill] ";", "g")
+                }
+            }
+            print
+        }' | head -c -1 >"$theme_css"
+}
+
+# install.sh points gtk.css at the theme; the wrapper imports the patched
+# theme, then the wallpaper colors, then our overrides, so updates to the
+# overrides need no reinstall.
+write_gtk4_wrapper() {
+    local vendor_css="$gtk4_dir/gtk-Dark.css"
+    [[ -L $gtk4_dir/gtk.css ]] && vendor_css="$(readlink -f "$gtk4_dir/gtk.css")"
+    write_patched_theme "$vendor_css" "$gtk4_dir/theme.css"
+    rm -f "$gtk4_dir/gtk.css"
+    printf '@import url("file://%s");\n@import url("file://%s");\n@import url("file://%s");\n' \
+        "$gtk4_dir/theme.css" "$gtk4_dir/matugen-colors.css" "$DOTFILES_LINK/defaults/gtk/gtk4.css" >"$gtk4_dir/gtk.css"
+}
+
+# GTK3 user CSS outranks the theme provider regardless of specificity, so
+# re-importing the patched theme here overrides every vendor rule it touched.
+write_gtk3_wrapper() {
+    local theme_name
+    theme_name="$(awk '$2 == "gtk-theme" { gsub(/\047/, "", $3); print $3 }' "$DOTFILES_PATH/settings.conf")"
+    mkdir -p "$gtk3_dir"
+    write_patched_theme "$HOME/.themes/$theme_name/gtk-3.0/gtk.css" "$gtk3_dir/theme.css"
+    cat >"$gtk3_dir/gtk.css" <<CSS
+@import url("file://$gtk3_dir/theme.css");
+@import url("file://$gtk4_dir/matugen-colors.css");
+
+@define-color theme_selected_bg_color @accent_bg_color;
+@define-color theme_selected_fg_color @accent_fg_color;
+@define-color selected_bg_color @accent_bg_color;
+@define-color selected_fg_color @accent_fg_color;
+@define-color error_color @error_bg_color;
+CSS
+}
+
+acquire_lock
+tag="$(pin_value TAG)"
+wanted="$tag $(pin_value OPTIONS)"
+if $force || [[ ! -f $installed_marker || $(<"$installed_marker") != "$wanted" || ! -f $gtk4_dir/gtk-Dark.css ]]; then
+    install_theme "$tag" "$(pin_value SHA256)" "$(pin_value OPTIONS)"
+    mkdir -p "$DOTFILES_STATE"
+    printf '%s\n' "$wanted" >"$installed_marker"
+fi
+write_gtk4_wrapper
+write_gtk3_wrapper

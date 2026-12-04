@@ -1,0 +1,6 @@
+# Paths `dotfiles backup` saves; ~ is the user's home. Everything here can be
+# rebuilt from nowhere else: packages and configs come from the dotfiles repo.
+~
+/etc
+/boot
+/usr/local

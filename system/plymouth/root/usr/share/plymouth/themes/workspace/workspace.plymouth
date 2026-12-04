@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Workspace
+Description=The Workspace logo, a pulsing loader and the disk unlock prompt
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/workspace
+ScriptFile=/usr/share/plymouth/themes/workspace/workspace.script

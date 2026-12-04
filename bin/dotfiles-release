@@ -1,0 +1,65 @@
+#!/bin/bash
+# summary: Tag and push a release from this dev checkout (--dry-run shows it without tagging)
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+dry_run=false
+case ${1:-} in
+--dry-run) dry_run=true ;;
+"") ;;
+*) die "usage: dotfiles release [--dry-run]" ;;
+esac
+
+repo="$DOTFILES_PATH"
+in_repo() { git -C "$repo" "$@"; }
+
+[[ $repo != "$(readlink -f "$DOTFILES_RELEASE")" ]] || die "release runs from a dev checkout, not the managed release clone"
+[[ $(in_repo rev-parse --abbrev-ref HEAD) == main ]] || die "releases are cut from main; this checkout is on $(in_repo rev-parse --abbrev-ref HEAD)"
+[[ -z $(in_repo status --porcelain) ]] || die "uncommitted changes; commit or stash them first"
+
+in_repo fetch --quiet --tags origin main
+behind="$(in_repo rev-list --count HEAD..origin/main)"
+((behind == 0)) || die "main is $behind commit(s) behind origin/main; pull and test them before releasing"
+
+previous="$(in_repo describe --tags --abbrev=0 --match '[0-9]*' 2>/dev/null || true)"
+[[ -z $previous || -n $(in_repo rev-list "$previous..HEAD") ]] || die "nothing to release since $previous"
+
+run_checks() {
+    local -a shell_files
+    mapfile -t shell_files < <(cd "$repo" && find bin lib migrations -type f \( -name '*.sh' -o -perm -u+x \) -exec grep -lE '^#!.*(ba)?sh' {} + 2>/dev/null)
+    log_info "checks: bash -n on ${#shell_files[@]} files"
+    (cd "$repo" && for file in "${shell_files[@]}"; do bash -n "$file" || exit 1; done) || die "a shell file does not parse"
+    if command -v shellcheck >/dev/null; then
+        log_info "checks: shellcheck"
+        (cd "$repo" && shellcheck -x -S warning "${shell_files[@]}") || die "shellcheck found problems"
+    fi
+    log_info "checks: leak scan"
+    (cd "$repo" && .githooks/scan-leaks range HEAD) || die "a commit on main contains a leak"
+    if [[ -d $repo/tests ]] && command -v uv >/dev/null; then
+        log_info "checks: tests"
+        (cd "$repo" && uv run --quiet --no-project --with pytest python -m pytest -q tests) || die "tests failed"
+    fi
+}
+
+next_version() {
+    local today last
+    today="$(date +%Y.%m.%d)"
+    last="$(in_repo tag -l "$today.*" --sort=-v:refname | sed -n 1p)"
+    echo "$today.$((${last##*.} + 1))"
+}
+
+changelog() {
+    in_repo log --no-merges --format='- %s' ${previous:+"$previous..HEAD"}
+}
+
+run_checks
+version="$(next_version)"
+notes="$(changelog)"
+printf '\nRelease %s%s\n%s\n' "$version" "${previous:+ (since $previous)}" "$notes"
+$dry_run && exit 0
+
+acquire_lock
+in_repo tag -a "$version" -m "Release $version" -m "$notes"
+# Atomic: the tag never reaches origin without the commits it points to.
+in_repo push --quiet --atomic origin main "refs/tags/$version"
+log_info "released $version"

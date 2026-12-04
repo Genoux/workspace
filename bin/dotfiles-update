@@ -1,0 +1,241 @@
+#!/bin/bash
+# summary: Update everything in one transaction: release, packages, theme, configs, migrations
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+# shellcheck source=../lib/packages.sh
+source "$DOTFILES_PATH/lib/packages.sh"
+
+# Stage 1 (no argument) runs from the old code: preflight, snapshot, move the
+# checkout. It then execs stage 2 (--apply) from the NEW code, so a release's
+# migrations and package steps always run with that release's scripts. Bash reads
+# a script while running it; the whole file is parsed into main before the
+# checkout moves, and stage 1 never returns into a file git has just rewritten.
+
+MIN_ROOT_FREE_KIB=$((3 * 1024 * 1024))
+UPDATE_LOG="$DOTFILES_STATE/update.log"
+
+usage() {
+    die "usage: dotfiles update [--on-battery]"
+}
+
+step() { printf '\n==> %s\n' "$*" >&2; }
+
+root_free_kib() { df -Pk / | awk 'NR == 2 { print $4 }'; }
+
+check_mirror() {
+    local mirror
+    mirror="$(sed -n '/^Server *=/{s/^Server *= *//p;q}' /etc/pacman.d/mirrorlist)"
+    [[ -n $mirror ]] || die "no Server in /etc/pacman.d/mirrorlist"
+    mirror="${mirror//\$repo/core}"
+    mirror="${mirror//\$arch/$(uname -m)}"
+    curl -sf --max-time 20 -o /dev/null "$mirror/core.db" ||
+        die "the first pacman mirror did not answer in 20 s ($mirror); check the network"
+}
+
+check_power() {
+    local supply on_battery=false
+    for supply in /sys/class/power_supply/*; do
+        [[ $(cat "$supply/type" 2>/dev/null) == Battery ]] && on_battery=true
+    done
+    $on_battery || return 0
+    for supply in /sys/class/power_supply/*; do
+        [[ $(cat "$supply/type" 2>/dev/null) == Mains && $(cat "$supply/online" 2>/dev/null) == 1 ]] && return 0
+    done
+    die "running on battery; plug in, or pass --on-battery"
+}
+
+check_disk() {
+    (($(root_free_kib) >= MIN_ROOT_FREE_KIB)) && return 0
+    log_warn "less than 3 GiB free on /; cleaning the package cache first"
+    sudo paccache -rk1 -q || true
+    sudo paccache -ruk0 -q || true
+    (($(root_free_kib) >= MIN_ROOT_FREE_KIB)) || die "less than 3 GiB free on / even after cleaning the package cache"
+}
+
+snapshot() {
+    if ! command -v snapper >/dev/null || ! sudo snapper -c root get-config &>/dev/null; then
+        return 0
+    fi
+    sudo snapper -c root create --type "$1" --print-number --cleanup-algorithm number \
+        --description "dotfiles update" ${2:+--pre-number "$2"}
+}
+
+move_checkout() {
+    local checkout="$1" newest
+    if [[ $(install_mode) == managed ]]; then
+        git -C "$checkout" fetch --quiet --tags --force origin
+        newest="$(git -C "$checkout" tag -l '[0-9]*' --sort=-v:refname | sed -n 1p)"
+        [[ -n $newest ]] || die "no release tags in $checkout"
+        if [[ $(git -C "$checkout" describe --tags --exact-match 2>/dev/null) != "$newest" ]]; then
+            git -C "$checkout" checkout --quiet --detach "$newest"
+        fi
+        log_info "release $newest"
+        return 0
+    fi
+    [[ -z $(git -C "$checkout" status --porcelain) ]] ||
+        die "dev checkout $checkout has uncommitted changes; commit or stash them first"
+    if git -C "$checkout" rev-parse --abbrev-ref '@{upstream}' &>/dev/null; then
+        git -C "$checkout" pull --quiet --ff-only ||
+            die "dev checkout $checkout cannot fast-forward; rebase it on its upstream first"
+    fi
+    log_info "dev $(git -C "$checkout" describe --tags --always)"
+}
+
+stage_prepare() {
+    local on_battery=false checkout
+    case ${1:-} in
+    --on-battery) on_battery=true ;;
+    "") ;;
+    *) usage ;;
+    esac
+    checkout="$(active_path)" || die "$DOTFILES_LINK is missing; run 'dotfiles dev <checkout>' first"
+
+    mkdir -p "$DOTFILES_STATE"
+    [[ -f $UPDATE_LOG ]] && mv "$UPDATE_LOG" "$UPDATE_LOG.previous"
+    # tee starts before the lock is taken so it never inherits the lock descriptor.
+    exec > >(tee -a "$UPDATE_LOG") 2>&1
+    acquire_lock
+
+    step "Preflight"
+    acquire_sudo
+    $on_battery || check_power
+    check_mirror
+    check_disk
+    step "Snapshot"
+    DOTFILES_PRE_SNAPSHOT="$(snapshot pre || true)"
+    export DOTFILES_PRE_SNAPSHOT
+    if [[ -n $DOTFILES_PRE_SNAPSHOT ]]; then
+        log_info "snapper pre #$DOTFILES_PRE_SNAPSHOT"
+    else
+        log_info "no snapper on this machine"
+    fi
+    step "Moving to the newest version"
+    move_checkout "$checkout"
+    exec "$DOTFILES_LINK/bin/dotfiles-update" --apply
+}
+
+# yay must never touch custom packages: it matches the AUR by name only, and an
+# unrelated AUR package with the same name replaces ours (flow, 2026-11-25).
+yay_quiet() {
+    env -u NPM_CONFIG_PREFIX -u npm_config_prefix -u NPM_CONFIG_GLOBALCONFIG -u npm_config_globalconfig \
+        NPM_CONFIG_USERCONFIG=/dev/null npm_config_userconfig=/dev/null \
+        yay --noconfirm --answerclean None --answerdiff None --removemake "$@"
+}
+
+sync_packages() {
+    local -a official aur ignore
+    mapfile -t official < <(official_packages)
+    mapfile -t aur < <(aur_packages)
+    mapfile -t ignore < <(custom_packages)
+
+    # Only what is missing: --needed would print a "skipping" line per installed
+    # package. pacman -T honours provides, so yay-bin satisfies yay.
+    local -a missing_official missing_aur
+    mapfile -t missing_official < <(pacman -T "${official[@]}" || true)
+    mapfile -t missing_aur < <(pacman -T "${aur[@]}" || true)
+
+    # --noconfirm answers "no" to conflict removals, so a conflict aborts here.
+    sudo pacman -Syu --noconfirm "${missing_official[@]}"
+
+    if ! yay --version &>/dev/null; then
+        die "yay is missing or broken (a pacman upgrade can break it); reinstall yay-bin, then update again"
+    fi
+    local ignore_list
+    ignore_list="$(IFS=,; echo "${ignore[*]}")"
+    local aur_failed=false
+    if ((${#missing_aur[@]})); then
+        yay_quiet -S ${ignore_list:+--ignore "$ignore_list"} "${missing_aur[@]}" || aur_failed=true
+    fi
+    yay_quiet -Sua ${ignore_list:+--ignore "$ignore_list"} || aur_failed=true
+    if $aur_failed; then
+        AUR_WARNING="some AUR packages failed to build; they are retried on the next update (see $UPDATE_LOG)"
+        log_warn "$AUR_WARNING"
+    fi
+    if command -v flatpak >/dev/null; then
+        flatpak update -y --noninteractive || log_warn "flatpak update failed"
+    fi
+}
+
+report_dropped_packages() {
+    local -a dropped
+    mapfile -t dropped < <(dropped_packages)
+    ((${#dropped[@]})) || return 0
+    log_warn "no longer in any manifest, still installed: ${dropped[*]}"
+    if [[ -t 0 ]] && read -r -p "Remove them with pacman -Rns? [y/N] " answer && [[ $answer == [yY] ]]; then
+        sudo pacman -Rns --noconfirm "${dropped[@]}" || log_warn "removal failed; nothing else changed"
+    fi
+}
+
+reload_session() {
+    local signature
+    signature="$(hyprland_signature)"
+    [[ -n $signature ]] || return 0
+    HYPRLAND_INSTANCE_SIGNATURE="$signature" hyprctl reload >/dev/null
+    systemctl --user daemon-reload
+}
+
+write_update_state() {
+    jq -n --arg version "$(git -C "$(active_path)" describe --tags --always)" \
+        --arg warning "${AUR_WARNING:-}" \
+        '{updated_at: (now | todate), version: $version, warning: (if $warning == "" then null else $warning end)}' \
+        >"$DOTFILES_STATE/update.json"
+}
+
+stage_apply() {
+    local post
+    acquire_lock
+    acquire_sudo
+    step "Packages"
+    sync_packages
+    step "Custom apps"
+    if ! "$DOTFILES_PATH/bin/dotfiles-custom"; then
+        AUR_WARNING="${AUR_WARNING:+$AUR_WARNING; }some custom apps failed to build; retried on the next update"
+    fi
+    report_dropped_packages
+    record_managed_packages
+    step "Plugins"
+    "$DOTFILES_PATH/bin/dotfiles-plugins"
+    step "System"
+    "$DOTFILES_PATH/bin/dotfiles-system"
+    step "Theme"
+    "$DOTFILES_PATH/bin/dotfiles-theme"
+    step "Configs"
+    "$DOTFILES_PATH/bin/dotfiles-apply"
+    step "Migrations"
+    "$DOTFILES_PATH/bin/dotfiles-migrate"
+    step "Reload"
+    reload_session
+    if [[ -n ${DOTFILES_PRE_SNAPSHOT:-} ]]; then
+        post="$(snapshot post "$DOTFILES_PRE_SNAPSHOT" || true)"
+        log_info "snapper post #${post:-?}"
+    fi
+    write_update_state
+    # Refreshes check.json, which still names the release this update just installed.
+    "$DOTFILES_PATH/bin/dotfiles-check" >/dev/null || log_warn "could not refresh the update check"
+    step "Done: $(git -C "$(active_path)" describe --tags --always)${AUR_WARNING:+ (with warnings)}"
+}
+
+# shellcheck disable=SC2329 # runs from the EXIT trap
+on_failure() {
+    local status=$?
+    release_sudo
+    ((status == 0)) && return
+    printf '\nerror: update stopped (exit %s); later steps did not run.\n' "$status" >&2
+    if [[ -n ${DOTFILES_PRE_SNAPSHOT:-} ]]; then
+        printf 'To roll back, boot snapshot #%s from the Limine menu.\n' "$DOTFILES_PRE_SNAPSHOT" >&2
+    fi
+    printf 'Full log: %s\n' "$UPDATE_LOG" >&2
+}
+
+main() {
+    trap on_failure EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    case ${1:-} in
+    --apply) stage_apply ;;
+    *) stage_prepare "$@" ;;
+    esac
+}
+
+main "$@"
+exit

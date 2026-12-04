@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# Auto-close special workspace when switching to regular workspaces
+# Usage: system-workspace-switch <workspace_number>
+
+[ $# -eq 0 ] && { echo "Usage: $0 <workspace_number>"; exit 1; }
+
+WORKSPACE=$1
+
+lua_string() {
+    jq -Rn --arg value "$1" '$value'
+}
+
+# Switch to target workspace FIRST (single atomic operation)
+# This prevents rapid focus changes that overwhelm the bar
+hyprctl dispatch "hl.dsp.focus({ workspace = $(lua_string "$WORKSPACE") })"
+
+# THEN close special workspace if it was visible
+# This happens after focus is already on the target workspace
+SPECIAL_VISIBLE=$(hyprctl monitors -j | jq -r '.[].specialWorkspace.name' | grep -v '^$')
+
+if [ -n "$SPECIAL_VISIBLE" ]; then
+    SPECIAL_NAME=${SPECIAL_VISIBLE#special:}
+    [ "$SPECIAL_NAME" = "special" ] && hyprctl dispatch "hl.dsp.workspace.toggle_special()" || hyprctl dispatch "hl.dsp.workspace.toggle_special($(lua_string "$SPECIAL_NAME"))"
+fi

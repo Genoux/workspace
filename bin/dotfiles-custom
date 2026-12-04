@@ -1,0 +1,115 @@
+#!/bin/bash
+# summary: Build and install packages/pkgbuilds/ recipes, packages/rebuild.package rebuilds and the GitHub apps in packages/custom.package (only when changed)
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+# shellcheck source=../lib/packages.sh
+source "$DOTFILES_PATH/lib/packages.sh"
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/custom"
+built="$DOTFILES_STATE/custom-built"
+
+built_commit() {
+    [[ -f $built ]] && awk -v repo="$1" '$1 == repo { print $2 }' "$built"
+}
+
+record_build() {
+    mkdir -p "$DOTFILES_STATE"
+    { [[ -f $built ]] && awk -v repo="$1" '$1 != repo' "$built"; printf '%s %s\n' "$1" "$2"; } | sort >"$built.new"
+    mv "$built.new" "$built"
+}
+
+fetch_repo() {
+    local repo="$1" directory="$cache/$1"
+    if [[ -d $directory/.git ]]; then
+        git -C "$directory" pull --quiet --ff-only
+    else
+        mkdir -p "$(dirname "$directory")"
+        # gh carries the credentials private repositories need.
+        gh repo clone "$repo" "$directory" -- --quiet
+    fi
+}
+
+# Builds and installs the PKGBUILD in a directory unless this exact revision of
+# it is already installed.
+build_pkgbuild() {
+    local name="$1" directory="$2" revision="$3" package="$4"
+    if [[ $revision == "$(built_commit "$name")" ]] && pacman -Q "$package" &>/dev/null; then
+        return 0
+    fi
+    [[ -f $directory/PKGBUILD ]] || {
+        log_warn "$name has no PKGBUILD at its root"
+        return 1
+    }
+    log_info "building $name at ${revision:0:7}"
+    (cd "$directory" && BUILDDIR="$cache/.build" PKGDEST="$cache/.pkg" makepkg -si --noconfirm --needed --cleanbuild) || return 1
+    record_build "$name" "$revision"
+}
+
+build_repo() {
+    local repo="$1"
+    fetch_repo "$repo" || return 1
+    build_pkgbuild "$repo" "$cache/$repo" "$(git -C "$cache/$repo" rev-parse HEAD)" "${repo##*/}"
+}
+
+missing_repos() {
+    local repo
+    for repo in "${repos[@]}"; do
+        [[ -n $(built_commit "$repo") ]] && pacman -Q "${repo##*/}" &>/dev/null || return 0
+    done
+    return 1
+}
+
+build_owned() {
+    build_pkgbuild "owned/$1" "$PACKAGES_DIR/pkgbuilds/$1" "$(owned_revision "$1")" "$1"
+}
+
+# Arch's recipe at the version Arch ships, built against the libraries installed
+# now; packages/rebuild.package says why each one needs it.
+build_rebuild() {
+    local name="$1" revision version directory="$cache/rebuild/$1"
+    shift
+    revision="$(rebuild_revision "$name" "$@")"
+    [[ $revision == "$(built_commit "rebuild/$name")" ]] && return 0
+    version="${revision%% *}"
+    log_info "rebuilding $name $version against $*"
+    rm -rf "$directory"
+    # Arch tags each release <epoch>-<pkgver>-<pkgrel> in its packaging repo.
+    git clone --quiet --depth 1 --branch "${version/:/-}" \
+        "https://gitlab.archlinux.org/archlinux/packaging/packages/$name.git" "$directory" 2>/dev/null || return 1
+    (cd "$directory" && BUILDDIR="$cache/.build" PKGDEST="$directory/out" makepkg -s --noconfirm --cleanbuild) || return 1
+    # Not --needed: the build keeps Arch's version, so pacman counts it as
+    # installed already. The exact name leaves out a -debug split package.
+    sudo pacman -U --noconfirm "$directory/out/$name-${version#*:}-"*.pkg.tar.zst || return 1
+    record_build "rebuild/$name" "$revision"
+}
+
+mapfile -t owned < <(owned_pkgbuilds)
+mapfile -t repos < <(manifest_entries "$PACKAGES_DIR/custom.package")
+mapfile -t rebuilds < <(rebuild_entries)
+((${#owned[@]} + ${#repos[@]} + ${#rebuilds[@]})) || exit 0
+
+acquire_lock
+acquire_sudo
+failed=()
+for name in "${owned[@]}"; do
+    build_owned "$name" || failed+=("$name")
+done
+for entry in "${rebuilds[@]}"; do
+    # shellcheck disable=SC2086 # the package, then its libraries
+    build_rebuild $entry || failed+=("${entry%% *}")
+done
+if ((${#repos[@]})); then
+    if command -v gh >/dev/null && gh auth status &>/dev/null; then
+        for repo in "${repos[@]}"; do
+            build_repo "$repo" || failed+=("$repo")
+        done
+    elif missing_repos; then
+        log_warn "custom apps skipped: run 'gh auth login' once, then update again"
+    else
+        log_info "custom apps not checked for updates: run 'gh auth login' to enable it"
+    fi
+fi
+if ((${#failed[@]})); then
+    log_warn "custom apps not built: ${failed[*]}; they are retried on the next update"
+    exit 1
+fi

@@ -1,0 +1,6 @@
+#!/bin/bash
+# hyprpm ends every command with `sudo -k` (hyprpm/src/main.cpp, dropSudo), which
+# revokes the ticket an update keeps alive for its later steps; the next sudo then
+# blocks on a password prompt nobody sees. Only hyprpm runs with this on PATH.
+[[ $* == -k ]] && exit 0
+exec /usr/bin/sudo "$@"

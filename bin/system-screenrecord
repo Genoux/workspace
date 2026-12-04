@@ -1,0 +1,375 @@
+#!/bin/bash
+
+# Quickshell 0.3.0 treats inherited crash metadata as a relaunch, even for IPC.
+unset __QUICKSHELL_CRASH_INFO_FD __QUICKSHELL_CRASH_DUMP_PID __QUICKSHELL_CRASH_SIGNAL __QUICKSHELL_CRASH_DUMP_FD
+
+[[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
+OUTPUT_DIR="${SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-$HOME/Videos}}"
+
+if [[ ! -d "$OUTPUT_DIR" ]]; then
+  notify-send "Screen recording directory does not exist: $OUTPUT_DIR" -u critical -t 3000
+  exit 1
+fi
+
+SCOPE="$1"
+# Neither recorder can pause, and SIGSTOP leaves a frozen frame the length of
+# the pause plus an overrun audio stream. Each pause closes a segment instead;
+# stop joins them losslessly, which works because every segment is encoded
+# with the same arguments, saved in SESSION_ARGS.
+SESSION_DIR="/tmp/screenrecord-session"
+SESSION_ARGS="$SESSION_DIR/args"
+STATE_FILE="/tmp/screenrecord.state"
+MODULE_FILE="/tmp/screenrecord-modules"
+MIX_SINK="screenrecord-mix"
+NOTIFY_ID=991100
+
+# Best-effort on purpose: quickshell may be dead or restarting, and that must
+# not fail a recording. The state file below, not this, is what survives a
+# shell restart.
+announce() {
+  quickshell ipc call capture "$@" >/dev/null 2>&1 || true
+}
+AUDIO_DEVICE=""
+RECORD_AUDIO=false
+RECORDER_PID=""
+
+[[ -f "$STATE_FILE" ]] || printf '0\n' >"$STATE_FILE"
+
+mark_active() {
+  printf '1\n' >"$STATE_FILE"
+}
+
+mark_inactive() {
+  printf '0\n' >"$STATE_FILE"
+}
+
+mark_paused() {
+  printf 'paused\n' >"$STATE_FILE"
+}
+
+segments() {
+  find "$SESSION_DIR" -maxdepth 1 -name 'segment-*.mp4' 2>/dev/null | sort -V
+}
+
+segment_count() {
+  segments | wc -l
+}
+
+# WirePlumber's linking.pause-playback (scripts/linking/mpris-pause.lua) pauses
+# every player whose stream reaches a removed sink through links. The sink
+# monitor linked into the mix makes the playing app look routed to it, so the
+# links go first and get a beat to settle before the sink is unloaded.
+unlink_mix_inputs() {
+  pw-link -l 2>/dev/null | awk -v prefix="${MIX_SINK}:playback_" '
+    /^[^ ]/ { port = $0; next }
+    index(port, prefix) == 1 && $1 == "|<-" { print $2, port }
+  ' | while read -r output input; do
+    pw-link -d "$output" "$input" 2>/dev/null
+  done
+  sleep 0.1
+}
+
+unload_mix() {
+  unlink_mix_inputs
+
+  if [[ -f "$MODULE_FILE" ]]; then
+    while read -r id; do
+      [[ -n "$id" ]] && pactl unload-module "$id" 2>/dev/null
+    done <"$MODULE_FILE"
+    rm -f "$MODULE_FILE"
+  fi
+
+  pactl list modules short 2>/dev/null | awk -v n="$MIX_SINK" 'index($0, n) { print $1 }' | while read -r id; do
+    [[ -n "$id" ]] && pactl unload-module "$id" 2>/dev/null
+  done
+}
+
+wait_for_mix_ports() {
+  local _
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    pw-link -i 2>/dev/null | grep -q "^${MIX_SINK}:playback_FL" && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+port_kind() {
+  local node="$1"
+  if pw-link -o 2>/dev/null | grep -Eq "^${node}:capture_(FL|MONO)"; then
+    printf 'capture'
+    return 0
+  fi
+  if pw-link -o 2>/dev/null | grep -Eq "^${node}:monitor_(FL|MONO)"; then
+    printf 'monitor'
+    return 0
+  fi
+  return 1
+}
+
+# module-loopback reports success but WirePlumber often never attaches a
+# hardware capture source to the null sink, so the file gets desktop audio
+# only. pw-link mixes both nodes onto the same playback ports.
+link_to_mix() {
+  local node="$1"
+  local kind
+  kind=$(port_kind "$node") || return 1
+
+  if pw-link "${node}:${kind}_FL" "${MIX_SINK}:playback_FL" 2>/dev/null; then
+    pw-link "${node}:${kind}_FR" "${MIX_SINK}:playback_FR" 2>/dev/null || true
+    return 0
+  fi
+  if pw-link "${node}:${kind}_MONO" "${MIX_SINK}:playback_FL" 2>/dev/null; then
+    pw-link "${node}:${kind}_MONO" "${MIX_SINK}:playback_FR" 2>/dev/null || true
+    return 0
+  fi
+  return 1
+}
+
+setup_audio() {
+  [[ $1 != "audio" ]] && return 1
+
+  unload_mix
+
+  local default_sink default_source mix_id
+  default_sink=$(pactl get-default-sink 2>/dev/null)
+  default_source=$(pactl get-default-source 2>/dev/null)
+
+  mix_id=$(pactl load-module module-null-sink \
+    sink_name="$MIX_SINK" \
+    sink_properties=device.description=ScreenRecordMix 2>/dev/null) || return 1
+  printf '%s\n' "$mix_id" >"$MODULE_FILE"
+  wait_for_mix_ports || return 1
+
+  if [[ -n "$default_sink" ]]; then
+    link_to_mix "$default_sink" || true
+  fi
+
+  if [[ -n "$default_source" && "$default_source" != *".monitor" ]]; then
+    link_to_mix "$default_source" || true
+  fi
+
+  AUDIO_DEVICE="${MIX_SINK}.monitor"
+  return 0
+}
+
+detect_encoder() {
+  if lsmod | grep -q '^nvidia'; then
+    echo "nvenc"
+  elif command -v vainfo >/dev/null && vainfo >/dev/null 2>&1; then
+    echo "vaapi"
+  else
+    echo "software"
+  fi
+}
+
+launch_recorder() {
+  local logfile="$1"
+  shift
+  "$@" >"$logfile" 2>&1 9>&- &
+  RECORDER_PID=$!
+}
+
+recorder_alive() {
+  kill -0 "$1" 2>/dev/null
+}
+
+start_screenrecording() {
+  local logfile="/tmp/screenrecord-$$.log"
+  local pid encoder segment
+  local -a extra=("$@")
+  local -a wf_cmd wl_cmd
+
+  encoder=$(detect_encoder)
+  segment="$SESSION_DIR/segment-$(($(segment_count) + 1)).mp4"
+
+  wf_cmd=(wf-recorder -f "$segment")
+  wl_cmd=(wl-screenrec -f "$segment")
+  if $RECORD_AUDIO; then
+    if [[ -n "$AUDIO_DEVICE" ]]; then
+      wf_cmd+=("--audio=$AUDIO_DEVICE")
+      wl_cmd+=(--audio --audio-device "$AUDIO_DEVICE")
+    else
+      wf_cmd+=(--audio)
+      wl_cmd+=(--audio)
+    fi
+  fi
+
+  case "$encoder" in
+    nvenc)
+      launch_recorder "$logfile" "${wf_cmd[@]}" -c h264_nvenc "${extra[@]}"
+      pid=$RECORDER_PID
+      mark_active
+      sleep 0.12
+      if ! recorder_alive "$pid"; then
+        notify-send "NVENC failed, using software" -t 2000
+        launch_recorder "$logfile" "${wf_cmd[@]}" "${extra[@]}"
+        pid=$RECORDER_PID
+        sleep 0.12
+      fi
+      ;;
+    vaapi)
+      launch_recorder "$logfile" "${wl_cmd[@]}" "${extra[@]}"
+      pid=$RECORDER_PID
+      mark_active
+      sleep 0.12
+      ;;
+    *)
+      launch_recorder "$logfile" "${wf_cmd[@]}" "${extra[@]}"
+      pid=$RECORDER_PID
+      mark_active
+      sleep 0.12
+      ;;
+  esac
+
+  if ! recorder_alive "$pid"; then
+    local error
+    error=$(tail -5 "$logfile" 2>/dev/null | head -3)
+    notify-send "Screen recording failed" "${error:-Unknown error}" -u critical -t 5000
+    rm -f "$logfile" "$segment"
+    unload_mix
+    # A failed resume must not cost the segments already on disk.
+    if (($(segment_count) > 0)); then
+      mark_paused
+    else
+      rm -rf "$SESSION_DIR"
+      mark_inactive
+    fi
+    return 1
+  fi
+
+  rm -f "$logfile"
+  announce started
+}
+
+begin_session() {
+  local geometry="$1"
+  rm -rf "$SESSION_DIR"
+  mkdir -p "$SESSION_DIR"
+  printf '%s\n%s\n' "$geometry" "$RECORD_AUDIO" >"$SESSION_ARGS"
+  start_screenrecording ${geometry:+-g "$geometry"}
+}
+
+resume_screenrecording() {
+  local geometry audio
+  { read -r geometry; read -r audio; } <"$SESSION_ARGS"
+  # A segment without the audio track the others have would break the
+  # stream-copy join, so stay paused instead.
+  if [[ "$audio" == "true" ]] && ! enable_audio; then
+    unload_mix
+    notify-send "Could not resume recording" "Audio setup failed; still paused" -u critical -t 4000
+    return 1
+  fi
+  start_screenrecording ${geometry:+-g "$geometry"}
+}
+
+wait_for_recorders() {
+  local i
+  # The recorder writes the mp4 index on exit; moving or joining the segment
+  # before then leaves an unplayable file.
+  for i in {1..60}; do
+    pgrep -x wl-screenrec >/dev/null || pgrep -x wf-recorder >/dev/null || return 0
+    sleep 0.05
+  done
+}
+
+end_segment() {
+  pkill -x wl-screenrec
+  pkill -x wf-recorder
+  unload_mix
+  wait_for_recorders
+  sleep 0.05
+}
+
+pause_screenrecording() {
+  mark_paused
+  end_segment
+}
+
+save_session() {
+  mark_inactive
+  local stamp final_file
+  local -a parts
+  stamp=$(date +'%Y-%m-%d_%H-%M-%S')
+  final_file="$OUTPUT_DIR/screenrecording-$stamp.mp4"
+  mapfile -t parts < <(segments)
+
+  if ((${#parts[@]} == 1)); then
+    mv "${parts[0]}" "$final_file" 2>/dev/null
+  elif ((${#parts[@]} > 1)); then
+    printf "file '%s'\n" "${parts[@]}" >"$SESSION_DIR/concat.txt"
+    if ! ffmpeg -loglevel error -y -f concat -safe 0 -i "$SESSION_DIR/concat.txt" -c copy "$final_file"; then
+      rm -f "$final_file" "$SESSION_DIR/concat.txt" "$SESSION_ARGS"
+      mv "$SESSION_DIR" "$OUTPUT_DIR/screenrecording-$stamp-segments"
+      notify-send "Screen recording not joined" "Segments kept in $OUTPUT_DIR/screenrecording-$stamp-segments" -u critical -t 5000
+      return 1
+    fi
+  fi
+
+  if [[ -f "$final_file" ]]; then
+    rm -rf "$SESSION_DIR"
+    announce saved "$final_file"
+  elif ((${#parts[@]} > 0)); then
+    notify-send "Screen recording not saved" "Segments kept in $SESSION_DIR" -u critical -t 5000
+  else
+    rm -rf "$SESSION_DIR"
+    notify-send "Screen recording failed" "No video file created" -u critical -t 3000
+  fi
+}
+
+stop_screenrecording() {
+  mark_inactive
+  end_segment
+  save_session
+}
+
+enable_audio() {
+  setup_audio audio && RECORD_AUDIO=true && sleep 0.05
+}
+
+screenrecording_active() {
+  pgrep -x wl-screenrec >/dev/null || pgrep -x wf-recorder >/dev/null
+}
+
+# `pause` toggles between pausing and resuming; any other scope while a
+# session is live or paused stops and saves it.
+state=$(<"$STATE_FILE")
+
+# Serialises clicks: a stop landing mid-resume would delete the session the
+# resume is about to record into. Recorders close fd 9 so they never hold it.
+exec 9>/tmp/screenrecord.lock
+flock -n 9 || exit 0
+
+if screenrecording_active; then
+  if [[ "$SCOPE" == "pause" ]]; then
+    pause_screenrecording
+  else
+    stop_screenrecording
+  fi
+elif [[ "$state" == "paused" ]]; then
+  if [[ "$SCOPE" == "pause" ]]; then
+    resume_screenrecording
+  else
+    save_session
+  fi
+elif [[ "$state" == "1" ]]; then
+  # The recorder died on its own; keep whatever it already wrote.
+  unload_mix
+  if (($(segment_count) > 0)); then
+    save_session
+  else
+    mark_inactive
+  fi
+elif [[ "$SCOPE" == "stop" || "$SCOPE" == "pause" ]]; then
+  exit 0
+elif [[ "$SCOPE" == "fullscreen" ]]; then
+  [[ "$2" == "audio" ]] && enable_audio
+  begin_session ""
+elif [[ "$SCOPE" == "output" ]]; then
+  output=$(slurp -o) || exit 1
+  [[ "$2" == "audio" ]] && enable_audio
+  begin_session "$output"
+else
+  region=$(slurp) || exit 1
+  [[ "$2" == "audio" ]] && enable_audio
+  begin_session "$region"
+fi

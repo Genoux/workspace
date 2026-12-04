@@ -1,0 +1,22 @@
+#!/bin/bash
+# summary: Point this machine at a dev checkout (dev <path>), back to the release (dev off), or show it
+# shellcheck source=../lib/core.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
+
+case ${1:-} in
+"")
+    echo "$(install_mode): $(active_path || echo "$DOTFILES_LINK missing")"
+    exit 0
+    ;;
+off) target="$DOTFILES_RELEASE" ;;
+*) target="$(readlink -f "$1")" || die "no such path: $1" ;;
+esac
+[[ -x $target/bin/dotfiles ]] || die "$target is not a dotfiles checkout (no bin/dotfiles)"
+[[ ! -e $DOTFILES_LINK || -L $DOTFILES_LINK ]] || die "$DOTFILES_LINK is a real directory; refusing to replace it"
+
+acquire_lock
+mkdir -p "$(dirname "$DOTFILES_LINK")"
+# Rename over the old link so readers never see a missing path.
+ln -sfn "$target" "$DOTFILES_LINK.new"
+mv -T "$DOTFILES_LINK.new" "$DOTFILES_LINK"
+log_info "$DOTFILES_LINK now points to $target. Reload Hyprland and restart QuickShell to pick it up."

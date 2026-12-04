@@ -1,0 +1,35 @@
+/* Imported last by ~/.config/gtk-4.0/gtk.css, after the theme and the matugen
+ * colors, so these rules win at equal specificity. They share the theme's
+ * provider, so an override needs the theme's full selector (e.g. :hover:focus). */
+
+/* GTK 4.24 binds ext-background-effect for every toplevel but only sends a blur
+ * region for a CSS backdrop-filter (gsk/gskblurutils.c), and Hyprland 0.56 reads
+ * an empty region as "never blur": translucent themes showed a sharp backdrop. */
+window.background {
+  backdrop-filter: blur(20px);
+}
+
+/* MacTahoe fills hovered menu items with the accent, and matugen's accent goes
+ * white on a monochrome wallpaper; use the shell's translucent well instead. */
+popover.menu modelbutton:hover,
+popover.menu modelbutton:hover:focus {
+  color: @popover_fg_color;
+  background-color: alpha(@popover_fg_color, 0.1);
+}
+
+popover.menu modelbutton:hover arrow {
+  color: @popover_fg_color;
+}
+
+popover.menu modelbutton:selected:active {
+  color: @popover_fg_color;
+  background-color: alpha(@popover_fg_color, 0.16);
+}
+
+/* A focused header entry (Nautilus search, path bar) selects with the full
+ * accent under hardcoded white text, so a white accent hid the selected text;
+ * use the tint every other entry in the theme selects with. */
+headerbar entry selection:focus {
+  color: @window_fg_color;
+  background-color: color-mix(in srgb, @accent_bg_color 25%, transparent);
+}

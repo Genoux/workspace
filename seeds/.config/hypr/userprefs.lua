@@ -1,0 +1,12 @@
+-- Personal overrides for this machine. Loaded last, so anything here wins over
+-- the shared defaults. Updates never touch this file.
+--
+-- Examples:
+--   hl.config({ input = { sensitivity = -0.8 } })   -- pointer speed, -1 (slow) to 1 (fast)
+--   hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })
+--   hl.bind("SUPER + i", hl.dsp.exec_cmd("app2unit -- my-app"))
+--
+-- Workspace count and monitor hints live in the defaults' config/workspaces.lua:
+--   package.loaded["config.workspaces"] = nil
+--   local workspaces = require("config.workspaces")
+--   workspaces.workspace_count = 6

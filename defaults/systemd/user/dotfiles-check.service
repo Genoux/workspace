@@ -1,0 +1,7 @@
+[Unit]
+Description=Check for a newer dotfiles release and pending package updates
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/dotfiles/bin/dotfiles check --notify

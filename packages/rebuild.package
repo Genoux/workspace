@@ -1,0 +1,9 @@
+# Official packages rebuilt here from Arch's own recipe, at Arch's version,
+# against the libraries installed now. One per line: the package, then the
+# libraries a build must match; a version change of any of them rebuilds it.
+# They stay listed in arch.package too: this only replaces the build.
+
+# Uses Qt's private API, so a build runs only against the Qt it was built with,
+# and Arch rebuilds it days after each Qt update ("built against Qt 6.12.0 but
+# the system has updated to Qt 6.12.1 ... likely to cause crashes").
+quickshell qt6-base

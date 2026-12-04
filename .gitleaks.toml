@@ -1,0 +1,41 @@
+title = "workspace"
+
+# gitleaks' defaults missed all of these in the 2026-12 history audit.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "google-oauth-refresh-token"
+description = "Google/Firebase OAuth refresh token"
+regex = '''1//0[0-9A-Za-z_-]{30,}'''
+keywords = ["1//0"]
+
+[[rules]]
+id = "refresh-token-assignment"
+description = "A refresh token assigned in config or env"
+regex = '''(?i)refresh_?token["']?\s*[:=]\s*["']?[0-9A-Za-z._/-]{20,}'''
+keywords = ["refresh"]
+
+[[rules]]
+id = "google-calendar-private-ical"
+description = "Secret iCal address of a Google Calendar"
+regex = '''calendar\.google\.com/calendar/ical/[^\s"']+/private-[0-9a-f]{16,}'''
+keywords = ["calendar/ical"]
+
+[[rules]]
+id = "private-feed-token"
+description = "Private feed token in a URL"
+regex = '''private-[0-9a-f]{16,}'''
+keywords = ["private-"]
+
+[[rules]]
+id = "tailscale-hostname"
+description = "Tailnet machine name"
+regex = '''[a-z0-9-]+\.[a-z0-9-]+\.ts\.net'''
+keywords = ["ts.net"]
+
+[[rules]]
+id = "tailscale-address"
+description = "Address in the Tailscale/CGNAT range 100.64.0.0/10"
+regex = '''\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b'''
+keywords = ["100."]

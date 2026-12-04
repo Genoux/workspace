@@ -1,0 +1,51 @@
+# AUR packages, hand-curated. See packages/arch.package for the "single
+# source of truth" policy. Prefer -bin variants (prebuilt) over source builds
+# whenever both exist.
+
+# --- Desktop / theming ---
+dragon-drop
+matugen-bin
+# Icons plus the MacTahoe-dark-cursors theme. The GTK theme is not taken from
+# the AUR: mactahoe-gtk-theme ships only the solid variants and no libadwaita files.
+mactahoe-icon-theme
+ttf-rubik-vf
+ttf-material-design-icons-git
+
+# --- Greeter / boot ---
+sysc-greet-hyprland
+
+# --- Hyprland extras ---
+app2unit-git
+
+# --- Remote desktop / streaming ---
+
+# --- Networking ---
+nordvpn-bin
+
+# --- System diagnostics ---
+tzupdate
+
+# --- Dev tools / CLIs ---
+yay
+downgrade
+lazyjournal
+doppler-cli-bin
+claude-desktop-extra
+python-materialyoucolor
+python-terminaltexteffects
+
+# --- Apps ---
+figma-linux-next-bin
+figma-linux-font-helper
+slack-desktop
+spotify
+google-chrome
+zen-browser-bin
+cursor-bin
+gitkraken
+stably-orca-bin
+
+# --- Boot ---
+# Snapshot booting on btrfs hosts (system/limine); limine itself is official.
+limine-mkinitcpio-hook
+limine-snapper-sync

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Start the lock screen only after Hyprland is responsive again after resume.
+set -euo pipefail
+
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -S "${XDG_RUNTIME_DIR}/bus" ]]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+fi
+
+LOCK_CONFIG="${HOME}/.config/quickshell/lock.qml"
+
+wait_for_hyprland() {
+    local _
+
+    for _ in $(seq 1 80); do
+        if hyprctl monitors -j >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 0.1
+    done
+
+    return 1
+}
+
+lock_running() {
+    if quickshell list 2>/dev/null | grep -Fq "$LOCK_CONFIG"; then
+        return 0
+    fi
+
+    pgrep -af "quickshell.*lock\.qml" >/dev/null 2>&1
+}
+
+wait_for_hyprland || sleep 2
+hyprctl dispatch 'hl.dsp.dpms("on")' >/dev/null 2>&1 || true
+
+# ext-session-lock-v1 keeps the session locked if its client dies; killing a
+# healthy lock here triggers Hyprland's lockscreen-crashed fallback.
+if ! lock_running; then
+    "$(dirname "$(readlink -f "$0")")/system-lock" &
+fi
+
+sleep 1
+"$(dirname "$(readlink -f "$0")")/system-wallpaper" --restore >/dev/null 2>&1 || true
+"$(dirname "$(readlink -f "$0")")/system-bluetooth-reconnect" >/dev/null 2>&1 &

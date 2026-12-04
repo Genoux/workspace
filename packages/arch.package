@@ -1,0 +1,195 @@
+# Official Arch Linux packages, hand-curated. This file (plus aur.package,
+# packages/hardware/*.package and packages/custom.package) is the single
+# source of truth for what gets installed — nothing here is auto-synced from
+# the running system. GPU drivers and CPU microcode are hardware-specific and
+# live in packages/hardware/*.package instead (see lib/hardware-packages.sh).
+
+# --- Base system ---
+base
+base-devel
+linux
+linux-firmware
+linux-headers
+efibootmgr
+git
+dmidecode
+inxi
+pciutils
+ccache
+cpio
+curl
+wget
+unzip
+rsync
+restic
+# Root snapshots on btrfs hosts (system/snapper, FEATURES=snapshots).
+snapper
+snap-pac
+limine
+pacman-contrib
+dialog
+bc
+jq
+stow
+gum
+github-cli
+nano
+impala
+
+# --- Installer / dev tooling the dotfiles CLI itself relies on ---
+openssh
+mise
+shellcheck
+gitleaks
+archiso
+qemu-base
+qemu-ui-gtk
+qemu-ui-opengl
+# tests/vm.sh VM_GPU=1: the test VM renders on the host GPU (virgl). The -gl
+# modules load on top of the base ones, which pacman does not pull in.
+virglrenderer
+qemu-hw-display-virtio-gpu
+qemu-hw-display-virtio-gpu-gl
+qemu-hw-display-virtio-vga
+qemu-hw-display-virtio-vga-gl
+edk2-ovmf
+uv
+python-build
+python-pip
+python-pipx
+python-gobject
+# dotfiles-theme: MacTahoe's install.sh compiles its CSS with sassc, and
+# without it runs `pacman -Syyu` itself, which fails with no root or network.
+sassc
+rustup
+nodejs
+npm
+pnpm
+docker
+
+# --- Hyprland / QuickShell desktop ---
+wtype
+hyprland
+hyprpm
+hyprlang
+hypridle
+hyprpicker
+hyprshot
+cmake
+meson
+# ^ cmake/meson: build deps for `hyprpm` plugin builds (lib/hyprland-plugins.sh)
+quickshell
+qt6-5compat
+# ^ qt6-5compat: Qt5Compat.GraphicalEffects, imported by the shell's QML (ColorOverlay);
+#   an undeclared dep here gets swept as an orphan and the shell stops loading
+awww
+cava
+btop
+fastfetch
+grim
+slurp
+satty
+wl-clipboard
+brightnessctl
+playerctl
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-wlr
+xdg-utils
+polkit-gnome
+gnome-keyring
+nwg-look
+qt5ct
+qt6ct
+kvantum
+swayosd
+uwsm
+
+# --- Audio (PipeWire) ---
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+pamixer
+pavucontrol
+alsa-utils
+sox
+
+# --- Network ---
+reflector
+iwd
+iw
+inetutils
+socat
+openbsd-netcat
+bind
+nss-mdns
+tailscale
+ufw
+rclone
+wol
+
+# --- Bluetooth ---
+bluez
+bluez-utils
+
+# --- Fonts ---
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd
+ttf-material-symbols-variable
+ttf-nerd-fonts-symbols
+xcursor-vanilla-dmz
+
+# --- Shell / terminal ---
+# 1.4.0+ carries the Hyprland blur fix (ghostty-org/ghostty#13699) that once required ghostty-git.
+ghostty
+zsh
+bat
+eza
+fd
+fzf
+git-delta
+ripgrep
+sd
+starship
+# `z` in the shell (defaults/zsh/zshrc).
+zoxide
+# system-wallpaper converts every wallpaper to the JPEG matugen reads.
+imagemagick
+yad
+
+# --- System services (power, boot, login) ---
+greetd
+greetd-tuigreet
+plymouth
+tlp
+cpupower
+zram-generator
+keyd
+earlyoom
+btrfs-progs
+
+nautilus
+
+# --- Graphics / media libraries ---
+mesa-utils
+ffmpeg
+gst-libav
+gst-plugin-pipewire
+gpu-screen-recorder
+imv
+mpv
+
+# --- Misc CLI ---
+unrar
+inotify-tools
+libappindicator
+libnotify
+libpulse
+
+# --- Apps ---
+gnome-calculator

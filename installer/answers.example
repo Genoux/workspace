@@ -1,0 +1,14 @@
+# Answers for installer/install.sh. KEY=value, no quotes.
+DISK=/dev/nvme0n1
+# Must repeat DISK exactly: the whole disk is erased.
+CONFIRM_WIPE=/dev/nvme0n1
+HOSTNAME=laptop
+USERNAME=user
+PASSWORD=change-me
+ROLE=laptop
+TIMEZONE=Etc/UTC
+KEYMAP=us
+LOCALE=en_US.UTF-8
+# Full-disk encryption with PASSWORD (yes or no).
+ENCRYPT=yes
+DOTFILES_SOURCE=https://github.com/Genoux/workspace.git
