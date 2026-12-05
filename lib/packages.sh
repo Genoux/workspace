@@ -9,7 +9,9 @@ manifest_entries() {
         while IFS= read -r line || [[ -n $line ]]; do
             line="${line%%#*}"
             line="${line//[[:space:]]/}"
-            [[ -n $line ]] && printf '%s\n' "$line"
+            # Not `[[ ]] && printf`: on a blank or comment last line that returns 1,
+            # and set -e then ends the caller without a message.
+            if [[ -n $line ]]; then printf '%s\n' "$line"; fi
         done <"$file"
     done
 }
