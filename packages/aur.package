@@ -16,8 +16,6 @@ sysc-greet-hyprland
 
 # --- Hyprland extras ---
 app2unit-git
-# The VA-API recorder system-screenrecord uses off NVIDIA (wf-recorder covers NVENC).
-wl-screenrec
 
 # --- Networking ---
 nordvpn-bin
