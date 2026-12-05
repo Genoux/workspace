@@ -42,6 +42,8 @@ ENCRYPT="$(answer ENCRYPT yes)"
 DOTFILES_SOURCE="$(answer DOTFILES_SOURCE)"
 DOTFILES_ORIGIN="$(answer DOTFILES_ORIGIN "$DOTFILES_SOURCE")"
 EXTRA_PACKAGES="$(answer EXTRA_PACKAGES "")"
+# Read by lib/packages.sh and written to host.conf: every install boots Limine.
+BOOT=limine
 
 # An install stopped partway (a crash, a closed window) leaves its own target
 # mounted and its root unlocked, and every retry would then refuse the disk.
@@ -162,7 +164,8 @@ install_packages() {
     echo "KEYMAP=$KEYMAP" >"$target/etc/vconsole.conf"
     local -a packages extra
     mapfile -t packages < <(manifest_entries "$PACKAGES_DIR/arch.package" \
-        "$PACKAGES_DIR/hardware/$GPU.package" "$PACKAGES_DIR/hardware/$CPU-ucode.package")
+        "$PACKAGES_DIR/hardware/$GPU.package" "$PACKAGES_DIR/hardware/$CPU-ucode.package" \
+        "$PACKAGES_DIR/boot/$BOOT.package")
     read -r -a extra <<<"$EXTRA_PACKAGES"
     pacstrap -C "$offline_conf" -K "$target" base linux linux-firmware "${packages[@]}" "${extra[@]}"
 }
@@ -245,6 +248,7 @@ install_dotfiles() {
             sed "s/^FEATURES=.*/&$extra_features/"
         echo "GPU=$GPU"
         echo "CPU=$CPU"
+        echo "BOOT=$BOOT"
     } >"$home/.config/dotfiles/host.conf"
 
     # A fresh install starts at the current state: no migration ever runs here.

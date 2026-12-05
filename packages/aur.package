@@ -45,7 +45,3 @@ cursor-bin
 gitkraken
 stably-orca-bin
 
-# --- Boot ---
-# Snapshot booting on btrfs hosts (system/limine); limine itself is official.
-limine-mkinitcpio-hook
-limine-snapper-sync

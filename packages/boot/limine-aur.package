@@ -1,0 +1,3 @@
+# AUR half of packages/boot/limine.package.
+limine-mkinitcpio-hook
+limine-snapper-sync

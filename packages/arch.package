@@ -22,10 +22,6 @@ wget
 unzip
 rsync
 restic
-# Root snapshots on btrfs hosts (system/snapper, FEATURES=snapshots).
-snapper
-snap-pac
-limine
 pacman-contrib
 dialog
 bc

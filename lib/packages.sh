@@ -23,14 +23,23 @@ hardware_manifests() {
     [[ -z $cpu ]] || printf '%s\n' "$PACKAGES_DIR/hardware/$cpu-ucode.package"
 }
 
+# The boot stack follows host.conf BOOT. The installer and the ISO repo set BOOT
+# themselves: they always lay out Limine, before any host.conf exists.
+boot_manifest() {
+    local boot="${BOOT:-$(host_value BOOT)}"
+    [[ -z $boot ]] || printf '%s\n' "$PACKAGES_DIR/boot/$boot$1.package"
+}
+
 official_packages() {
     local -a manifests
-    mapfile -t manifests < <(hardware_manifests)
+    mapfile -t manifests < <(hardware_manifests; boot_manifest "")
     manifest_entries "$PACKAGES_DIR/arch.package" "${manifests[@]}" | sort -u
 }
 
 aur_packages() {
-    manifest_entries "$PACKAGES_DIR/aur.package" | sort -u
+    local -a manifests
+    mapfile -t manifests < <(boot_manifest -aur)
+    manifest_entries "$PACKAGES_DIR/aur.package" "${manifests[@]}" | sort -u
 }
 
 # Recipes kept in packages/pkgbuilds/<name>/, built from this repo.

@@ -14,6 +14,8 @@ work="$repo_dir.work"
 
 DOTFILES_PATH="$dotfiles"
 DOTFILES_STATE="$work"
+# Every ISO install boots Limine, so the repo carries its stack (lib/packages.sh).
+BOOT=limine
 # shellcheck source=../../lib/packages.sh
 source "$dotfiles/lib/packages.sh"
 
@@ -128,7 +130,7 @@ download_official() {
         echo base
         echo linux
         echo linux-firmware
-        manifest_entries "$PACKAGES_DIR/arch.package" "${hardware[@]}"
+        manifest_entries "$PACKAGES_DIR/arch.package" "${hardware[@]}" "$PACKAGES_DIR/boot/$BOOT.package"
         built_package_dependencies
     } | sort -u | grep -vxF -f <(rebuild_packages))
     mkdir -p "$work/pacman-db"

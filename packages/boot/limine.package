@@ -1,0 +1,5 @@
+# Limine boot with btrfs root snapshots: the layout the installer creates.
+# Picked by host.conf BOOT=limine (lib/packages.sh), never on other machines.
+limine
+snapper
+snap-pac
