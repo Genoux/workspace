@@ -134,8 +134,21 @@ sync_packages() {
     mapfile -t missing_official < <(pacman -T "${official[@]}" || true)
     mapfile -t missing_aur < <(pacman -T "${aur[@]}" || true)
 
+    local -a swaps
+    mapfile -t swaps < <(pending_swaps)
+    if ((${#swaps[@]})); then
+        mapfile -t missing_official < <(printf '%s\n' "${missing_official[@]}" | grep -vxF -f <(printf '%s\n' "${swaps[@]}") | grep -v '^$' || true)
+    fi
+
     # --noconfirm answers "no" to conflict removals, so a conflict aborts here.
     sudo pacman -Syu --noconfirm "${missing_official[@]}"
+
+    # After the full upgrade, so this is never a partial one. --ask=4
+    # (ALPM_QUESTION_CONFLICT_PKG) says yes to removing what the listed swaps
+    # replace and to nothing else: the transaction holds only them.
+    if ((${#swaps[@]})); then
+        sudo pacman -S --noconfirm --ask=4 "${swaps[@]}"
+    fi
 
     if ! yay --version &>/dev/null; then
         die "yay is missing or broken (a pacman upgrade can break it); reinstall yay-bin, then update again"

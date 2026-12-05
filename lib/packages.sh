@@ -57,6 +57,18 @@ owned_revision() {
     (cd "$PACKAGES_DIR/pkgbuilds/$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-40)
 }
 
+# packages/swaps.package entries this machine still needs: the replaced
+# package is installed and its replacement is not.
+pending_swaps() {
+    local replacement replaced
+    [[ -f $PACKAGES_DIR/swaps.package ]] || return 0
+    while read -r replacement replaced; do
+        if pacman -Q "$replaced" &>/dev/null && ! pacman -Q "$replacement" &>/dev/null; then
+            printf '%s\n' "$replacement"
+        fi
+    done < <(sed -e 's/#.*//' "$PACKAGES_DIR/swaps.package" | grep -v '^[[:space:]]*$' || true)
+}
+
 # packages/rebuild.package lines, "<package> <library>...", comments dropped.
 rebuild_entries() {
     [[ -f $PACKAGES_DIR/rebuild.package ]] || return 0

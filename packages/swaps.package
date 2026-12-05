@@ -1,0 +1,6 @@
+# "<package> <package it replaces>". pacman never removes a conflicting package
+# under --noconfirm, so on a machine that still has the old one `dotfiles update`
+# installs the new one in a transaction of its own (lib/packages.sh pending_swaps).
+pipewire-jack jack2
+# lib32-jack2 depends on jack2, so it is swapped along with it.
+lib32-pipewire-jack lib32-jack2
