@@ -34,8 +34,10 @@ check_mirror() {
 
 check_power() {
     local supply on_battery=false
+    # scope=Device marks a peripheral's own battery (a Bluetooth keyboard or
+    # mouse); only the machine's battery says whether it runs on battery.
     for supply in /sys/class/power_supply/*; do
-        [[ $(cat "$supply/type" 2>/dev/null) == Battery ]] && on_battery=true
+        [[ $(cat "$supply/type" 2>/dev/null) == Battery && $(cat "$supply/scope" 2>/dev/null) != Device ]] && on_battery=true
     done
     $on_battery || return 0
     for supply in /sys/class/power_supply/*; do
