@@ -96,9 +96,6 @@ xdg-utils
 polkit-gnome
 gnome-keyring
 nwg-look
-qt5ct
-qt6ct
-kvantum
 swayosd
 uwsm
 
@@ -126,6 +123,8 @@ tailscale
 ufw
 rclone
 wol
+# system/network hook.sh: turns Wake-on-LAN on where the NIC supports it.
+ethtool
 
 # --- Bluetooth ---
 bluez
@@ -177,6 +176,8 @@ ffmpeg
 gst-libav
 gst-plugin-pipewire
 gpu-screen-recorder
+# system-screenrecord: wf-recorder encodes with NVENC, wl-screenrec everywhere else.
+wf-recorder
 imv
 mpv
 
