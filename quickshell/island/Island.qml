@@ -566,9 +566,6 @@ PanelWindow {
                                     screen: root.screen
                                 }
 
-                                Widgets.Nebula {
-                                }
-
                                 Widgets.Volume {
                                     barWindow: root
                                 }
