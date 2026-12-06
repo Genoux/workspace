@@ -231,6 +231,8 @@ Item {
         }
 
         Rectangle {
+            id: mediaCard
+
             Layout.fillWidth: true
             Layout.preferredHeight: StyleIsland.miniArtSize + StyleIsland.fillInset * 2
             visible: root.hasMedia
@@ -267,7 +269,7 @@ Item {
                 ArtImage {
                     Layout.preferredWidth: StyleIsland.miniArtSize
                     Layout.preferredHeight: StyleIsland.miniArtSize
-                    radius: StyleTokens.radiusMd
+                    radius: mediaCard.radius - StyleIsland.fillInset
                     source: Services.MediaPlayers.artUrl(root.player)
                     isIcon: Services.MediaPlayers.isSiteIcon(root.player)
                 }

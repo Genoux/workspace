@@ -153,8 +153,8 @@ Singleton {
     // page adds only what is left of `padding`.
     readonly property int pagePaddingTop: padding
     readonly property int pagePaddingBottom: dockGap - footerInset
-    readonly property int footerTrackRadius: footerTabRadius + footerTrackPadding
-    readonly property int footerTabRadius: StyleControl.chipRadius
+    readonly property int footerTrackRadius: expandedRadius - footerInset
+    readonly property int footerTabRadius: footerTrackRadius - footerTrackPadding
     // Shape motion. A shape that changes size tenfold needs longer than the
     // 100ms a popover spends scaling one percent. Opening overshoots slightly,
     // which is what reads as a spring. Nothing else does: a page that resizes
@@ -320,10 +320,10 @@ Singleton {
     // renders the shell at.
     readonly property int heroImageWidth: wideWidth * 2
     readonly property color heroScrim: Qt.rgba(0, 0, 0, 0.5)
-    // The hero's one action, in its top-right corner: a dark chip, since it
-    // sits on the bright upper half the scrim leaves alone, and concentric with
-    // the hero's corner.
-    readonly property int heroActionInset: StyleTokens.space8
+    // The hero's corner chips (wallpaper action, battery): dark, since they sit
+    // on the bright upper half the scrim leaves alone, and concentric with the
+    // hero's corner. Inset 6 rather than 8: at 8 the concentric 6px read boxy.
+    readonly property int heroActionInset: StyleTokens.space6
     readonly property int heroActionRadius: heroRadius - heroActionInset
     readonly property color heroActionFill: heroScrim
     readonly property color heroActionHoverFill: Qt.rgba(0, 0, 0, 0.7)
@@ -352,7 +352,8 @@ Singleton {
     readonly property int waveformBarWidth: StyleTokens.space2
     readonly property int waveformBarSpacing: StyleTokens.space2
     readonly property int waveformHeight: 12
-    readonly property int artRadius: StyleTokens.radiusSm
+    // The media page's art sits in the island's top-left corner.
+    readonly property int artRadius: expandedRadius - pagePaddingH
     readonly property int mediaScrubberGap: StyleTokens.space20
     readonly property int mediaTransportGap: StyleTokens.space8
     readonly property int transportHitSize: 44
