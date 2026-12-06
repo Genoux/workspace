@@ -54,6 +54,9 @@ BarGroup {
                         radius: height / 2
                         hoverBackground: StyleTokens.transparent
                         iconSize: StyleTray.iconSize
+                        // Square, so the island's tray capsule around a single
+                        // icon comes out a circle rather than an upright oval.
+                        minimumWidth: StyleControl.buttonWidth
                         minimumHeight: StyleControl.buttonHeight
                         interactive: true
                         active: trayPopover.open
