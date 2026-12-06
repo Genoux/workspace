@@ -30,12 +30,18 @@ local screenshots = requireAction("actions.screenshots")
 local launchers = requireAction("actions.launchers")
 
 hl.bind(mainMod .. " + t", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + x", hl.dsp.window.close())
+hl.bind(mainMod .. " + w", hl.dsp.window.close())
 hl.bind(mainMod .. " + e", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + b", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("quickshell ipc call powermenu toggle"))
 
-hl.bind(mainMod .. " + v", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + v", hl.dsp.window.float({ action = "toggle" }))
+
+-- Universal clipboard, after Omarchy: Ctrl+Insert and Shift+Insert copy and
+-- paste in terminals and GUI apps alike, where Ctrl+C would interrupt a shell.
+hl.bind(mainMod .. " + c", hl.dsp.send_shortcut({ mods = "CTRL", key = "Insert" }))
+hl.bind(mainMod .. " + v", hl.dsp.send_shortcut({ mods = "SHIFT", key = "Insert" }))
+hl.bind(mainMod .. " + x", hl.dsp.send_shortcut({ mods = "CTRL", key = "X" }))
 hl.bind(mainMod .. " + f", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + u", windows.cycleWindowState)
 hl.bind(mainMod .. " + j", hl.dsp.layout("togglesplit"))
