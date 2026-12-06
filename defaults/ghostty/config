@@ -19,6 +19,10 @@ cursor-style-blink = true
 mouse-hide-while-typing = true
 
 confirm-close-surface = false
+
+# The universal paste bind sends Shift+Insert, which Ghostty's default maps to
+# the primary selection rather than the clipboard.
+keybind = shift+insert=paste_from_clipboard
 shell-integration-features = ssh-terminfo
 
 # One process per window: a shared instance puts every window
