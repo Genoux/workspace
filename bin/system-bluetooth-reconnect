@@ -60,8 +60,7 @@ save_connected_audio() {
 
 try_connect() {
   local mac="$1"
-  local attempt
-  for attempt in 1 2 3; do
+  for _ in 1 2 3; do
     if timeout 8 bluetoothctl connect "$mac" >/dev/null 2>&1; then
       return 0
     fi

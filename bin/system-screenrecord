@@ -3,6 +3,7 @@
 # Quickshell 0.3.0 treats inherited crash metadata as a relaunch, even for IPC.
 unset __QUICKSHELL_CRASH_INFO_FD __QUICKSHELL_CRASH_DUMP_PID __QUICKSHELL_CRASH_SIGNAL __QUICKSHELL_CRASH_DUMP_FD
 
+# shellcheck source=/dev/null
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-$HOME/Videos}}"
 
@@ -21,7 +22,6 @@ SESSION_ARGS="$SESSION_DIR/args"
 STATE_FILE="/tmp/screenrecord.state"
 MODULE_FILE="/tmp/screenrecord-modules"
 MIX_SINK="screenrecord-mix"
-NOTIFY_ID=991100
 
 # Best-effort on purpose: quickshell may be dead or restarting, and that must
 # not fail a recording. The state file below, not this, is what survives a
@@ -263,10 +263,9 @@ resume_screenrecording() {
 }
 
 wait_for_recorders() {
-  local i
   # The recorder writes the mp4 index on exit; moving or joining the segment
   # before then leaves an unplayable file.
-  for i in {1..60}; do
+  for _ in {1..60}; do
     pgrep -x wl-screenrec >/dev/null || pgrep -x wf-recorder >/dev/null || return 0
     sleep 0.05
   done
