@@ -451,6 +451,11 @@ wrap — the same shape `HoverRow` already uses.
   the file `lib/theme.sh` writes): an image card with the time bottom-left and
   the weather bottom-right, over a scrim that darkens only the lower half.
   Clicking the time opens the calendar, the weather opens the forecast.
+- On a laptop the card's top-left carries the battery glyph and percentage
+  in a chip styled like the wallpaper button, readable on any wallpaper; it
+  turns `base08` at 20% or below. The resting island shows no battery: a
+  dying one arrives as a critical notification. The glyph is the theme's own,
+  one per 10% with a charging twin.
 - Below it, the volume `LevelBar` and the now-playing card, all on the island's
   fill inset (`StyleIsland.fillInset`) so their edges line up with the dock
   track's. The card ends in previous, play and next as three bare theme glyphs

@@ -110,6 +110,42 @@ Item {
                 }
             }
 
+            // Mirrors the wallpaper button in the opposite corner: the scrim only
+            // darkens the lower half, so on a pale wallpaper bare text up here
+            // was unreadable.
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: StyleIsland.heroActionInset
+                visible: Services.BatteryState.present
+                width: batteryRow.implicitWidth + StyleControl.buttonPaddingHorizontal * 2
+                height: StyleControl.buttonHeight
+                radius: StyleIsland.heroActionRadius
+                color: StyleIsland.heroActionFill
+
+                Row {
+                    id: batteryRow
+
+                    anchors.centerIn: parent
+                    spacing: StyleTokens.space4
+
+                    ThemedIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: IconRegistry.batteryIcon(Services.BatteryState.percentage, Services.BatteryState.charging)
+                        tint: Services.BatteryState.low ? Colors.base08 : Colors.base07
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: `${Services.BatteryState.percentage}%`
+                        color: Services.BatteryState.low ? Colors.base08 : Colors.base07
+                        font.family: StyleTokens.fontSans
+                        font.pixelSize: StyleTokens.fontSizeSm
+                        font.weight: Font.Medium
+                    }
+                }
+            }
+
             Column {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
