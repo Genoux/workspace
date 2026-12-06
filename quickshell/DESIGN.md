@@ -268,10 +268,10 @@ softer silhouette:
 
 - **4px (`radiusXs`):** tiny fills.
 - **8px (`radiusSm`, `StyleControl.chipRadius`):** bar buttons and every
-  icon-sized chip or well — dock tabs, row glyphs, calendar days, notification
-  icons. A rounded square, the way a calendar wears its selected day.
-- **12px (`radiusMd`):** wells — tiles, cards, list-row fills, the search
-  field, segmented tracks, level bars.
+  icon-sized chip or well — row glyphs, calendar days. A rounded square, the
+  way a calendar wears its selected day.
+- **12px (`radiusMd`):** wells — tiles, cards, list-row fills, segmented
+  tracks, level bars.
 - **16px (`radiusLg`):** notifications and the capture card: small floating
   cards that would read as pills at the surface radius.
 - **22px (`radiusXl`):** the island, popovers, launcher and gallery.
@@ -283,7 +283,13 @@ softer silhouette:
 **The Concentric Rule.** An inner shape's radius is its container's radius
 minus the inset between them, so the curves run parallel: the home hero 8px
 inside the island is 14px (`StyleIsland.heroRadius`), the OSD is its level
-bar's 12px plus its 8px padding. List rows are the deliberate exception: every
+bar's 12px plus its 8px padding. The rule beats the scale wherever a shape
+sits in its container's corner, that is, closer to both edges than the
+container's radius: the dock track is 14 and its tabs 6, the launcher's search
+field 14, album art 4 inside a 12px card, a notification's picture its card's
+16 minus 10. A shape whose inset is at least the container's radius never
+meets the curve and keeps its scale value. Derive the number from the
+container's token, never retype it. List rows are the deliberate exception: every
 row in every panel — Wi-Fi, Bluetooth, sound, menus, the launcher — shares
 `StylePopover.listRowRadius` (8), so lists read alike wherever they appear. Pick the inner
 radius from the inset, not from taste.
@@ -419,7 +425,8 @@ wrap — the same shape `HoverRow` already uses.
 
 ### Island media
 
-- Laid out like the iPhone's expanded Now Playing: 56px art at `radiusSm`,
+- Laid out like the iPhone's expanded Now Playing: 56px art in the island's
+  corner, so its radius is the island's minus the page padding (6px),
   title and artist at the same 14px (DemiBold `base07` over regular `base04`),
   the waveform beside the track, faded out when paused, a seek bar with a solid `base07` fill on an `alphaActive` track and
   times in the shell's sans with tabular figures, then the theme's transport

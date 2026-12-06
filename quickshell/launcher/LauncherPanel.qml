@@ -79,7 +79,7 @@ Item {
             Accessible.name: placeholderText
 
             background: Rectangle {
-                radius: StyleTokens.radiusMd
+                radius: StyleLauncher.surfaceRadius - root.padding
                 color: StyleTokens.alphaLight
 
                 ThemedIcon {
