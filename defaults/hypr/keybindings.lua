@@ -131,7 +131,6 @@ hl.bind(mainMod .. " + SHIFT + F10", hl.dsp.exec_cmd(paths.shellQuote(paths.scri
 hl.bind(mainMod .. " + CTRL + F10", hl.dsp.exec_cmd(paths.shellQuote(paths.scripts.systemScreenrecord) .. " fullscreen"))
 hl.bind(mainMod .. " + CTRL + SHIFT + F10", hl.dsp.exec_cmd(paths.shellQuote(paths.scripts.systemScreenrecord) .. " fullscreen audio"))
 
-hl.bind("SUPER + c", hl.dsp.exec_cmd("claude-desktop"))
 hl.bind("SUPER + SHIFT + c", hl.dsp.exec_cmd(terminal .. " -e claude"))
 hl.bind("SUPER + grave", hl.dsp.exec_cmd("quickshell ipc call overview toggle"))
 hl.bind("SUPER + k", hl.dsp.window.kill())
