@@ -188,8 +188,9 @@ search_symbol() {
     fi
     
     if [[ -n "$selected" ]]; then
-        local name=$(echo "$selected" | cut -d'|' -f1 | xargs)
-        local symbol=$(echo "$selected" | cut -d'|' -f2 | xargs)
+        local name symbol
+        name=$(echo "$selected" | cut -d'|' -f1 | xargs)
+        symbol=$(echo "$selected" | cut -d'|' -f2 | xargs)
         
         # Copy to clipboard if available
         if command -v wl-copy &> /dev/null; then

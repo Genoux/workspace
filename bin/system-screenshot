@@ -3,6 +3,7 @@
 # Quickshell 0.3.0 treats inherited crash metadata as a relaunch, even for IPC.
 unset __QUICKSHELL_CRASH_INFO_FD __QUICKSHELL_CRASH_DUMP_PID __QUICKSHELL_CRASH_SIGNAL __QUICKSHELL_CRASH_DUMP_FD
 
+# shellcheck source=/dev/null
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${SCREENSHOT_DIR:-${XDG_PICTURES_DIR:-$HOME/Pictures}}"
 FILENAME="$OUTPUT_DIR/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png"
@@ -81,19 +82,14 @@ capture() {
 
 # Trim geometry to ensure it fits within monitor bounds
 trim_geometry() {
-    local geometry="${1}"
-    local xy_str=$(echo "${geometry}" | cut -d' ' -f1)
-    local wh_str=$(echo "${geometry}" | cut -d' ' -f2)
-    local x=$(echo "${xy_str}" | cut -d',' -f1)
-    local y=$(echo "${xy_str}" | cut -d',' -f2)
-    local width=$(echo "${wh_str}" | cut -dx -f1)
-    local height=$(echo "${wh_str}" | cut -dx -f2)
+    local x y width height max_width max_height min_x min_y
+    IFS=', x' read -r x y width height <<<"${1}"
 
     # Get monitor bounds (accounting for rotation/transform)
-    local max_width=$(hyprctl monitors -j | jq -r '[.[] | if (.transform % 2 == 0) then (.x + .width) else (.x + .height) end] | max')
-    local max_height=$(hyprctl monitors -j | jq -r '[.[] | if (.transform % 2 == 0) then (.y + .height) else (.y + .width) end] | max')
-    local min_x=$(hyprctl monitors -j | jq -r '[.[] | (.x)] | min')
-    local min_y=$(hyprctl monitors -j | jq -r '[.[] | (.y)] | min')
+    read -r max_width max_height min_x min_y < <(hyprctl monitors -j | jq -r '
+        [(map(if .transform % 2 == 0 then .x + .width else .x + .height end) | max),
+         (map(if .transform % 2 == 0 then .y + .height else .y + .width end) | max),
+         (map(.x) | min), (map(.y) | min)] | @tsv')
 
     local cropped_x=$x
     local cropped_y=$y
