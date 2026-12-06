@@ -83,15 +83,10 @@ Singleton {
         return themeIcon(icons[name] ?? name)
     }
 
+    // The freedesktop names come in steps of ten, each with a charging twin.
     function batteryIcon(percent, charging) {
-        if (charging)
-            return themeIcon("battery-level-100-charged-symbolic")
-        const levels = ["battery-level-10-symbolic", "battery-level-20-symbolic",
-                        "battery-level-20-symbolic", "battery-level-40-symbolic",
-                        "battery-level-60-symbolic", "battery-level-80-symbolic",
-                        "battery-level-100-symbolic", "battery-level-100-symbolic"]
-        const level = Math.max(0, Math.min(7, Math.round(percent / 100 * 7)))
-        return themeIcon(levels[level])
+        const level = Math.max(0, Math.min(100, Math.round(percent / 10) * 10))
+        return themeIcon(`battery-level-${level}${charging ? "-charging" : ""}-symbolic`)
     }
 
     function volumeIcon(level, isMuted, hasSink) {
