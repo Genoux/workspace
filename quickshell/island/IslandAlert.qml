@@ -130,11 +130,12 @@ Item {
         anchors.fill: parent
 
         NotificationIcon {
-            x: StyleIsland.alertPadding
+            x: StyleIsland.alertIconInset
             y: StyleIsland.alertPadding + Math.round((root.headHeight - height) / 2)
             width: StyleIsland.alertIconSize
             height: width
             bare: true
+            radius: StyleIsland.alertRadius - StyleIsland.alertPadding
             image: root.shown.image ?? ""
             iconName: root.shown.iconName ?? ""
             desktopEntry: root.shown.desktopEntry ?? ""
@@ -143,7 +144,7 @@ Item {
         ColumnLayout {
             id: textColumn
 
-            x: StyleIsland.alertPadding + StyleIsland.alertIconSize + StyleIsland.alertIconGap
+            x: StyleIsland.alertIconInset + StyleIsland.alertIconSize + StyleIsland.alertIconGap
             y: StyleIsland.alertPadding + Math.round((root.headHeight - implicitHeight) / 2)
             width: parent.width - x - StyleIsland.alertTrailingReserve
             spacing: StyleIsland.alertTitleGap
@@ -205,7 +206,7 @@ Item {
     }
 
     Item {
-        x: parent.width - StyleIsland.alertPadding - (StyleIsland.alertDismissSize + width) / 2
+        x: parent.width - StyleIsland.alertRadius - width / 2
         y: StyleIsland.alertPadding + Math.round((root.headHeight - height) / 2)
         width: StyleIsland.alertDismissHitSize
         height: width

@@ -289,10 +289,13 @@ Singleton {
     // A short card is a true capsule, a tall one a rounded rect; a fixed 22 on
     // a 64px card is neither (Apple's Live Activity guidance says to pick one).
     readonly property int alertRadius: 32
-    // Concentric with alertRadius: the icon, the actions and the X sit on the
-    // same 14px from the edge.
+    // The actions sit 14px from the edge, concentric with alertRadius.
     readonly property int alertPadding: 14
-    readonly property int alertIconSize: 32
+    // The icon and the X are centred on the circles that round the capsule's
+    // ends, alertRadius in from each side; on a fixed padding the icon sat in
+    // the curve, nearer the side than the top.
+    readonly property int alertIconSize: 28
+    readonly property int alertIconInset: alertRadius - alertIconSize / 2
     readonly property int alertIconGap: StyleTokens.space12
     readonly property int alertTitleGap: StyleTokens.space2
     readonly property int alertBodyLines: 1
@@ -300,12 +303,12 @@ Singleton {
     readonly property int alertActionHeight: 36
     readonly property int alertActionSpacing: StyleTokens.space8
     readonly property int alertMaxActions: 3
-    // The X mirrors the icon: centred on the icon's line, its edge on the same
-    // inset, with a hit area larger than it looks.
+    // The X mirrors the icon on the other end, with a hit area larger than it
+    // looks.
     readonly property int alertDismissSize: 24
     readonly property int alertDismissHitSize: 32
     readonly property int alertDismissIconSize: 12
-    readonly property int alertTrailingReserve: alertDismissSize + alertPadding + StyleTokens.space8
+    readonly property int alertTrailingReserve: alertRadius + alertDismissSize / 2 + StyleTokens.space8
     // A newer notification replaces the card's content in place.
     readonly property int alertSwapOut: 90
     readonly property int alertSwapIn: 200

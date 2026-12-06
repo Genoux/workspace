@@ -88,6 +88,7 @@ Rectangle {
             Layout.alignment: Qt.AlignTop
             Layout.preferredWidth: StyleNotification.iconSize
             Layout.preferredHeight: StyleNotification.iconSize
+            radius: root.radius - StyleNotification.padding
             image: root.notification?.image ?? ""
             iconName: root.notification?.appIcon ?? ""
             desktopEntry: root.notification?.desktopEntry ?? ""
