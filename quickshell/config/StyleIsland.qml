@@ -184,6 +184,11 @@ Singleton {
     // Pill and wide bar never resize into each other: the island fades out,
     // swaps, and fades back in.
     readonly property int layoutFadeDuration: 140
+    // Hover opens the resting pill only once the pointer settles, so passing
+    // over it on the way to a screen edge does nothing; leaving a hover-opened
+    // island closes it after a grace long enough to come back.
+    readonly property int hoverOpenDelay: 200
+    readonly property int hoverCloseDelay: 300
     readonly property int arrivalDuration: 250
     // Which of the above applies is chosen by direction. They travel together as
     // one object because the island has to pick the set *before* it flips state:

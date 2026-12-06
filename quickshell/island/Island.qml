@@ -21,6 +21,9 @@ PanelWindow {
     id: root
 
     property bool expanded: false
+    // Opened by resting the pointer on it, and not yet used: leaving closes it.
+    // Any open() not from hover (a click, a dock tab, a keybind) keeps it.
+    property bool openedByHover: false
     readonly property bool wide: Services.ShellLayout.wide
     // The shape the island is laid out in. It trails `wide`: the switch fades
     // the island out, swaps the layout while nothing is drawn, and fades it
@@ -128,21 +131,24 @@ PanelWindow {
     readonly property bool wantsKeyboard: expanded && !!expandedLoader.item && expandedLoader.item.wantsKeyboard
 
     // The motion set is chosen before `expanded` flips; see StyleIsland.
-    function open(targetPageId = "home") {
+    function open(targetPageId = "home", byHover = false) {
         if (locked)
             return;
 
+        openedByHover = byHover;
         motion = expanded ? StyleIsland.restingMotion : StyleIsland.openMotion;
         pageId = targetPageId;
         expanded = true;
     }
 
     function collapse() {
+        openedByHover = false;
         motion = StyleIsland.closeMotion;
         expanded = false;
     }
 
     function collapseNow() {
+        openedByHover = false;
         motion = StyleIsland.instantMotion;
         expanded = false;
     }
@@ -397,8 +403,10 @@ PanelWindow {
         target: Services.Updates
     }
 
+    // Not while hover-opened: the grab keeps the pointer, so the island would
+    // never see it leave; leaving is what closes it then.
     HyprlandFocusGrab {
-        active: root.expanded
+        active: root.expanded && !root.openedByHover
         windows: [root].concat(Services.PopoverCoordinator.grabPassthroughWindows)
         onCleared: root.collapse()
     }
@@ -445,6 +453,39 @@ PanelWindow {
                     Services.MediaPlayers.togglePlayback();
                 else
                     root.open();
+            }
+        }
+
+        HoverHandler {
+            id: islandHover
+
+            onHoveredChanged: {
+                if (hovered) {
+                    hoverCloseTimer.stop();
+                    if (!root.expanded && !root.wide && !root.alerting && !root.locked)
+                        hoverOpenTimer.restart();
+                } else {
+                    hoverOpenTimer.stop();
+                    if (root.openedByHover)
+                        hoverCloseTimer.restart();
+                }
+            }
+        }
+
+        Timer {
+            id: hoverOpenTimer
+
+            interval: StyleIsland.hoverOpenDelay
+            onTriggered: root.open("home", true)
+        }
+
+        Timer {
+            id: hoverCloseTimer
+
+            interval: StyleIsland.hoverCloseDelay
+            onTriggered: {
+                if (root.openedByHover && !islandHover.hovered && !root.wantsKeyboard)
+                    root.collapse();
             }
         }
 
@@ -765,7 +806,8 @@ PanelWindow {
                             active: root.expanded
                             pageId: root.pageId
                             onPageSelected: (selectedPage) => {
-                                return root.pageId = selectedPage;
+                                root.openedByHover = false;
+                                root.pageId = selectedPage;
                             }
                             onCollapseRequested: root.collapse()
                             onCollapseNowRequested: root.collapseNow()
