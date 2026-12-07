@@ -1,110 +1,105 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["fonttools"]
-# ///
-"""Write the shell's symbolic icons from the installed Material Symbols Rounded.
+"""Write the shell's symbolic icons from Microsoft's Fluent UI System Icons (MIT).
 
-Filled, like Pond's glyphs. Run with `uv run quickshell/assets/icons/generate.py`.
-The font comes from the ttf-material-symbols-variable package (Apache-2.0).
+Every Fluent icon is drawn as a pair, Regular and Filled, on the same grid, so
+the shell can use both without the two reading as different sets: Regular goes
+to assets/icons, Filled to assets/icons/filled. Run with
+`python3 quickshell/assets/icons/generate.py`; it downloads from the pinned
+commit, so a rerun writes the same files.
 """
 
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
-from fontTools.varLib import instancer
+COMMIT = "01621fd8adfdf16355d997c5bb144d00a9fc6ce8"
+SOURCE = f"https://raw.githubusercontent.com/microsoft/fluentui-system-icons/{COMMIT}/assets"
+# The 20px cut is drawn for the sizes the shell renders at (16 to 24).
+SIZE = 20
+# An outlined triangle or dot reads as hollow, not as a control, so transport
+# and the record mark take their filled form in both folders.
+ALWAYS_FILLED = {"play", "pause", "stop", "previous", "next", "record"}
 
-FONT = Path("/usr/share/fonts/TTF/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf")
-# opsz 20 is the font's cut for small UI sizes. Grade -25 is Google's advice for
-# light glyphs on a dark ground: at 0 they bloom and read heavier than drawn.
-AXES = {"FILL": 1, "GRAD": -25, "opsz": 20, "wght": 400}
-GRID = 960
-
+# freedesktop name the shell asks for -> Fluent folder
 ICONS = {
-    "user-home": "home",
-    "system-search": "search",
-    "audio-x-generic": "music_note",
-    "audio-volume-high": "volume_up",
-    "audio-volume-medium": "volume_down",
-    "audio-volume-low": "volume_mute",
-    "audio-volume-muted": "volume_off",
-    "network-wireless-signal-excellent": "wifi",
-    "network-wireless-offline": "wifi_off",
-    "network-wired": "lan",
-    "bluetooth-active": "bluetooth",
-    "bluetooth": "bluetooth",
-    "gnome-photos": "photo_camera",
-    "camera-video": "videocam",
-    "notification": "notifications",
-    "notifications-disabled": "notifications_off",
-    "view-more": "more_horiz",
-    "media-skip-backward": "skip_previous",
-    "media-skip-forward": "skip_next",
-    "media-playback-start": "play_arrow",
-    "media-playback-pause": "pause",
-    "media-playback-stop": "stop",
-    "media-record": "radio_button_checked",
-    "weather-clear": "clear_day",
-    "weather-clear-night": "dark_mode",
-    "weather-few-clouds": "partly_cloudy_day",
-    "weather-few-clouds-night": "partly_cloudy_night",
-    "weather-overcast": "cloud",
-    "weather-showers": "rainy",
-    "weather-showers-scattered": "rainy_light",
-    "weather-snow": "weather_snowy",
-    "weather-storm": "thunderstorm",
-    "weather-fog": "foggy",
-    "weather-windy": "air",
-    "preferences-desktop-wallpaper": "wallpaper",
-    "system-lock-screen": "lock",
-    "object-select": "check",
-    "emblem-ok": "check",
-    "go-next": "chevron_right",
-    "go-previous": "chevron_left",
-    "audio-input-microphone": "mic",
-    "audio-input-microphone-muted": "mic_off",
-    "window": "web_asset",
-    "video-display": "desktop_windows",
-    "crop": "crop_free",
-    "tools-timer": "timer",
-    "window-close": "close",
-    "system-shutdown": "power_settings_new",
-    "system-reboot": "restart_alt",
-    "system-suspend": "bedtime",
-    "system-log-out": "logout",
-    "dialog-information": "info",
-    "utilities-terminal": "terminal",
-    "view-list": "list",
-    "view-grid": "grid_view",
-    "calendar": "calendar_today",
-    "edit-paste": "content_paste",
-    "utilities-system-monitor": "monitoring",
-    "emblem-favorite": "favorite",
-    "view-restore": "filter_none",
+    "user-home": "Home",
+    "system-search": "Search",
+    "audio-x-generic": "Music Note 2",
+    "audio-volume-high": "Speaker 2",
+    "audio-volume-medium": "Speaker 1",
+    "audio-volume-low": "Speaker 0",
+    "audio-volume-muted": "Speaker Mute",
+    "network-wireless-signal-excellent": "WiFi 1",
+    "network-wireless-offline": "WiFi Off",
+    "network-wired": "Plug Connected",
+    "bluetooth-active": "Bluetooth",
+    "bluetooth": "Bluetooth",
+    "gnome-photos": "Camera",
+    "camera-video": "Video",
+    "notification": "Alert",
+    "notifications-disabled": "Alert Off",
+    "view-more": "More Horizontal",
+    "media-skip-backward": "Previous",
+    "media-skip-forward": "Next",
+    "media-playback-start": "Play",
+    "media-playback-pause": "Pause",
+    "media-playback-stop": "Stop",
+    "media-record": "Record",
+    "weather-clear": "Weather Sunny",
+    "weather-clear-night": "Weather Moon",
+    "weather-few-clouds": "Weather Partly Cloudy Day",
+    "weather-few-clouds-night": "Weather Partly Cloudy Night",
+    "weather-overcast": "Weather Cloudy",
+    "weather-showers": "Weather Rain",
+    "weather-showers-scattered": "Weather Drizzle",
+    "weather-snow": "Weather Snow",
+    "weather-storm": "Weather Thunderstorm",
+    "weather-fog": "Weather Fog",
+    "weather-windy": "Weather Squalls",
+    "preferences-desktop-wallpaper": "Image",
+    "system-lock-screen": "Lock Closed",
+    "object-select": "Checkmark",
+    "emblem-ok": "Checkmark",
+    "go-next": "Chevron Right",
+    "go-previous": "Chevron Left",
+    "audio-input-microphone": "Mic",
+    "audio-input-microphone-muted": "Mic Off",
+    "window": "Window",
+    "video-display": "Desktop",
+    "crop": "Crop",
+    "tools-timer": "Timer",
+    "window-close": "Dismiss",
+    "system-shutdown": "Power",
+    "system-reboot": "Arrow Clockwise",
+    "system-suspend": "Sleep",
+    "system-log-out": "Sign Out",
+    "dialog-information": "Info",
+    "utilities-terminal": "Window Console",
+    "view-list": "List",
+    "view-grid": "Grid",
+    "calendar": "Calendar",
+    "edit-paste": "Clipboard",
+    "utilities-system-monitor": "Pulse",
+    "emblem-favorite": "Heart",
+    "view-restore": "Square Multiple",
 }
 
 
-def path_data(glyphs, name: str) -> str:
-    # The filled form is its own glyph, swapped in by a substitution rather
-    # than reached along the FILL axis; glyphs with no fill form are solid already.
-    name = f"{name}.fill" if f"{name}.fill" in glyphs else name
-    pen = SVGPathPen(glyphs)
-    # Font units grow upward from the baseline; SVG grows downward.
-    glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, 0, GRID)))
-    return pen.getCommands()
+def fetch(folder: str, style: str) -> str:
+    name = folder.lower().replace(" ", "_")
+    style = "filled" if name in ALWAYS_FILLED else style
+    url = f"{SOURCE}/{urllib.parse.quote(folder)}/SVG/ic_fluent_{name}_{SIZE}_{style}.svg"
+    with urllib.request.urlopen(url) as response:
+        return response.read().decode()
 
 
 def main() -> None:
-    glyphs = instancer.instantiateVariableFont(TTFont(FONT), AXES).getGlyphSet()
     target = Path(__file__).parent
-    for icon, glyph in ICONS.items():
-        svg = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {GRID} {GRID}">'
-            f'<path fill="#ffffff" d="{path_data(glyphs, glyph)}"/></svg>\n'
-        )
-        (target / f"{icon}-symbolic.svg").write_text(svg)
-    print(f"{len(ICONS)} icons in {target}")
+    filled = target / "filled"
+    filled.mkdir(exist_ok=True)
+    for icon, folder in ICONS.items():
+        (target / f"{icon}-symbolic.svg").write_text(fetch(folder, "regular"))
+        (filled / f"{icon}-symbolic.svg").write_text(fetch(folder, "filled"))
+    print(f"{len(ICONS)} icon pairs in {target}")
 
 
 if __name__ == "__main__":

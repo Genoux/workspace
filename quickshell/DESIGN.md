@@ -342,8 +342,14 @@ borders. Preserve full rounding on floating panels so all four edges read cleanl
 
 ## Icons
 
-One set, Material Symbols Rounded, filled, grade -25, at the font's 20px
-optical size, written to `assets/icons/` by `assets/icons/generate.py`. A
+One set, Microsoft's Fluent UI System Icons at their 20px cut, written by
+`assets/icons/generate.py` from a pinned commit. Fluent draws every glyph as a
+pair on one grid: Regular in `assets/icons/`, Filled in `assets/icons/filled/`.
+The dock wears Filled (`IconRegistry.filled`), everything else Regular, so the
+navigation reads as solid and the content as light without mixing two sets.
+Transport and the record mark are Filled everywhere, since an outlined triangle
+reads as hollow. Material Symbols, filled and then outlined, read too heavy and
+then too generic (2026-12-07). A
 theme icon is a fallback for an app's own artwork only; a shell glyph that
 falls through to Adwaita draws on a 16-unit grid with padding and reads a size
 smaller than its neighbours (the wired-network tab did).
@@ -354,17 +360,17 @@ smaller than its neighbours (the wired-network tab did).
 |---|---|---|
 | inline | 16 | beside text of 12 to 14px |
 | control | 20 | controls, rows, the dock, the pill |
-| large | 24 | tiles, the More grid, app icons in the launcher |
+| large | 24 | tiles, app icons in the launcher |
 
 A larger glyph is a named exception in its Style file with its reason (the
-transport's play button at 32, a notification's app icon). On 2026-12-06 the
+transport's play button at 32, the More grid's 28 in its 56px wells, a
+notification's app icon). On 2026-12-06 the
 Style files held 14 distinct icon sizes.
 
-**The Ink Balance Rule.** Glyphs are balanced by how much ink they carry, not by
-their box. The generator measures each glyph's filled area and scales it so it
-matches the set's median at the same size; a dense glyph (Bluetooth) draws
-smaller in its box than a sparse one (more_horiz). Two glyphs side by side at
-the same nominal size must read as the same weight.
+**The Ink Balance Rule.** Two glyphs side by side at the same nominal size must
+read as the same weight. Fluent balances its glyphs on the 20px grid by design,
+so the generator writes them untouched; never scale one glyph alone to fix its
+weight, swap it for a better-matched Fluent glyph instead.
 
 ## Components
 
