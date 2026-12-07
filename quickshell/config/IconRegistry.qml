@@ -13,23 +13,42 @@ Singleton {
         delegate: QtObject {}
     }
 
-    // First-party shell symbols are the shell's own line set (assets/icons),
-    // named after the freedesktop icons they replace; a name the set does not
-    // draw yet falls back to the MacTahoe theme. Application and tray icons
-    // remain application-owned.
+    // First-party shell symbols are the shell's own set (assets/icons, Fluent
+    // Regular), named after the freedesktop icons they replace; a name the set
+    // does not draw yet falls back to the MacTahoe theme. Application and tray
+    // icons remain application-owned.
     readonly property FolderListModel ownIconFiles: FolderListModel {
         folder: Qt.resolvedUrl("../assets/icons")
         nameFilters: ["*-symbolic.svg"]
         showDirs: false
     }
 
-    readonly property var ownIcons: Array.from({ length: ownIconFiles.count }, (_, index) => index)
-        .reduce((icons, index) => Object.assign(icons, {
-            [ownIconFiles.get(index, "fileBaseName")]: ownIconFiles.get(index, "fileUrl").toString()
-        }), {})
+    // The Filled twin of each glyph, for the dock.
+    readonly property FolderListModel filledIconFiles: FolderListModel {
+        folder: Qt.resolvedUrl("../assets/icons/filled")
+        nameFilters: ["*-symbolic.svg"]
+        showDirs: false
+    }
+
+    readonly property var ownIcons: iconsByName(ownIconFiles)
+    readonly property var filledIcons: iconsByName(filledIconFiles)
+
+    function iconsByName(files) {
+        return Array.from({ length: files.count }, (_, index) => index)
+            .reduce((icons, index) => Object.assign(icons, {
+                [files.get(index, "fileBaseName")]: files.get(index, "fileUrl").toString()
+            }), {})
+    }
 
     function themeIcon(name) {
         return ownIcons[name] ?? Quickshell.iconPath(name, "image-missing")
+    }
+
+    // The Filled twin of a source this registry resolved; anything without one,
+    // a theme fallback or an app's artwork, comes back unchanged.
+    function filled(source) {
+        const name = String(source ?? "").split("/").pop().replace(/\.svg$/, "")
+        return filledIcons[name] ?? source
     }
 
     readonly property var barControlIcons: ({
