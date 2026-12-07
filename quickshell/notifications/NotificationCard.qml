@@ -120,7 +120,7 @@ GlassSurface {
                 Repeater {
                     model: root.namedActions
 
-                    PillButton {
+                    FilledButton {
                         required property var modelData
 
                         text: modelData.text

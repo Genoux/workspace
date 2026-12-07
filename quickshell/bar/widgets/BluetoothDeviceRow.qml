@@ -180,7 +180,7 @@ Rectangle {
             onClicked: BluetoothState.cancelPairing()
         }
 
-        PillButton {
+        FilledButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: row.prompt.kind === "confirm" || row.prompt.kind === "authorize"
             text: "Pair"
@@ -282,7 +282,7 @@ Rectangle {
             }
         }
 
-        PillButton {
+        FilledButton {
             id: submitButton
 
             anchors.right: parent.right

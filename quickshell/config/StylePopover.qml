@@ -195,8 +195,8 @@ Singleton {
     readonly property int updatesActionRadius: updatesCardRadius - StyleTokens.space8
     readonly property int updatesActionGap: StyleTokens.space8
 
-    readonly property int pillPaddingH: StyleTokens.space10
-    readonly property int pillPaddingV: StyleTokens.space6
+    readonly property int filledButtonPaddingH: StyleTokens.space10
+    readonly property int filledButtonPaddingV: StyleTokens.space6
 
     // Ghost controls have no resting fill, so their padding is invisible and
     // must overhang the content margin — otherwise their glyph sits short of

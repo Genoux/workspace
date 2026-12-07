@@ -37,7 +37,7 @@ Singleton {
     readonly property int previewBlurMax: 20
 
     // Icons over a photograph need the photograph dimmed to stay legible. The
-    // controls themselves are ordinary PillButtons on top of that.
+    // controls themselves are ordinary FilledButtons on top of that.
     readonly property color scrim: Qt.rgba(0, 0, 0, 0.55)
     readonly property int actionPadding: StyleTokens.space10
     // Same reason the border is stronger here: the shared hover tint is 3%

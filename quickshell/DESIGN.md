@@ -309,7 +309,7 @@ softer silhouette:
 - **16px (`radiusLg`):** notifications and the capture card: small floating
   cards that would read as pills at the surface radius.
 - **20px (`radiusPanel`):** the open island, popovers, launcher and gallery.
-- **Circles and pills, sparingly:** toggles, text `PillButton`s, and the media
+- **Circles and pills, sparingly:** toggles, text `FilledButton`s, and the media
   transport (prev, play, next in one pill), where the round shape is the
   control's own convention. Nothing else is round; a column of circles reads
   as a list of avatars.
@@ -377,7 +377,7 @@ weight, swap it for a better-matched Fluent glyph instead.
 ### Buttons and icons
 
 - Use `Button` for bar controls and ordinary icon/text actions. Set `interactive: true`; use `active` while its popover is open.
-- Use `PillButton` for text actions inside panels; `active` turns it into the
+- Use `FilledButton` for text actions inside panels; `active` turns it into the
   chip. Icon-only and round only in the media transport.
 - Use `PopoverTile` for a panel's primary actions (More, capture, the bar's
   power row): a glyph over a caption with no fill at rest, `active` as a chip. `PopoverMenu`'s
@@ -463,7 +463,7 @@ wrap — the same shape `HoverRow` already uses.
   one colour reads over both halves.
 - `Slider` is the thin line for seek and per-app levels, where a pill would
   shout; its handle appears only on hover or scrub.
-- `Button`, `PillButton`, and `PopoverAction` are all discrete and own no scrub interaction.
+- `Button`, `FilledButton`, and `PopoverAction` are all discrete and own no scrub interaction.
 - A slider's shown position is local while the pointer is down and re-syncs from its bound value only when nobody is dragging. Do not bind the handle straight to a value that round-trips through a service — the handle stutters under the cursor and snaps back on release.
 - The volume OSD shows a display-only `LevelBar`.
 - Track, fill, and handle read from `StyleControl.slider*` and `StyleControl.levelBar*`. The 24px pointer floor is met by the slider's hit area, not by the handle.
@@ -471,7 +471,7 @@ wrap — the same shape `HoverRow` already uses.
 ### Segmented views
 
 - Use `SegmentedControl` when one popover covers several subjects that would otherwise stack into a single long scroll.
-- It is not a row of `PillButton`s: the segments share one pill track so they read as one control with a current position, and only the selected segment is the chip, travelling between positions.
+- It is not a row of `FilledButton`s: the segments share one pill track so they read as one control with a current position, and only the selected segment is the chip, travelling between positions.
 - Sound device and application lists fit their current rows up to `StylePopover.soundBodyMaxHeight`; longer lists scroll. Do not reserve blank rows below a short list.
 - Where a list can run past the fold, scroll the current item into view when the segment opens. A selection the reader has to hunt for is not a selection.
 
@@ -488,7 +488,7 @@ wrap — the same shape `HoverRow` already uses.
 - `BarPopover` owns bar-panel positioning and lifecycle.
 - `ContextMenuPopup` owns immediate, edge-aligned system menus. Its distinct interaction contract is intentional.
 - `PopoverPanel` owns surface chrome and reveal/dismiss animation.
-- Compose content from `PopoverHeader`, `PopoverSection`, `EyebrowLabel`, `PopoverSeparator`, `PopoverMessage`, `PillButton`, and `PopoverAction`.
+- Compose content from `PopoverHeader`, `PopoverSection`, `EyebrowLabel`, `PopoverSeparator`, `PopoverMessage`, `FilledButton`, and `PopoverAction`.
 - Coordinate exclusivity through `PopoverCoordinator`; do not invent feature-local click-away logic.
 
 ### Overlays, launcher, and notifications
@@ -602,7 +602,7 @@ Two more things that look like duplication but are not: `BarPopover` vs `Context
 
 - **Don't** hand-edit `colors.json`, hardcode theme foregrounds, or restart Quickshell for a wallpaper change.
 - **Don't** inline spacing, radius, font-size, border-width, opacity, or common animation values in feature QML.
-- **Don't** build a new `Rectangle + Text + MouseArea` when `Button`, `PillButton`, or `PopoverAction` already owns that interaction.
+- **Don't** build a new `Rectangle + Text + MouseArea` when `Button`, `FilledButton`, or `PopoverAction` already owns that interaction.
 - **Don't** merge `BarPopover` and `ContextMenuPopup` merely because their window scaffolding resembles each other; their positioning and motion contracts differ.
 - **Don't** use generic touch-first dimensions in the bar. Match the existing dense desktop geometry.
 

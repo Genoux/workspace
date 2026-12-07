@@ -245,7 +245,7 @@ Rectangle {
             }
         }
 
-        PillButton {
+        FilledButton {
             id: joinButton
 
             anchors.right: parent.right

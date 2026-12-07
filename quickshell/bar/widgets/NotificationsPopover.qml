@@ -272,7 +272,7 @@ PopoverPanel {
                         onClicked: Services.NotificationCenter.setDoNotDisturb(!Services.NotificationCenter.doNotDisturb)
                     }
 
-                    PillButton {
+                    FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !root.empty
                         text: "Clear all"
@@ -345,7 +345,7 @@ PopoverPanel {
                             detail: root.systemUpdate?.body ?? ""
                         }
 
-                        PillButton {
+                        FilledButton {
                             id: updateButton
 
                             anchors.right: parent.right

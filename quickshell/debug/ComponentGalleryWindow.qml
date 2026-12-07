@@ -266,7 +266,7 @@ PanelWindow {
 
                     }
 
-                    PillButton {
+                    FilledButton {
                         id: closeButton
                         anchors.right: parent.right
                         anchors.top: parent.top
@@ -437,15 +437,15 @@ PanelWindow {
 
                                 DemoSample {
                                     caption: "Circular"
-                                    PillButton {
+                                    FilledButton {
                                         iconName: "system-search-symbolic"
-                                        paddingHorizontal: StylePopover.pillPaddingV
+                                        paddingHorizontal: StylePopover.filledButtonPaddingV
                                     }
                                 }
 
                                 DemoSample {
                                     caption: "Chip"
-                                    PillButton {
+                                    FilledButton {
                                         text: "Selected"
                                         active: true
                                     }
