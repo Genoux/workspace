@@ -110,6 +110,17 @@ Singleton {
     readonly property int tileHeight: 58
     readonly property int tileIconSize: StyleControl.iconSize
 
+    // A welled tile: a destination or a primary action (More, capture) whose
+    // glyph stands in its own rounded well like an app icon, so a row of them
+    // reads as confident choices rather than captions. The glyph is a named
+    // exception to the 24px large size: at 24 in a 56 well it read timid.
+    readonly property int wellTileWellSize: 56
+    readonly property int wellTileIconSize: 28
+    readonly property int wellTileRadius: StyleTokens.radiusMd
+    readonly property int wellTileLabelGap: StyleTokens.space6
+    readonly property int wellTileLabelSize: StyleTokens.fontSizeSm
+    readonly property int wellTileHeight: wellTileWellSize + wellTileLabelGap + Math.ceil(wellTileLabelSize * 1.4)
+
     // Shared panel chrome — the vertical rhythm every popover is built from.
     // A panel is: header, separator, then sections of rows.
     readonly property int headerHeight: 48
