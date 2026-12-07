@@ -13,17 +13,13 @@ PanelWindow {
     readonly property string normalizedQuery: Services.Launcher.query.toLowerCase().trim()
     readonly property var filteredEntries: Services.LauncherHistory.search(normalizedQuery, StyleLauncher.maxResults)
 
-    readonly property int surfaceHeight: StyleLauncher.padding
-        + StyleLauncher.searchHeight
-        + StyleLauncher.spacing
-        + panel.listHeight
-
     readonly property bool active: Services.Launcher.visible && Services.Launcher.screen === root.screen
 
     property bool displayed: false
 
     screen: root.screen
     visible: displayed
+    BackgroundEffect.blurRegion: surface.blurRegion
     color: StyleTokens.transparent
     exclusionMode: ExclusionMode.Ignore
 
@@ -68,10 +64,13 @@ PanelWindow {
         id: surface
 
         width: StyleLauncher.width
-        height: root.surfaceHeight
+        height: panel.implicitHeight
         anchors.centerIn: parent
         active: root.active
         radius: StyleLauncher.surfaceRadius
+        // The open island's glass: the launcher replaces the island on screen,
+        // so the two read as one material.
+        tint: StyleOverlay.cardOpen
         onHideFinished: root.finishHide()
 
         LauncherPanel {

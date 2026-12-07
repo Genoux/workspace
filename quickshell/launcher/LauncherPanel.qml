@@ -12,13 +12,8 @@ Item {
 
     required property var filteredEntries
     required property bool active
-    // The air under the last result. The island's page takes it to zero, so the
-    // list runs under the footer menu.
-    property int padding: StyleLauncher.padding
-    property int spacing: StyleLauncher.spacing
-    property int topPadding: padding
-    property int bottomPadding: StyleLauncher.padding
-    property int listMaxHeight: StyleLauncher.listMaxHeight
+
+    implicitHeight: StyleLauncher.padding * 2 + StyleLauncher.searchHeight + listHeight
 
     signal launch(var entry)
     signal close
@@ -38,8 +33,8 @@ Item {
     readonly property int listHeight: filteredEntries.length === 0
         ? StyleLauncher.emptyHeight
         : Math.min(
-            filteredEntries.length * StyleLauncher.resultHeight + bottomPadding,
-            listMaxHeight
+            filteredEntries.length * StyleLauncher.resultHeight + StyleLauncher.padding,
+            StyleLauncher.listMaxHeight
         )
 
     // Typing breaks the declarative binding on `text`, so a reopen would keep
@@ -51,82 +46,97 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: root.topPadding
-        anchors.leftMargin: root.padding
-        anchors.rightMargin: root.padding
-        spacing: root.spacing
+        spacing: 0
 
-        Controls.TextField {
-            id: searchInput
-
+        Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: StyleLauncher.searchHeight
+            Layout.topMargin: StyleLauncher.padding
+            Layout.leftMargin: StyleLauncher.padding
+            Layout.rightMargin: StyleLauncher.padding
+            radius: StyleLauncher.rowRadius
+            color: StyleLauncher.searchFill
 
-            text: Services.Launcher.query
-            placeholderText: "Search..."
-            color: StyleLauncher.text
-            placeholderTextColor: StyleLauncher.placeholder
-            selectionColor: StyleLauncher.selection
-            selectedTextColor: StyleLauncher.text
-            font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
-            verticalAlignment: TextInput.AlignVCenter
-            topPadding: 0
-            bottomPadding: 0
-            leftPadding: StyleTokens.space12 + StyleLauncher.searchIconSize + StyleTokens.space8
-            rightPadding: StyleTokens.space12
-            enabled: root.active
-            Accessible.name: placeholderText
+            Item {
+                id: searchGlyphBox
 
-            background: Rectangle {
-                radius: StyleLauncher.surfaceRadius - root.padding
-                color: StyleTokens.alphaLight
+                width: height
+                height: parent.height
 
                 ThemedIcon {
-                    x: StyleTokens.space12
-                    anchors.verticalCenter: parent.verticalCenter
-                    source: Quickshell.iconPath("system-search-symbolic")
+                    anchors.centerIn: parent
+                    source: IconRegistry.themeIcon("system-search-symbolic")
                     size: StyleLauncher.searchIconSize
-                    tint: StyleLauncher.text
+                    tint: StyleLauncher.placeholder
                 }
             }
 
-            onTextChanged: {
-                if (Services.Launcher.query !== text)
-                    Services.Launcher.query = text
-                results.currentIndex = 0
-            }
+            Controls.TextField {
+                id: searchInput
 
-            onAccepted: root.launch(root.filteredEntries[results.currentIndex])
+                anchors.fill: parent
 
-            Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Escape) {
-                    root.close()
-                    event.accepted = true
-                    return
+                text: Services.Launcher.query
+                placeholderText: "Search..."
+                color: StyleLauncher.text
+                placeholderTextColor: StyleLauncher.placeholder
+                selectionColor: StyleLauncher.selection
+                selectedTextColor: StyleLauncher.text
+                font.family: StyleTokens.fontSans
+                font.pixelSize: StyleLauncher.searchFontSize
+                verticalAlignment: TextInput.AlignVCenter
+                topPadding: 0
+                bottomPadding: 0
+                leftPadding: StyleLauncher.rowContentInset - StyleLauncher.padding + StyleLauncher.iconSize + StyleLauncher.searchIconGap
+                rightPadding: StyleLauncher.rowContentInset - StyleLauncher.padding
+                enabled: root.active
+                Accessible.name: placeholderText
+                background: null
+
+                onTextChanged: {
+                    if (Services.Launcher.query !== text)
+                        Services.Launcher.query = text
+                    results.currentIndex = 0
                 }
 
-                if (event.key === Qt.Key_Down) {
-                    results.currentIndex = Math.min(results.currentIndex + 1, Math.max(0, root.filteredEntries.length - 1))
-                    event.accepted = true
-                    return
-                }
+                onAccepted: root.launch(root.filteredEntries[results.currentIndex])
 
-                if (event.key === Qt.Key_Up) {
-                    results.currentIndex = Math.max(results.currentIndex - 1, 0)
-                    event.accepted = true
+                Keys.onPressed: (event) => {
+                    if (event.key === Qt.Key_Escape) {
+                        root.close()
+                        event.accepted = true
+                        return
+                    }
+
+                    if (event.key === Qt.Key_Down) {
+                        results.currentIndex = Math.min(results.currentIndex + 1, Math.max(0, root.filteredEntries.length - 1))
+                        event.accepted = true
+                        return
+                    }
+
+                    if (event.key === Qt.Key_Up) {
+                        results.currentIndex = Math.max(results.currentIndex - 1, 0)
+                        event.accepted = true
+                    }
                 }
             }
         }
 
         Item {
             Layout.fillWidth: true
+            Layout.topMargin: StyleLauncher.padding
+            Layout.leftMargin: StyleLauncher.padding
+            Layout.rightMargin: StyleLauncher.padding
             Layout.preferredHeight: root.listHeight
 
             ListView {
                 id: results
 
+                // The clip ends a padding above the panel's edge, like the
+                // field's top, so a row scrolling out is cut there and not flat
+                // against the glass's rim.
                 anchors.fill: parent
+                anchors.bottomMargin: StyleLauncher.padding
                 model: ScriptModel {
                     values: root.filteredEntries
                 }
@@ -148,11 +158,6 @@ Item {
                 highlightMoveDuration: StyleTokens.motionFeedbackDuration
                 highlightResizeDuration: 0
 
-                footer: Item {
-                    width: results.width
-                    height: root.bottomPadding
-                }
-
                 delegate: Item {
                     required property var modelData
                     required property int index
@@ -162,9 +167,9 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: StyleTokens.space8
-                        anchors.rightMargin: StyleTokens.space8
-                        spacing: StyleTokens.space10
+                        anchors.leftMargin: StyleLauncher.rowContentInset - StyleLauncher.padding
+                        anchors.rightMargin: StyleLauncher.rowContentInset - StyleLauncher.padding
+                        spacing: StyleLauncher.searchIconGap
 
                         ThemedIcon {
                             Layout.alignment: Qt.AlignVCenter
@@ -179,7 +184,7 @@ Item {
                             text: modelData.name
                             color: StyleLauncher.text
                             font.family: StyleTokens.fontSans
-                            font.pixelSize: StyleTokens.fontSizeSm
+                            font.pixelSize: StyleLauncher.resultFontSize
                             font.weight: Font.Normal
                             elide: Text.ElideRight
                         }
