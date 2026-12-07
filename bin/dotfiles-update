@@ -181,6 +181,22 @@ report_dropped_packages() {
     fi
 }
 
+# A kernel or driver upgrade only takes effect after a reboot. Until then an
+# NVIDIA module older than its userspace fails EGL, and Wayland apps fall back
+# to llvmpipe on the CPU (620.73 loaded under 620.85, 2026-12-05).
+reboot_pending() {
+    [[ -d /usr/lib/modules/$(uname -r) ]] || return 0
+    [[ -r /sys/module/nvidia/version ]] || return 1
+    [[ $(modinfo -F version nvidia 2>/dev/null) != "$(</sys/module/nvidia/version)" ]]
+}
+
+warn_if_reboot_pending() {
+    reboot_pending || return 0
+    local warning="reboot to load the upgraded kernel or graphics driver"
+    AUR_WARNING="${AUR_WARNING:+$AUR_WARNING; }$warning"
+    log_warn "$warning"
+}
+
 reload_session() {
     local signature
     signature="$(hyprland_signature)"
@@ -202,6 +218,7 @@ stage_apply() {
     acquire_sudo
     step "Packages"
     sync_packages
+    warn_if_reboot_pending
     step "Custom apps"
     if ! "$DOTFILES_PATH/bin/dotfiles-custom"; then
         AUR_WARNING="${AUR_WARNING:+$AUR_WARNING; }some custom apps failed to build; retried on the next update"
