@@ -128,10 +128,6 @@ ShellRoot {
             Services.ShellLayout.requestPage(pageId)
         }
 
-        function toggleWideBar(): void {
-            Services.ShellLayout.toggleWide()
-        }
-
         function closeIsland(): void {
             Services.ShellLayout.closeRequested()
         }
@@ -234,15 +230,6 @@ ShellRoot {
                 model: Quickshell.screens
 
                 VolumeOsdWindow {
-                    required property var modelData
-                    screen: modelData
-                }
-            }
-
-            Variants {
-                model: Quickshell.screens
-
-                NotificationWindow {
                     required property var modelData
                     screen: modelData
                 }
