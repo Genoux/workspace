@@ -10,7 +10,7 @@ Singleton {
     readonly property int countdownSize: 72
     // A rounded square, not a disc: macOS draws its HUD tiles at about a
     // fifth of the side, and 16 on 72 lands there.
-    readonly property int countdownRadius: StyleTokens.radiusLg
+    readonly property int countdownRadius: StyleTokens.radiusPanel
 
     // Preview card. A tile, not a banner: at notification width the thumbnail
     // stretched across the corner, and a capture is a picture, not text. The

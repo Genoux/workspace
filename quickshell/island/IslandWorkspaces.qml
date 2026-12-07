@@ -9,10 +9,12 @@ import qs.services
 
 // The monitor's workspaces as quiet dots on their own small island. Pointed at,
 // each dot becomes the app it holds, and a click switches to it.
-Rectangle {
+GlassSurface {
     id: root
 
     required property var hyprMonitor
+
+    overWallpaper: true
 
     // Hyprland lists workspaces in creation order, not by number.
     readonly property var workspaces: Hyprland.workspaces.values
@@ -45,8 +47,7 @@ Rectangle {
     implicitHeight: StyleIsland.compactHeight
     width: implicitWidth
     height: implicitHeight
-    radius: height / 2
-    color: StyleIsland.surface
+    radius: StyleIsland.compactRadius
 
     Timer {
         id: revealDelay

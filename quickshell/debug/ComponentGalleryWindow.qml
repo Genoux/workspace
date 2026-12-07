@@ -406,7 +406,7 @@ PanelWindow {
                             }
 
                             GuideText {
-                                text: "Radii: " + StyleTokens.radiusXs + " / " + StyleTokens.radiusSm + " / " + StyleTokens.radiusMd + " / " + StyleTokens.radiusLg + " / " + StyleTokens.radiusXl
+                                text: "Radii: " + StyleTokens.radiusXs + " / " + StyleTokens.radiusSm + " / " + StyleTokens.radiusMd + " / " + StyleTokens.radiusLg + " / " + StyleTokens.radiusPanel
                                     + " px · Borders: " + StyleTokens.borderWidth + " px"
                             }
                         }

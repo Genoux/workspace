@@ -14,7 +14,7 @@ import qs.services as Services
 //
 // Owns its poster, timer, and drag: a stack shows several at once, each
 // expiring and dismissing on its own schedule.
-Rectangle {
+GlassSurface {
     id: root
 
     required property string path
@@ -53,8 +53,7 @@ Rectangle {
     // Fades as it travels, so a release past the threshold finishes a movement
     // already underway rather than cutting one short.
     opacity: 1 - Math.min(1, dragOffset / StyleNotification.dragRunway)
-    radius: StyleTokens.radiusLg
-    color: StyleOverlay.surface
+    radius: StyleTokens.radiusPanel
 
     onHoldingChanged: {
         if (holding) {

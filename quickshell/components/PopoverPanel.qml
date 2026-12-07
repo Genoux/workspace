@@ -1,5 +1,6 @@
 import Qt5Compat.GraphicalEffects
 import QtQuick
+import Quickshell
 import qs.config
 
 // Popover panel surface — floats above the bar with all four corners rounded.
@@ -16,7 +17,7 @@ Item {
     // and drops the surface, shadow, reveal scale and inset, so its rules run
     // edge to edge.
     property bool embedded: false
-    property int radius: StyleTokens.radiusXl
+    property int radius: StyleTokens.radiusPanel
     // An embedded page that ends on its own bottom edge (a list that scrolls to
     // the island's footer, or a page with its own inset) opts out of the air the
     // island otherwise leaves beneath a page's last row.
@@ -191,13 +192,14 @@ Item {
         transparentBorder: true
     }
 
-    Rectangle {
+    readonly property Region blurRegion: surface.blurRegion
+
+    GlassSurface {
         id: surface
 
         visible: !panel.embedded
         anchors.fill: parent
         radius: panel.radius
-        color: StyleOverlay.surface
     }
 
     Item {

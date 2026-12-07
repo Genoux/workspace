@@ -5,7 +5,7 @@ import qs.config
 import qs.components
 import qs.services as Services
 
-Rectangle {
+GlassSurface {
     id: root
 
     required property var notification
@@ -26,8 +26,7 @@ Rectangle {
     x: restingX
     implicitHeight: content.implicitHeight + StyleNotification.padding * 2
     opacity: 1 - Math.min(1, dragOffset / StyleNotification.dragRunway)
-    radius: StyleTokens.radiusLg
-    color: StyleOverlay.surface
+    radius: StyleTokens.radiusPanel
 
     NumberAnimation {
         id: returnAnimation

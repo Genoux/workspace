@@ -72,7 +72,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: StylePopover.rowGlyphWellSize
                             height: width
-                            radius: StyleControl.chipRadius
+                            radius: StylePopover.rowGlyphWellRadius
                             color: StyleTokens.alphaLight
 
                             ThemedIcon {

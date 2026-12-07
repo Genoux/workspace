@@ -101,6 +101,8 @@ Item {
     PanelWindow {
         id: overlay
 
+        BackgroundEffect.blurRegion: slot.children[0]?.blurRegion ?? null
+
         screen: root.barWindow ? root.barWindow.screen : null
         visible: root.presented
         color: StyleTokens.transparent

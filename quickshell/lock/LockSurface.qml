@@ -181,8 +181,11 @@ Item {
                 anchors.centerIn: parent
                 spacing: StyleLock.dateClockSpacing
 
+                // Qt spaces after the last glyph too, so letter spacing pushes
+                // the ink off centre by half its amount.
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenterOffset: StyleLock.dateLetterSpacing / 2
                     renderType: Text.NativeRendering
                     font.family: StyleLock.fontDisplay
                     font.styleName: StyleLock.dateStyleName
@@ -193,13 +196,16 @@ Item {
                     text: Qt.formatDateTime(systemClock.date, "dddd d MMMM")
                 }
 
+                // Tabular digits keep the time from shifting as it changes.
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenterOffset: StyleLock.clockLetterSpacing / 2
                     renderType: Text.NativeRendering
                     font.family: StyleLock.fontDisplay
                     font.styleName: StyleLock.clockStyleName
                     font.pixelSize: StyleLock.clockFontSize
                     font.letterSpacing: StyleLock.clockLetterSpacing
+                    font.features: ({ "tnum": 1 })
                     color: StyleLock.clockColor
                     text: Qt.formatDateTime(systemClock.date, "HH:mm")
                 }
@@ -245,7 +251,7 @@ Item {
             ClippingRectangle {
                 anchors.fill: parent
                 radius: islandFace.shape ? islandFace.shape.radius : height / 2
-                color: StyleIsland.surface
+                color: StyleOverlay.surface
 
                 // Unlocked, the face turns back into the island it covers - the
                 // same component, so the clock and media the sweep uncovers are

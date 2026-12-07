@@ -15,7 +15,7 @@ Item {
     property string iconName: ""
     property string desktopEntry: ""
     property bool bare: false
-    property int radius: StyleControl.chipRadius
+    property int radius: StylePopover.rowGlyphWellRadius
 
     // `notify-send -i` sends its icon as the image-path hint too, so an image
     // is often a theme icon. That one keeps its own colours at full size but

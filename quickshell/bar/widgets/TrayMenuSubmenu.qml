@@ -60,6 +60,8 @@ Item {
     PanelWindow {
         id: window
 
+        BackgroundEffect.blurRegion: panel.blurRegion
+
         screen: root.parentLevel ? root.parentLevel.screen : null
         visible: root.ready
         color: StyleTokens.transparent

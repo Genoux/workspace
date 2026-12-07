@@ -62,7 +62,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: StylePopover.contentPaddingH - row.x
         anchors.verticalCenter: parent.verticalCenter
-        size: StyleControl.iconSizeSm
+        size: StyleControl.iconSize
         source: IconRegistry.themeIcon("object-select-symbolic")
         tint: Colors.base05
         opacity: row.selected ? 1 : 0

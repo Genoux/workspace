@@ -118,8 +118,8 @@ Item {
                 anchors.top: parent.top
                 anchors.margins: StyleIsland.heroActionInset
                 visible: Services.BatteryState.present
-                width: batteryRow.implicitWidth + StyleControl.buttonPaddingHorizontal * 2
-                height: StyleControl.buttonHeight
+                width: batteryRow.implicitWidth + StyleIsland.heroChipPadding * 2
+                height: batteryRow.implicitHeight + StyleIsland.heroChipPadding * 2
                 radius: StyleIsland.heroActionRadius
                 color: StyleIsland.heroActionFill
 
@@ -127,11 +127,12 @@ Item {
                     id: batteryRow
 
                     anchors.centerIn: parent
-                    spacing: StyleTokens.space4
+                    spacing: StyleTokens.space6
 
-                    ThemedIcon {
+                    BatteryGlyph {
                         anchors.verticalCenter: parent.verticalCenter
-                        source: IconRegistry.batteryIcon(Services.BatteryState.percentage, Services.BatteryState.charging)
+                        level: Services.BatteryState.percentage / 100
+                        charging: Services.BatteryState.charging
                         tint: Services.BatteryState.low ? Colors.base08 : Colors.base07
                     }
 
@@ -236,8 +237,8 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: StyleIsland.miniArtSize + StyleIsland.fillInset * 2
             visible: root.hasMedia
-            radius: StyleTokens.radiusMd
-            color: cardHover.hovered ? StyleTokens.alphaActive : StyleTokens.alphaLight
+            radius: StyleIsland.fillRadius
+            color: cardHover.hovered ? StyleIsland.cardHoverFill : StyleIsland.cardFill
 
             Behavior on color {
                 ColorAnimation {
@@ -269,7 +270,7 @@ Item {
                 ArtImage {
                     Layout.preferredWidth: StyleIsland.miniArtSize
                     Layout.preferredHeight: StyleIsland.miniArtSize
-                    radius: mediaCard.radius - StyleIsland.fillInset
+                    radius: StyleIsland.miniArtRadius
                     source: Services.MediaPlayers.artUrl(root.player)
                     isIcon: Services.MediaPlayers.isSiteIcon(root.player)
                 }

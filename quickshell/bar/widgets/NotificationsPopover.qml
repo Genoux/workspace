@@ -226,14 +226,12 @@ PopoverPanel {
                 }
             }
 
-            Button {
+            DismissButton {
                 id: clearButton
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: row.hovered
-                iconSource: IconRegistry.themeIcon("window-close-symbolic")
-                interactive: true
                 Accessible.name: row.stacked ? "Clear all" : "Clear"
                 onClicked: Services.NotificationCenter.remove(row.stackEntries)
             }
@@ -418,10 +416,8 @@ PopoverPanel {
                                                     onClicked: root.setExpanded(stack.modelData.key, false)
                                                 }
 
-                                                Button {
+                                                DismissButton {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    iconSource: IconRegistry.themeIcon("window-close-symbolic")
-                                                    interactive: true
                                                     Accessible.name: "Clear all"
                                                     onClicked: {
                                                         root.setExpanded(stack.modelData.key, false)
