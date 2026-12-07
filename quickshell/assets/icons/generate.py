@@ -16,8 +16,9 @@ SOURCE = f"https://raw.githubusercontent.com/microsoft/fluentui-system-icons/{CO
 # The 20px cut is drawn for the sizes the shell renders at (16 to 24).
 SIZE = 20
 # An outlined triangle or dot reads as hollow, not as a control, so transport
-# and the record mark take their filled form in both folders.
-ALWAYS_FILLED = {"play", "pause", "stop", "previous", "next", "record"}
+# and the record mark take their filled form in both folders. So does the X:
+# Regular's hairline cross read as too big and too faint for a close control.
+ALWAYS_FILLED = {"play", "pause", "stop", "previous", "next", "record", "dismiss"}
 
 # freedesktop name the shell asks for -> Fluent folder
 ICONS = {
@@ -81,6 +82,16 @@ ICONS = {
     "utilities-system-monitor": "Pulse",
     "emblem-favorite": "Heart",
     "view-restore": "Square Multiple",
+    "battery-caution": "Battery Warning",
+    "edit-copy": "Copy",
+    "edit-select-invert": "Edit",
+    "find-location": "Location",
+    "folder": "Folder",
+    "temperature": "Temperature",
+    "user-trash": "Delete",
+    "view-reveal": "Eye",
+    "audio-headphones": "Headphones",
+    "audio-speakers": "Speaker 2",
 }
 
 
