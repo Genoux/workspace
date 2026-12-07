@@ -67,14 +67,14 @@ Row {
         }
     }
 
-    PillButton {
+    FilledButton {
         id: pill
 
         anchors.verticalCenter: parent.verticalCenter
         iconName: actions.confirming ? "" : "window-close-symbolic"
         iconSize: StyleControl.iconSizeSm
         text: actions.confirming ? actions.confirmText : ""
-        paddingHorizontal: actions.confirming ? StylePopover.pillPaddingH : StylePopover.iconButtonPadding
+        paddingHorizontal: actions.confirming ? StylePopover.filledButtonPaddingH : StylePopover.iconButtonPadding
         paddingVertical: StylePopover.iconButtonPadding
         interactive: actions.hovered
         // Arming swaps the glyph for a word, which is a size change as much as
@@ -92,7 +92,7 @@ Row {
         // reporting the glyph's width, so the word overflows a pill still
         // sized for the X. Measuring the word directly is both the fix and
         // what makes the morph animatable: two known widths to travel between.
-        width: actions.confirming ? Math.ceil(confirmMetrics.width) + StylePopover.pillPaddingH * 2 : StyleControl.iconSizeSm + StylePopover.iconButtonPadding * 2
+        width: actions.confirming ? Math.ceil(confirmMetrics.width) + StylePopover.filledButtonPaddingH * 2 : StyleControl.iconSizeSm + StylePopover.iconButtonPadding * 2
 
         TextMetrics {
             id: confirmMetrics

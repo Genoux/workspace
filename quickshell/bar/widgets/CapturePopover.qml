@@ -77,7 +77,7 @@ PopoverPanel {
                     // States its value with the label, like the audio tile
                     // states its own with the glyph. Grows leftward, so the
                     // folder button never moves under the pointer.
-                    PillButton {
+                    FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: IconRegistry.captureIcon("delay")
                         text: Services.CaptureState.delaySeconds > 0
@@ -85,13 +85,13 @@ PopoverPanel {
                             : ""
                         active: Services.CaptureState.delaySeconds > 0
                         paddingHorizontal: hasText
-                            ? StylePopover.pillPaddingH
+                            ? StylePopover.filledButtonPaddingH
                             : StylePopover.iconButtonPadding
                         paddingVertical: StylePopover.iconButtonPadding
                         onClicked: Services.CaptureState.cycleDelay()
                     }
 
-                    PillButton {
+                    FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: IconRegistry.captureIcon("folder")
                         paddingHorizontal: StylePopover.iconButtonPadding

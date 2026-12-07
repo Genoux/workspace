@@ -3,7 +3,7 @@ import qs
 import qs.config
 
 // A real switch: the knob's position states the value, so the control says what
-// it IS rather than needing a word to say it. Replaces the "On"/"Off" PillButton
+// it IS rather than needing a word to say it. Replaces the "On"/"Off" FilledButton
 // in panel headers, where that pill read as a button you press to get somewhere
 // rather than a state you are looking at.
 //

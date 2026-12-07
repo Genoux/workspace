@@ -113,7 +113,7 @@ PopoverPanel {
             }
 
             // Explicit jump-back control — only meaningful while browsing away
-            PillButton {
+            FilledButton {
                 visible: !root.viewingCurrentMonth
                 text: "Today"
                 onClicked: root.jumpToToday()

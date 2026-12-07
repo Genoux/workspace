@@ -188,7 +188,7 @@ Item {
             Repeater {
                 model: root.actions
 
-                PillButton {
+                FilledButton {
                     required property var modelData
 
                     width: actionRow.buttonWidth

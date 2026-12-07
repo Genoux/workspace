@@ -5,7 +5,7 @@ import qs.config
 
 // Horizontal level control: click to set, drag to scrub, wheel to step.
 //
-// Button, PillButton and PopoverAction are all discrete, so none of them owns a
+// Button, FilledButton and PopoverAction are all discrete, so none of them owns a
 // continuous value. For a volume or brightness control use LevelBar; this one
 // is the thin scale, for seeking and other values read against a track.
 Item {

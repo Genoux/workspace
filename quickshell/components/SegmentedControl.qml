@@ -5,7 +5,7 @@ import qs.config
 // Chooses which subject a panel is showing, for a popover that covers several
 // and would otherwise stack them into one long scroll.
 //
-// Not a row of PillButtons: the segments share one recessed track so they read as
+// Not a row of FilledButtons: the segments share one recessed track so they read as
 // a single control with a current position rather than three separate toggles.
 // Only the selected segment carries a fill, per the Quiet Chrome Rule — and that
 // chip travels between segments, because a shared track with a current position

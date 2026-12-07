@@ -11,8 +11,8 @@ Button {
     background: StyleTokens.alphaLight
     hoverBackground: StyleTokens.alphaActive
     activeBackground: StyleControl.chipFill
-    paddingHorizontal: StylePopover.pillPaddingH
-    paddingVertical: StylePopover.pillPaddingV
+    paddingHorizontal: StylePopover.filledButtonPaddingH
+    paddingVertical: StylePopover.filledButtonPaddingV
     radius: height / 2
     interactive: true
 }
