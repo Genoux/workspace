@@ -14,6 +14,10 @@ Singleton {
     readonly property int iconSize: 42
     readonly property int maxVisible: 10
     readonly property int unseenDotSize: 6
+    // A message is read, not scanned like a device list: taller rows with air
+    // between them than the shared list row.
+    readonly property int listRowHeight: 60
+    readonly property int listRowSpacing: StyleTokens.space4
     readonly property int stackCountPaddingH: StyleTokens.space4
     readonly property int stackCountPaddingV: StyleTokens.space1
     readonly property int timeout: 5000

@@ -87,6 +87,8 @@ PopoverPanel {
     component RowText: Column {
         id: rowText
 
+        spacing: StylePopover.rowLineGap
+
         property string title: ""
         property string detail: ""
 
@@ -95,8 +97,8 @@ PopoverPanel {
             text: rowText.title
             color: Colors.base05
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
-            font.weight: Font.DemiBold
+            font.pixelSize: StylePopover.rowTitleSize
+            font.weight: Font.Medium
             elide: Text.ElideRight
         }
 
@@ -106,7 +108,7 @@ PopoverPanel {
             text: rowText.detail
             color: Colors.base04
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowDetailSize
             elide: Text.ElideRight
         }
     }
@@ -125,7 +127,7 @@ PopoverPanel {
 
         x: root.fillInset
         width: parent.width - x * 2
-        height: StylePopover.listRowHeight
+        height: StyleNotification.listRowHeight
 
         HoverHandler {
             id: rowHover
@@ -159,7 +161,7 @@ PopoverPanel {
 
         RowText {
             anchors.left: rowIcon.right
-            anchors.leftMargin: StyleTokens.space10
+            anchors.leftMargin: StylePopover.rowGlyphGap
             anchors.right: trailing.left
             anchors.rightMargin: StyleTokens.space8
             anchors.verticalCenter: parent.verticalCenter
@@ -190,7 +192,7 @@ PopoverPanel {
                     text: root.timeLabel(row.modelData.time)
                     color: Colors.base04
                     font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeXs
+                    font.pixelSize: StylePopover.rowDetailSize
                 }
 
                 Row {
@@ -208,9 +210,9 @@ PopoverPanel {
 
                     Rectangle {
                         visible: row.stacked
-                        width: stackCount.implicitWidth + StyleNotification.stackCountPaddingH * 2
+                        width: Math.max(height, stackCount.implicitWidth + StyleNotification.stackCountPaddingH * 2)
                         height: stackCount.implicitHeight + StyleNotification.stackCountPaddingV * 2
-                        radius: StyleTokens.radiusXs
+                        radius: height / 2
                         color: StyleTokens.alphaLight
 
                         Text {
@@ -306,7 +308,7 @@ PopoverPanel {
                     width: list.width
                     topPadding: root.listStartPadding
                     bottomPadding: root.listEndPadding
-                    spacing: StylePopover.listRowSpacing
+                    spacing: StyleNotification.listRowSpacing
 
                     Item {
                         id: updateCard
@@ -317,7 +319,7 @@ PopoverPanel {
                         visible: root.systemUpdate !== null
                         x: root.fillInset
                         width: rows.width - x * 2
-                        height: StylePopover.listRowHeight
+                        height: StyleNotification.listRowHeight
 
                         Rectangle {
                             anchors.fill: parent
@@ -337,7 +339,7 @@ PopoverPanel {
 
                         RowText {
                             anchors.left: updateIcon.right
-                            anchors.leftMargin: StyleTokens.space10
+                            anchors.leftMargin: StylePopover.rowGlyphGap
                             anchors.right: updateButton.left
                             anchors.rightMargin: StyleTokens.space8
                             anchors.verticalCenter: parent.verticalCenter
@@ -370,7 +372,7 @@ PopoverPanel {
                             required property int index
 
                             width: rows.width
-                            spacing: StylePopover.listRowSpacing
+                            spacing: StyleNotification.listRowSpacing
 
                             PopoverSection {
                                 width: parent.width
@@ -389,7 +391,7 @@ PopoverPanel {
                                     readonly property bool expanded: modelData.entries.length > 1 && root.expandedStacks.includes(modelData.key)
 
                                     width: rows.width
-                                    spacing: StylePopover.listRowSpacing
+                                    spacing: StyleNotification.listRowSpacing
 
                                     // Its buttons keep their own fills, out of
                                     // the rows' travelling one.

@@ -80,6 +80,21 @@ Singleton {
         return !!node?.audio && !node.isSink && !node.isStream
     }
 
+    // PipeWire's device.form-factor is empty for most ALSA and Bluetooth nodes,
+    // so the kind comes from the bus and from ALSA's standard port names
+    // (Headphones, HDMI), which are profile vocabulary rather than vendor text.
+    function deviceIcon(node) {
+        if (isInput(node))
+            return "audio-input-microphone-symbolic"
+        const properties = node?.properties ?? ({})
+        const description = label(node)
+        if (properties["device.api"] === "bluez5" || /headphone|headset/i.test(description))
+            return "audio-headphones-symbolic"
+        if (/hdmi|displayport/i.test(description))
+            return "video-display-symbolic"
+        return "audio-speakers-symbolic"
+    }
+
     function isPlaybackStream(node) {
         return !!node?.audio && node.isStream && node.isSink
     }

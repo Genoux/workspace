@@ -83,12 +83,12 @@ Item {
 
                         Text {
                             anchors.left: glyphWell.right
-                            anchors.leftMargin: StyleTokens.space10
+                            anchors.leftMargin: StylePopover.rowGlyphGap
                             anchors.verticalCenter: parent.verticalCenter
                             text: actionRow.modelData.label
                             color: Colors.base05
                             font.family: StyleTokens.fontSans
-                            font.pixelSize: StyleTokens.fontSizeSm
+                            font.pixelSize: StylePopover.rowTitleSize
                         }
 
                         MouseArea {

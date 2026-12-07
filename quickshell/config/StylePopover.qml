@@ -19,7 +19,9 @@ Singleton {
     // floating above it.
     readonly property int minHeight: 32
     readonly property int contentPaddingH: StyleTokens.space16
-    readonly property int rowHeight: 32
+    // A one-line text row (clipboard, menus): the list row's title size needs
+    // more than the 32 it had at 12px.
+    readonly property int rowHeight: 36
     readonly property int separatorHeight: StyleTokens.borderWidth
     // Air between a menu rule and the rows either side, so a row's hover fill
     // never touches the line.
@@ -37,6 +39,8 @@ Singleton {
     readonly property int contextMenuMinWidth: 160
     readonly property int contextMenuMaxWidth: 360
     readonly property int contextMenuRowHeight: 28
+    // A system right-click menu stays compact, like every other app's menu.
+    readonly property int contextMenuFontSize: StyleTokens.fontSizeSm
     readonly property int contextMenuPaddingH: StyleTokens.space12
     // Concentric with the row hover: the fill sits `padding` in from every
     // edge, so the surface's corner is the row's corner plus that inset.
@@ -127,15 +131,25 @@ Singleton {
     // Two-line rows (name over status) need more height than the single-line
     // menu rowHeight, and inset so the hover fill floats inside the panel
     // instead of bleeding into its border.
-    readonly property int listRowHeight: 44
+    // 52 rather than the 44 the rows were born at: a 14px title over a 12px
+    // detail needs the air to read as a row, not as a block of text.
+    readonly property int listRowHeight: 52
+    // Every list row's text: a title a step above body, its detail at body.
+    // 12 over 11 read cramped and failed at arm's length (2026-12-07).
+    readonly property int rowTitleSize: StyleTokens.fontSizeMd
+    readonly property int rowDetailSize: StyleTokens.fontSizeSm
+    readonly property int rowLineGap: StyleTokens.space2
+    readonly property int rowGlyphGap: StyleTokens.space12
     // Every list row in every panel — Wi-Fi, Bluetooth, sound, menus, the
     // launcher — has this corner, and so does the hover that travels along it.
     // Concentric with the panel around it.
     readonly property int listRowRadius: StyleTokens.radiusPanel - listRowInset
     // The rounded-square well a row's leading glyph sits in; a connected row's well turns
     // into a chip.
-    readonly property int rowGlyphWellSize: 32
-    readonly property int rowGlyphWellRadius: listRowRadius - (listRowHeight - rowGlyphWellSize) / 2
+    readonly property int rowGlyphWellSize: 36
+    // The concentric radius alone came to 4 at this inset and read square; a
+    // well takes the thumbnail floor like a picture in the same slot.
+    readonly property int rowGlyphWellRadius: StyleTokens.thumbnailRadius(rowGlyphWellSize, listRowRadius - (listRowHeight - rowGlyphWellSize) / 2)
     readonly property int listRowInset: StyleTokens.space8
     readonly property int listRowSpacing: StyleTokens.space2
     readonly property int listMaxHeight: 300

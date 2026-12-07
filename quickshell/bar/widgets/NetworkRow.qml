@@ -102,19 +102,19 @@ Rectangle {
         id: labels
 
         anchors.left: glyphWell.right
-        anchors.leftMargin: StyleTokens.space10
+        anchors.leftMargin: StylePopover.rowGlyphGap
         anchors.right: rowActions.left
         anchors.rightMargin: StyleTokens.space6
         anchors.top: parent.top
         anchors.topMargin: (StylePopover.listRowHeight - height) / 2
-        spacing: StyleTokens.space1
+        spacing: StylePopover.rowLineGap
 
         Text {
             width: parent.width
             text: row.network.name
             color: Colors.base05
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowTitleSize
             font.weight: row.isConnected ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
         }
@@ -124,7 +124,7 @@ Rectangle {
             text: row.statusText
             color: row.failed ? Colors.base08 : Colors.base04
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeXs
+            font.pixelSize: StylePopover.rowDetailSize
             elide: Text.ElideRight
         }
     }
