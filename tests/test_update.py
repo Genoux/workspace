@@ -54,8 +54,9 @@ def system(tmp_path):
     (source / "migrations/.gitkeep").write_text("")
     (source / "seeds").mkdir()
     (source / "seeds/.gitkeep").write_text("")
-    for name in ("links.conf", "units.conf", "settings.conf"):
+    for name in ("links.conf", "units.conf"):
         (source / name).write_text("")
+    (source / "settings.conf").write_text("org.gnome.desktop.interface  gtk-theme  'MacTahoe-Dark'\n")
     git(source, "init", "-q", "-b", "main")
     git(source, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init")
 
@@ -72,6 +73,8 @@ def system(tmp_path):
     (home / ".local/state/dotfiles/gtk-theme").write_text(f"{tag} {options}\n")
     (home / ".config/gtk-4.0").mkdir(parents=True)
     (home / ".config/gtk-4.0/gtk-Dark.css").write_text("")
+    (home / ".themes/MacTahoe-Dark/gtk-3.0").mkdir(parents=True)
+    (home / ".themes/MacTahoe-Dark/gtk-3.0/gtk.css").write_text("")
     # An existing oh-my-zsh checkout, so the plugins step never reaches the network.
     ohmyzsh = home / ".oh-my-zsh"
     ohmyzsh.mkdir()
