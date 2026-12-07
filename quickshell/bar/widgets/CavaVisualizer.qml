@@ -55,7 +55,9 @@ noise_reduction = ${StyleCava.noiseReduction}
 
         command: ["sh", "-c", "printf '%s' \"$CAVA_CONFIG\" | cava -p /dev/stdin"]
         environment: ({ CAVA_CONFIG: root.cavaConfig })
-        running: root.enabled && root.visible
+        // Only while playing: capturing an idle sink's monitor wakes it from
+        // suspend, and a USB DAC pops in the speakers when it powers back up.
+        running: root.enabled && root.visible && root.active
 
         stdout: SplitParser {
             splitMarker: "\n"
