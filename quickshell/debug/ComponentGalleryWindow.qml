@@ -266,14 +266,11 @@ PanelWindow {
 
                     }
 
-                    FilledButton {
+                    DismissButton {
                         id: closeButton
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: StyleTokens.space16
-                        iconName: "window-close-symbolic"
-                        paddingHorizontal: StylePopover.iconButtonPadding
-                        paddingVertical: StylePopover.iconButtonPadding
                         onClicked: Services.ComponentGallery.close()
                     }
 
@@ -436,10 +433,9 @@ PanelWindow {
                                 }
 
                                 DemoSample {
-                                    caption: "Circular"
+                                    caption: "Icon only"
                                     FilledButton {
                                         iconName: "system-search-symbolic"
-                                        paddingHorizontal: StylePopover.filledButtonPaddingV
                                     }
                                 }
 

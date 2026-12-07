@@ -192,7 +192,7 @@ PopoverPanel {
                         text: root.sortLabel("cpu", "CPU")
                         fontSize: StyleTokens.fontSizeXs
                         paddingHorizontal: 0
-                        paddingVertical: StylePopover.iconButtonPadding
+                        paddingVertical: StyleControl.buttonPaddingVertical
                         interactive: true
                         active: root.sortKey === "cpu"
                         activeBackground: StyleTokens.alphaLight
@@ -206,7 +206,7 @@ PopoverPanel {
                         text: root.sortLabel("memory", "RAM")
                         fontSize: StyleTokens.fontSizeXs
                         paddingHorizontal: 0
-                        paddingVertical: StylePopover.iconButtonPadding
+                        paddingVertical: StyleControl.buttonPaddingVertical
                         interactive: true
                         active: root.sortKey === "memory"
                         activeBackground: StyleTokens.alphaLight

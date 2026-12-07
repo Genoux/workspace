@@ -2,17 +2,17 @@ import QtQuick
 import qs
 import qs.config
 
-// Rounded control for a panel's primary toggle — the calendar's Today jump,
-// the Bluetooth power switch. Fully round ends distinguish it from the square
-// bar buttons, marking it as a control inside a surface rather than on it.
+// A text action inside a panel — the calendar's Today jump, Clear all, Join.
+// Its resting fill, not its shape, marks it as a control inside a surface; the
+// corner is the shared control radius every button wears.
 Button {
     fontSize: StyleTokens.fontSizeSm
     foreground: active ? StyleControl.chipContent : Colors.base05
     background: StyleTokens.alphaLight
     hoverBackground: StyleTokens.alphaActive
     activeBackground: StyleControl.chipFill
-    paddingHorizontal: StylePopover.filledButtonPaddingH
-    paddingVertical: StylePopover.filledButtonPaddingV
-    radius: height / 2
+    // Same height as every icon button, and icon-only the same square, so a
+    // glyph and a word side by side in a header line up as one set.
+    paddingHorizontal: iconOnly ? StyleControl.buttonPaddingHorizontal : StylePopover.filledButtonPaddingH
     interactive: true
 }

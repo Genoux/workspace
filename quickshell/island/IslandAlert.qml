@@ -205,34 +205,10 @@ Item {
         }
     }
 
-    Item {
-        x: parent.width - StyleIsland.alertPadding - StyleIsland.alertDismissSize / 2 - width / 2
+    DismissButton {
+        x: parent.width - StyleIsland.alertPadding - width
         y: StyleIsland.alertPadding + Math.round((root.headHeight - height) / 2)
-        width: StyleIsland.alertDismissHitSize
-        height: width
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: StyleIsland.alertDismissSize
-            height: width
-            radius: width / 2
-            color: dismissArea.containsMouse ? StyleTokens.alphaActive : StyleTokens.alphaLight
-
-            ThemedIcon {
-                anchors.centerIn: parent
-                size: StyleIsland.alertDismissIconSize
-                source: IconRegistry.source("window-close-symbolic")
-                tint: Colors.base06
-            }
-        }
-
-        MouseArea {
-            id: dismissArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Services.Notifications.dismiss(root.notification)
-        }
+        foreground: Colors.base06
+        onClicked: Services.Notifications.dismiss(root.notification)
     }
 }

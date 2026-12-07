@@ -178,46 +178,40 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.topMargin: StyleIsland.mediaTransportGap
-            Layout.preferredHeight: StyleIsland.transportHitSize
+            Layout.preferredHeight: StyleControl.iconButtonLargeSize
 
             Row {
                 anchors.centerIn: parent
                 spacing: StyleIsland.transportSpacing
 
                 Button {
-                    width: StyleIsland.transportHitSize
+                    width: StyleControl.iconButtonLargeSize
                     height: width
-                    radius: height / 2
                     iconSource: IconRegistry.mediaIcon("skip-backward")
                     iconSize: StyleIsland.transportIconSize
                     foreground: Colors.base07
-                    hoverBackground: StyleTokens.alphaActive
                     interactive: !!root.player && root.player.canGoPrevious
                     opacity: interactive ? 1 : StyleTokens.opacityDisabled
                     onClicked: Services.MediaPlayers.previous(root.player)
                 }
 
                 Button {
-                    width: StyleIsland.transportHitSize
+                    width: StyleControl.iconButtonLargeSize
                     height: width
-                    radius: height / 2
                     iconSource: IconRegistry.mediaIcon(root.player && root.player.isPlaying ? "pause" : "play")
                     iconSize: StyleIsland.transportPrimaryIconSize
                     foreground: Colors.base07
-                    hoverBackground: StyleTokens.alphaActive
                     interactive: !!root.player && (root.player.isPlaying ? root.player.canPause : root.player.canPlay)
                     opacity: interactive ? 1 : StyleTokens.opacityDisabled
                     onClicked: Services.MediaPlayers.togglePlayback(root.player)
                 }
 
                 Button {
-                    width: StyleIsland.transportHitSize
+                    width: StyleControl.iconButtonLargeSize
                     height: width
-                    radius: height / 2
                     iconSource: IconRegistry.mediaIcon("skip-forward")
                     iconSize: StyleIsland.transportIconSize
                     foreground: Colors.base07
-                    hoverBackground: StyleTokens.alphaActive
                     interactive: !!root.player && root.player.canGoNext
                     opacity: interactive ? 1 : StyleTokens.opacityDisabled
                     onClicked: Services.MediaPlayers.next(root.player)

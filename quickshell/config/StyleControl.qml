@@ -21,7 +21,7 @@ Singleton {
     readonly property int iconSizeMd: 20
     readonly property int iconSize: 18
     readonly property int iconSizeSm: 16
-    // The shell's glyphs (assets/icons) carry Material's built-in padding, so
+    // The shell's glyphs (assets/icons) carry Fluent's built-in padding, so
     // they need no optical inset of their own.
     readonly property real symbolicIconVisualScale: 1
     readonly property int buttonPaddingHorizontal: StyleTokens.space4
@@ -29,6 +29,16 @@ Singleton {
     readonly property int iconTextSpacing: StyleTokens.space2
     readonly property int buttonWidth: iconSize + buttonPaddingHorizontal * 2
     readonly property int buttonHeight: iconSize + buttonPaddingVertical * 2
+    // Icon buttons come in two sizes so any two of them sit level side by
+    // side: the regular one is buttonWidth × buttonHeight with the base glyph;
+    // the large one is only for the media page's transport, the one place a
+    // bigger target earns its room.
+    readonly property int iconButtonLargeSize: 44
+    // Every X: a step under the bar's icon button so it stays secondary to the
+    // content it closes, still square, and 24 for the WCAG 2.2 AA pointer floor.
+    readonly property int dismissIconSize: 14
+    readonly property int dismissSize: 24
+    readonly property int dismissPadding: (dismissSize - dismissIconSize) / 2
 
     // Signal meter — four ascending bars read as a strength ramp rather than an
     // icon's five named buckets. Sized to stand in an icon box so it aligns

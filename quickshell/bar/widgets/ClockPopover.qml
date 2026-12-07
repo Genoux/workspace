@@ -102,7 +102,7 @@ PopoverPanel {
         spacing: 0
 
         // Hero row: today's full date is the glanceable anchor, so it gets the
-        // largest type here. The Today pill sits opposite it, out of the way of
+        // largest type here. The Today button sits opposite it, out of the way of
         // the centered month title below.
         PopoverHeader {
             width: root.calendarWidth
@@ -142,17 +142,13 @@ PopoverPanel {
                 height: StylePopover.calendarNavHeight
 
                 // Centers the nav button on the outermost grid column below it
-                readonly property int navMargin: root.padH + (root.cellSize - StylePopover.calendarNavSize) / 2
+                readonly property int navMargin: root.padH + (root.cellSize - StyleControl.buttonWidth) / 2
 
                 Button {
                     anchors.left: parent.left
                     anchors.leftMargin: parent.navMargin
                     anchors.verticalCenter: parent.verticalCenter
-                    width: StylePopover.calendarNavSize
-                    height: StylePopover.calendarNavSize
-                    radius: StyleControl.chipRadius
                     iconSource: IconRegistry.shellIcon("chevron-left")
-                    iconSize: StyleControl.iconSizeMd
                     foreground: Colors.base05
                     interactive: true
                     onClicked: root.navigatePrev()
@@ -171,11 +167,7 @@ PopoverPanel {
                     anchors.right: parent.right
                     anchors.rightMargin: parent.navMargin
                     anchors.verticalCenter: parent.verticalCenter
-                    width: StylePopover.calendarNavSize
-                    height: StylePopover.calendarNavSize
-                    radius: StyleControl.chipRadius
                     iconSource: IconRegistry.shellIcon("chevron-right")
-                    iconSize: StyleControl.iconSizeMd
                     foreground: Colors.base05
                     interactive: true
                     onClicked: root.navigateNext()

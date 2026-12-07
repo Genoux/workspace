@@ -31,12 +31,17 @@ Singleton {
     readonly property int fontSizeSm: 12
     readonly property int fontSizeXs: 11
 
+    // Radius is picked by role, never by size, so the same kind of element
+    // wears the same corner on the bar, the island and every popover:
+    // surface 20 → fill 12 → control 8, each step one inset further in.
     readonly property int radiusXs: 4
+    // Controls: every button, tab, chip and hover fill.
     readonly property int radiusSm: 8
+    // Fills: cards, tracks, tiles, bar groups and the compact island.
     readonly property int radiusMd: 12
+    // Small floating cards: notifications and the capture card.
     readonly property int radiusLg: 16
-    // Every floating surface shares this corner: island, popovers, launcher,
-    // notifications, OSD and capture card. Fills inside take it less their inset.
+    // Floating surfaces: island, popovers, launcher, OSD.
     readonly property int radiusPanel: 20
 
     // Spacing is numeric, not t-shirt sized: a bar this dense needs ten steps,

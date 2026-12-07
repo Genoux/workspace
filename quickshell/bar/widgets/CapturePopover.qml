@@ -84,18 +84,12 @@ PopoverPanel {
                             ? Services.CaptureState.delaySeconds + "s"
                             : ""
                         active: Services.CaptureState.delaySeconds > 0
-                        paddingHorizontal: hasText
-                            ? StylePopover.filledButtonPaddingH
-                            : StylePopover.iconButtonPadding
-                        paddingVertical: StylePopover.iconButtonPadding
                         onClicked: Services.CaptureState.cycleDelay()
                     }
 
                     FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: IconRegistry.captureIcon("folder")
-                        paddingHorizontal: StylePopover.iconButtonPadding
-                        paddingVertical: StylePopover.iconButtonPadding
                         onClicked: {
                             Services.CaptureState.openFolder()
                             root.dismissRequested()

@@ -49,13 +49,10 @@ Rectangle {
         id: muteButton
 
         anchors.right: parent.right
-        anchors.rightMargin: StylePopover.contentPaddingH - row.x - StylePopover.iconButtonPadding
+        anchors.rightMargin: StylePopover.contentPaddingH - row.x - StyleControl.buttonPaddingHorizontal
         anchors.top: parent.top
         anchors.topMargin: StyleTokens.space2
         iconSource: IconRegistry.volumeIcon(AudioState.volumeOf(row.node), row.muted, true)
-        iconSize: StyleControl.iconSizeSm
-        paddingHorizontal: StylePopover.iconButtonPadding
-        paddingVertical: StylePopover.iconButtonPadding
         interactive: true
         onClicked: AudioState.toggleMute(row.node)
     }
