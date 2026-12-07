@@ -9,6 +9,7 @@ BarGroup {
     id: root
 
     required property var barWindow
+    property int buttonRadius: StyleControl.buttonHeight / 2
 
     visible: SystemTray.items.values.length > 0
 
@@ -51,7 +52,7 @@ BarGroup {
                         id: btn
 
                         iconSource: trayDelegate.modelData.icon
-                        radius: height / 2
+                        radius: root.buttonRadius
                         hoverBackground: StyleTokens.transparent
                         iconSize: StyleTray.iconSize
                         // Square, so the island's tray capsule around a single

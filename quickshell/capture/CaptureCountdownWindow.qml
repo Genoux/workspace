@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import qs
+import qs.components
 import qs.config
 import qs.services as Services
 
@@ -31,10 +32,13 @@ PanelWindow {
     anchors.bottom: true
     margins.bottom: StyleShellLayout.osdBottomMargin
 
-    Rectangle {
+    BackgroundEffect.blurRegion: glass.blurRegion
+
+    GlassSurface {
+        id: glass
+
         anchors.fill: parent
         radius: StyleCapture.countdownRadius
-        color: StyleOverlay.surface
 
         Text {
             anchors.centerIn: parent

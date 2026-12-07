@@ -21,9 +21,6 @@ PanelWindow {
     id: root
 
     property bool expanded: false
-    // Opened by resting the pointer on it, and not yet used: leaving closes it.
-    // Any open() not from hover (a click, a dock tab, a keybind) keeps it.
-    property bool openedByHover: false
     readonly property bool wide: Services.ShellLayout.wide
     // The shape the island is laid out in. It trails `wide`: the switch fades
     // the island out, swaps the layout while nothing is drawn, and fades it
@@ -37,6 +34,33 @@ PanelWindow {
     // bound, so the motion is chosen before the shape starts moving.
     property var alertNotification: null
     readonly property bool alerting: alertNotification !== null
+    // Whether the island draws on the open layer's live blur instead of its own
+    // xray blur. Held until the shape is back inside the strip it reserves,
+    // where both blurs see only the wallpaper, so the swap never shows.
+    readonly property bool openGlass: expanded || morph.height > StyleIsland.compactHeight + 1
+    // The two layers commit their frames independently, so switching both
+    // regions at once left a frame with no blur at all. The incoming blur goes
+    // on first and the outgoing one comes off a few frames later.
+    property bool islandBlurOn: true
+    property bool openBlurOn: false
+
+    onOpenGlassChanged: {
+        if (openGlass)
+            openBlurOn = true;
+        else
+            islandBlurOn = true;
+        blurHandover.restart();
+    }
+
+    Timer {
+        id: blurHandover
+
+        interval: StyleIsland.blurHandoverDelay
+        onTriggered: {
+            root.islandBlurOn = !root.openGlass;
+            root.openBlurOn = root.openGlass;
+        }
+    }
     // Trails SessionLock.active through setLocked, so the motion is chosen
     // before the shape starts moving.
     property bool locked: false
@@ -111,9 +135,9 @@ PanelWindow {
             }
         }
     }
-    // The largest corner the shape may have: a panel is a rounded rect, a pill
-    // or a notification a capsule. The cap eases between the two, so the radius
-    // follows the animated height rather than lagging it through a Behavior.
+    // The largest corner the shape may have. The cap eases between states, and
+    // under it the corner grows with the animated height from the pill's, so
+    // it follows the morph rather than lagging it through a Behavior.
     property real radiusCap: expanded ? StyleIsland.expandedRadius : StyleIsland.alertRadius
 
     Behavior on radiusCap {
@@ -131,24 +155,21 @@ PanelWindow {
     readonly property bool wantsKeyboard: expanded && !!expandedLoader.item && expandedLoader.item.wantsKeyboard
 
     // The motion set is chosen before `expanded` flips; see StyleIsland.
-    function open(targetPageId = "home", byHover = false) {
+    function open(targetPageId = "home") {
         if (locked)
             return;
 
-        openedByHover = byHover;
         motion = expanded ? StyleIsland.restingMotion : StyleIsland.openMotion;
         pageId = targetPageId;
         expanded = true;
     }
 
     function collapse() {
-        openedByHover = false;
         motion = StyleIsland.closeMotion;
         expanded = false;
     }
 
     function collapseNow() {
-        openedByHover = false;
         motion = StyleIsland.instantMotion;
         expanded = false;
     }
@@ -330,8 +351,7 @@ PanelWindow {
     anchors.top: StyleIsland.atTop
     anchors.bottom: !StyleIsland.atTop
     // Its own namespace so Hyprland skips the open/close animation, which would
-    // fight the morph, and blurs behind it with a cut just under its own alpha
-    // (windowrules.lua).
+    // fight the morph.
     WlrLayershell.namespace: "quickshell-island"
     WlrLayershell.layer: WlrLayer.Overlay
     visible: !root.fullscreenBelow
@@ -403,10 +423,8 @@ PanelWindow {
         target: Services.Updates
     }
 
-    // Not while hover-opened: the grab keeps the pointer, so the island would
-    // never see it leave; leaving is what closes it then.
     HyprlandFocusGrab {
-        active: root.expanded && !root.openedByHover
+        active: root.expanded
         windows: [root].concat(Services.PopoverCoordinator.grabPassthroughWindows)
         onCleared: root.collapse()
     }
@@ -434,13 +452,18 @@ PanelWindow {
         height: root.locked ? StyleIsland.compactHeight : root.expanded ? expandedHeight : root.alerting ? alert.implicitHeight : (root.wideLayout ? StyleIsland.wideHeight : StyleIsland.compactHeight)
 
         // The wide bar has no glass of its own.
-        Rectangle {
+        GlassSurface {
             id: surface
 
             anchors.fill: parent
             visible: !root.wideLayout || root.expanded || root.locked
-            radius: Math.min(height / 2, root.radiusCap)
-            color: StyleIsland.surface
+            overWallpaper: true
+            // The tint follows the height rather than the open state: a timed fade
+            // only starts once the island is back to compact, so the dark glass
+            // visibly lingers and then swaps.
+            readonly property real depth: Math.min(1, Math.max(0, (height - StyleIsland.compactHeight) / StyleIsland.openTintRange))
+            color: Qt.rgba(StyleOverlay.card.r + (StyleOverlay.cardOpen.r - StyleOverlay.card.r) * depth, StyleOverlay.card.g + (StyleOverlay.cardOpen.g - StyleOverlay.card.g) * depth, StyleOverlay.card.b + (StyleOverlay.cardOpen.b - StyleOverlay.card.b) * depth, StyleOverlay.card.a + (StyleOverlay.cardOpen.a - StyleOverlay.card.a) * depth)
+            radius: Math.min(root.radiusCap, StyleIsland.compactRadius + Math.max(0, height - StyleIsland.compactHeight) / 2)
         }
 
         MouseArea {
@@ -453,39 +476,6 @@ PanelWindow {
                     Services.MediaPlayers.togglePlayback();
                 else
                     root.open();
-            }
-        }
-
-        HoverHandler {
-            id: islandHover
-
-            onHoveredChanged: {
-                if (hovered) {
-                    hoverCloseTimer.stop();
-                    if (!root.expanded && !root.wide && !root.alerting && !root.locked)
-                        hoverOpenTimer.restart();
-                } else {
-                    hoverOpenTimer.stop();
-                    if (root.openedByHover)
-                        hoverCloseTimer.restart();
-                }
-            }
-        }
-
-        Timer {
-            id: hoverOpenTimer
-
-            interval: StyleIsland.hoverOpenDelay
-            onTriggered: root.open("home", true)
-        }
-
-        Timer {
-            id: hoverCloseTimer
-
-            interval: StyleIsland.hoverCloseDelay
-            onTriggered: {
-                if (root.openedByHover && !islandHover.hovered && !root.wantsKeyboard)
-                    root.collapse();
             }
         }
 
@@ -799,16 +789,15 @@ PanelWindow {
                     Loader {
                         id: expandedLoader
 
+                        // Built once and kept: rebuilt on every open, the page
+                        // started from no height and reloaded its art, so the
+                        // shape resized twice and the cover faded in again.
                         height: parent.height
-                        active: root.expanded || expandedVeil.visible
 
                         sourceComponent: IslandExpanded {
                             active: root.expanded
                             pageId: root.pageId
-                            onPageSelected: (selectedPage) => {
-                                root.openedByHover = false;
-                                root.pageId = selectedPage;
-                            }
+                            onPageSelected: (selectedPage) => root.pageId = selectedPage
                             onCollapseRequested: root.collapse()
                             onCollapseNowRequested: root.collapseNow()
                         }
@@ -900,14 +889,15 @@ PanelWindow {
         }
 
         // Inset by the same distance on every side, so the icons' hover fill
-        // stays concentric with the capsule.
-        Rectangle {
+        // stays concentric with the pill.
+        GlassSurface {
             id: trayPill
+
+            overWallpaper: true
 
             width: tray.width + height - tray.height
             height: StyleIsland.compactHeight
-            radius: height / 2
-            color: StyleIsland.surface
+            radius: StyleIsland.compactRadius
 
             Widgets.SystemTray {
                 id: tray
@@ -915,6 +905,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 border.width: 0
                 barWindow: root
+                buttonRadius: trayPill.radius - (trayPill.height - height) / 2
             }
         }
     }
@@ -981,6 +972,101 @@ PanelWindow {
 
             hyprMonitor: root.hyprMonitor
         }
+    }
+
+    // The mask's shapes, rounded like the glass drawn in them. The moving items
+    // carry the regions, not the glass inside them, because a region follows
+    // its own item's geometry and not its parents'.
+    BackgroundEffect.blurRegion: Region {
+        item: surface.visible && root.islandBlurOn ? morphBlur : null
+        radius: (root.openGlass ? StyleIsland.compactRadius : surface.radius) - StyleTokens.borderWidth
+
+        Region {
+            item: trayVeil.visible ? trayBlur : null
+            radius: trayPill.radius - StyleTokens.borderWidth
+        }
+
+        Region {
+            item: recordingVeil.visible ? recordingBlur : null
+            radius: recordingPill.radius - StyleTokens.borderWidth
+        }
+
+        Region {
+            item: workspacesVeil.visible ? workspacesBlur : null
+            radius: workspacesPill.radius - StyleTokens.borderWidth
+        }
+    }
+
+    // While the open blur takes over, the xray region keeps to the pill's own
+    // strip, where it sees the same wallpaper the live blur does. Followed up
+    // the growing shape, it painted the wallpaper over the windows above for
+    // the length of the handover: a flash of wallpaper colour on every open.
+    Item {
+        id: restingShape
+
+        x: morph.x
+        width: morph.width
+        height: root.openGlass ? Math.min(morph.height, StyleIsland.compactHeight) : morph.height
+        y: StyleIsland.atTop ? morph.y : morph.y + morph.height - height
+    }
+
+    BlurInset {
+        id: morphBlur
+        target: restingShape
+    }
+
+    // The open island blurs the windows behind it, not only the wallpaper.
+    // Hyprland binds layer rules when a surface maps, so this layer's xray
+    // cannot be switched off on open; the open glass is drawn on a layer of its
+    // own beneath, with the island's fill cleared so it shows through.
+    PanelWindow {
+        screen: root.screen
+        visible: root.visible
+        color: StyleTokens.transparent
+        exclusionMode: ExclusionMode.Ignore
+        implicitHeight: root.implicitHeight
+        anchors.left: true
+        anchors.right: true
+        anchors.top: StyleIsland.atTop
+        anchors.bottom: !StyleIsland.atTop
+        WlrLayershell.namespace: "quickshell-island-open"
+        WlrLayershell.layer: WlrLayer.Top
+        mask: Region {}
+        BackgroundEffect.blurRegion: Region {
+            item: root.openBlurOn ? openBlur : null
+            radius: surface.radius - StyleTokens.borderWidth
+        }
+
+        // Only a shape for the region: the island's own fill, drawn above,
+        // tints the blur in both states, so the handover never changes it.
+        Item {
+            id: openShape
+
+            x: morph.x
+            y: morph.y
+            width: morph.width
+            height: morph.height
+        }
+
+        BlurInset {
+            id: openBlur
+            target: openShape
+        }
+    }
+
+    BlurInset {
+        id: trayBlur
+        target: trayVeil
+    }
+
+    BlurInset {
+        id: recordingBlur
+        target: recordingVeil
+    }
+
+    BlurInset {
+        id: workspacesBlur
+        target: workspacesVeil
     }
 
     mask: Region {

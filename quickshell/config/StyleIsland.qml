@@ -14,10 +14,12 @@ Singleton {
     // gap above a page's first fill and under its last, a list's inset and a
     // grid's. It is the popovers' own `contentPaddingH`, so a bar popover and an
     // island page can never drift apart; raise that and everything here follows.
-    // Half of it is the margin of anything that hugs the island's edge: the dock
-    // track and the launcher.
+    // Anything that hugs the island's edge sits `edgeInset` in, the bar
+    // popovers' own row inset. Every fill inside is concentric with the island,
+    // its radius the island's less this inset: 20 - 8 = 12, Pond's row radius.
     readonly property int padding: StylePopover.contentPaddingH
-    readonly property int edgeInset: padding / 2
+    readonly property int edgeInset: StylePopover.listRowInset
+    readonly property int fillRadius: expandedRadius - edgeInset
     // Anything carrying a fill (a list row, a tile, a segment track, the dock's
     // track, the launcher's field) sits on the dock's own inset, and the gap
     // between fills and above and below them is the same distance, so every
@@ -30,10 +32,14 @@ Singleton {
     readonly property int dockGap: edgeInset
     // Compact pill
     readonly property int compactHeight: 34
+    // Pond's small cards are rounded rectangles, not capsules: half the panel's
+    // corner. The island, its companions and the tray all take it.
+    readonly property int compactRadius: StyleTokens.radiusPanel / 2
     readonly property int compactPaddingH: StyleTokens.space12
-    readonly property int compactSpacing: StyleTokens.space8
-    readonly property int activityArtSize: 20
-    readonly property int activityArtRadius: StyleTokens.radiusXs
+    readonly property int compactSpacing: StyleTokens.space6
+    readonly property int activityArtSize: 18
+    readonly property int activityArtInset: (compactHeight - activityArtSize) / 2
+    readonly property int activityArtRadius: compactRadius - activityArtInset
     // The recording island floats this far off the main one's flank: close
     // enough to read as its companion, apart enough to read as a second shape.
     readonly property int companionGap: StyleTokens.space4
@@ -51,7 +57,7 @@ Singleton {
     readonly property int workspaceChipSize: compactHeight - workspaceChipInset * 2
     // Concentric with the capsule around it, so a chip is a capsule too, not
     // the bar's rounded square: the curves would cross at every end.
-    readonly property int workspaceChipRadius: compactHeight / 2 - workspaceChipInset
+    readonly property int workspaceChipRadius: compactRadius - workspaceChipInset
     // Open, the chips nearly touch: their own padding already separates one
     // workspace's icons from the next, wider than icons within one chip.
     readonly property int workspaceChipGap: StyleTokens.space2
@@ -100,15 +106,7 @@ Singleton {
     readonly property int expandedMaxHeight: 900
     // The radius follows the surface's height up to this cap, so the morph
     // from pill to panel never snaps.
-    readonly property int expandedRadius: StyleTokens.radiusXl
-    // Nearly solid, like the Dynamic Island: as see-through glass it took on
-    // the light of whatever window sat behind it. Darker than the palette's
-    // darkest surface, toward the Dynamic Island's black, but still the
-    // palette's hue so it follows the wallpaper, and translucent enough that a
-    // blur of what is behind reads through it.
-    readonly property real surfaceDarkening: 1.8
-    readonly property real surfaceOpacity: 1
-    readonly property color surface: StyleTokens.surfaceAlpha(Qt.darker(Colors.base00, surfaceDarkening), surfaceOpacity)
+    readonly property int expandedRadius: StyleTokens.radiusPanel
     // Expanded layout. The island is one width for every page, so it never
     // resizes sideways, and a page's full-width rules reach its edges.
     readonly property int pageWidth: StylePopover.panelWidth
@@ -116,9 +114,13 @@ Singleton {
     // centred under them.
     readonly property int wideWidth: 420
     // The footer menu: a rounded track of rounded-square tabs. The track floats off the
-    // island's edge by `edgeInset` and pads its tabs by `footerTrackPadding`; the
-    // tabs sit closer together than that, because one gap throughout would
-    // shrink nine tabs to 24px. The tab size is what the width leaves over.
+    // island's edge by `edgeInset` and pads its tabs by `footerTrackPadding` on
+    // all four sides. Only one tab is ever lit, so the gap between tabs is never
+    // seen; it is whatever makes the width divide. The tab size is
+    // what the width leaves over, and the values are picked so nothing is left
+    // over: 320 - 2 * 8 - 2 * 4 - 8 * 1 is nine 32px tabs exactly. Spare width
+    // would go to the track's ends and make its sides wider than its top and
+    // bottom.
     // Content running under the footer fades out over this stretch, measured up
     // from the island's bottom edge: it is gone by the time it reaches the track.
     // As long as the gap above the track, so a list scrolled to its end rests
@@ -128,11 +130,14 @@ Singleton {
     readonly property int footerFadeStart: footerFadeEnd + footerFadeLength
     readonly property int footerTabCount: 9
     readonly property int footerInset: edgeInset
-    readonly property int footerTrackPadding: StyleTokens.space8
-    readonly property int footerTabSpacing: StyleTokens.space4
+    // The gap between tabs equals the track's padding, and 7 is the value at
+    // which nine even-sized tabs fill the 304px track exactly (9 × 26 + 10 × 7),
+    // so no spare width piles up at the ends. Recheck it if the tab count or
+    // the page width changes.
+    readonly property int footerTrackPadding: 7
+    readonly property int footerTabSpacing: footerTrackPadding
     // Rounded down to even, like the glyph inside it, so the glyph sits on whole
-    // pixels; the tabs are centred in the track and the spare width goes to its
-    // ends.
+    // pixels.
     readonly property int footerTabSize: Math.floor((pageWidth - footerInset * 2 - footerTrackPadding * 2 - (footerTabCount - 1) * footerTabSpacing) / footerTabCount / 2) * 2
     readonly property int footerBadgeSize: 6
     readonly property int footerBadgeInset: StyleTokens.space4
@@ -153,7 +158,7 @@ Singleton {
     // page adds only what is left of `padding`.
     readonly property int pagePaddingTop: padding
     readonly property int pagePaddingBottom: dockGap - footerInset
-    readonly property int footerTrackRadius: expandedRadius - footerInset
+    readonly property int footerTrackRadius: fillRadius
     readonly property int footerTabRadius: footerTrackRadius - footerTrackPadding
     // Shape motion. A shape that changes size tenfold needs longer than the
     // 100ms a popover spends scaling one percent. Opening overshoots slightly,
@@ -161,6 +166,10 @@ Singleton {
     // an open island, or the way back to the pill, takes a plain ease-out,
     // because an overshoot on a shrinking shape is a visible dip.
     readonly property int morphDuration: 400
+    // About three frames at 60 Hz: long enough for both blur layers to commit.
+    readonly property int blurHandoverDelay: 50
+    // How far the island grows before its tint is fully the open one.
+    readonly property int openTintRange: 160
     readonly property int morphEasing: Easing.OutBack
     readonly property real morphOvershoot: 0.7
     readonly property int collapseDuration: 340
@@ -184,11 +193,6 @@ Singleton {
     // Pill and wide bar never resize into each other: the island fades out,
     // swaps, and fades back in.
     readonly property int layoutFadeDuration: 140
-    // Hover opens the resting pill only once the pointer settles, so passing
-    // over it on the way to a screen edge does nothing; leaving a hover-opened
-    // island closes it after a grace long enough to come back.
-    readonly property int hoverOpenDelay: 200
-    readonly property int hoverCloseDelay: 300
     readonly property int arrivalDuration: 250
     // Which of the above applies is chosen by direction. They travel together as
     // one object because the island has to pick the set *before* it flips state:
@@ -291,16 +295,12 @@ Singleton {
     // replaces, one body line, so the text block stands no taller than the icon
     // and a burst cannot grow the card into a panel.
     readonly property int alertWidth: StyleNotification.width
-    // A short card is a true capsule, a tall one a rounded rect; a fixed 22 on
-    // a 64px card is neither (Apple's Live Activity guidance says to pick one).
-    readonly property int alertRadius: 32
-    // The actions sit 14px from the edge, concentric with alertRadius.
+    // The panel's corner, like every floating surface. Everything inside sits
+    // `alertPadding` from every edge, so the icon well and the actions are
+    // concentric with it.
+    readonly property int alertRadius: StyleTokens.radiusPanel
     readonly property int alertPadding: 14
-    // The icon and the X are centred on the circles that round the capsule's
-    // ends, alertRadius in from each side; on a fixed padding the icon sat in
-    // the curve, nearer the side than the top.
     readonly property int alertIconSize: 28
-    readonly property int alertIconInset: alertRadius - alertIconSize / 2
     readonly property int alertIconGap: StyleTokens.space12
     readonly property int alertTitleGap: StyleTokens.space2
     readonly property int alertBodyLines: 1
@@ -308,12 +308,12 @@ Singleton {
     readonly property int alertActionHeight: 36
     readonly property int alertActionSpacing: StyleTokens.space8
     readonly property int alertMaxActions: 3
-    // The X mirrors the icon on the other end, with a hit area larger than it
+    // The X mirrors the icon at the other end, with a hit area larger than it
     // looks.
     readonly property int alertDismissSize: 24
     readonly property int alertDismissHitSize: 32
-    readonly property int alertDismissIconSize: 12
-    readonly property int alertTrailingReserve: alertRadius + alertDismissSize / 2 + StyleTokens.space8
+    readonly property int alertDismissIconSize: StyleControl.iconSize
+    readonly property int alertTrailingReserve: alertPadding + alertDismissSize + StyleTokens.space8
     // A newer notification replaces the card's content in place.
     readonly property int alertSwapOut: 90
     readonly property int alertSwapIn: 200
@@ -322,7 +322,7 @@ Singleton {
     // it. The scrim darkens only its lower half, where the text sits, so the
     // picture stays the picture.
     readonly property int heroHeight: 168
-    readonly property int heroRadius: expandedRadius - fillInset
+    readonly property int heroRadius: fillRadius
     readonly property int heroPadding: padding
     // Decoded for the widest page that shows the wallpaper, at the 2x scale Qt
     // renders the shell at.
@@ -332,7 +332,13 @@ Singleton {
     // on the bright upper half the scrim leaves alone, and concentric with the
     // hero's corner. Inset 6 rather than 8: at 8 the concentric 6px read boxy.
     readonly property int heroActionInset: StyleTokens.space6
+    // The battery chip pads its content the same on all four sides.
+    readonly property int heroChipPadding: StyleTokens.space6
     readonly property int heroActionRadius: heroRadius - heroActionInset
+    // The open island's cards (media, dock track): a faint lift, so they sit
+    // in the glass rather than as grey slabs on it.
+    readonly property color cardFill: Qt.rgba(1, 1, 1, 0.03)
+    readonly property color cardHoverFill: StyleTokens.alphaLight
     readonly property color heroActionFill: heroScrim
     readonly property color heroActionHoverFill: Qt.rgba(0, 0, 0, 0.7)
     // Long enough for a wallpaper write to finish, and for a swap that never
@@ -346,10 +352,11 @@ Singleton {
     readonly property real heroDateOpacity: 0.8
     readonly property int clockLetterSpacing: -1
     readonly property int miniArtSize: 40
+    readonly property int miniArtRadius: fillRadius - fillInset
     // The home card's previous, play and next: one size for all three, a step
     // above the base so the theme's light glyphs still read.
     readonly property int miniTransportIconSize: StyleControl.iconSizeMd
-    readonly property int heroWeatherIconSize: 20
+    readonly property int heroWeatherIconSize: StyleControl.iconSize
     // Media page
     // Laid out like the iPhone's expanded Now Playing: art and two lines of
     // text, a quiet scrubber, then bare transport glyphs where play/pause
@@ -365,7 +372,7 @@ Singleton {
     readonly property int mediaScrubberGap: StyleTokens.space20
     readonly property int mediaTransportGap: StyleTokens.space8
     readonly property int transportHitSize: 44
-    readonly property int transportIconSize: 20
+    readonly property int transportIconSize: StyleControl.iconSize
     readonly property int transportPrimaryIconSize: 32
     readonly property int transportSpacing: StyleTokens.space20
     readonly property color artScrim: heroScrim
@@ -375,9 +382,7 @@ Singleton {
     // Position is published by the player only on request, so a playing track
     // is re-read on this cadence for the progress bar to move.
     readonly property int positionPollInterval: 1000
-    // Every band of tiles sits inside the same 16px on each side as the page
-    // around it, and its gap leaves whole-pixel columns in what remains:
-    // 320 - 2 * 16 - 2 * 12 divides by three.
+    // Tiles sit as far apart as they sit from the island's edge.
     readonly property int tileGridGap: edgeInset
 
     FileView {

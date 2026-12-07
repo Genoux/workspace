@@ -15,7 +15,7 @@ Singleton {
     // the island's home card both draw it.
     readonly property string wallpaperPath: Quickshell.env("HOME") + "/.local/state/dotfiles/wallpaper.jpg"
 
-    readonly property string fontSans: "SF Pro Text"
+    readonly property string fontSans: "Onest"
     readonly property string fontMono: "JetBrainsMono Nerd Font Mono"
     readonly property string fontIcon: "JetBrainsMono Nerd Font"
     readonly property string fontEmoji: "Noto Color Emoji"
@@ -35,7 +35,9 @@ Singleton {
     readonly property int radiusSm: 8
     readonly property int radiusMd: 12
     readonly property int radiusLg: 16
-    readonly property int radiusXl: 22
+    // Every floating surface shares this corner: island, popovers, launcher,
+    // notifications, OSD and capture card. Fills inside take it less their inset.
+    readonly property int radiusPanel: 20
 
     // Spacing is numeric, not t-shirt sized: a bar this dense needs ten steps,
     // and Sm/Md/Lg stops being readable past four. The step IS the pixel value,
@@ -83,9 +85,9 @@ Singleton {
     // Faintest: separators and recessed edges.
     readonly property color alphaHairline: Qt.rgba(1, 1, 1, 0.06)
     // The resting well: tracks, tiles, icon buttons, hover fill.
-    readonly property color alphaLight: Qt.rgba(1, 1, 1, 0.07)
+    readonly property color alphaLight: Qt.rgba(1, 1, 1, 0.05)
     // A hovered or pressed well, and a bar control whose panel is open.
-    readonly property color alphaActive: Qt.rgba(1, 1, 1, 0.12)
+    readonly property color alphaActive: Qt.rgba(1, 1, 1, 0.08)
 
     // Disabled is opacity, never a greyed colour — the palette is wallpaper
     // derived, so a hardcoded grey would drift out of theme on every wallpaper.

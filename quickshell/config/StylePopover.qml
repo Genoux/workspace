@@ -104,11 +104,14 @@ Singleton {
     // and a two-line caption under it, so four options fit in one bar.
     readonly property int tileWidth: 72
     readonly property int tileHeight: 58
-    readonly property int tileIconSize: 20
+    readonly property int tileIconSize: StyleControl.iconSize
 
     // Shared panel chrome — the vertical rhythm every popover is built from.
     // A panel is: header, separator, then sections of rows.
     readonly property int headerHeight: 48
+    // Extra air above a title only: centred in the band, a bold title sat
+    // close under the panel's top edge and its weight read as top-heavy.
+    readonly property int headerPaddingTop: StyleTokens.space2
     readonly property int contentPaddingV: StyleTokens.space8
     // Empty-state body under a header (adapter off, no adapter). Tall enough
     // that the panel still reads as a surface rather than a title bar.
@@ -127,11 +130,13 @@ Singleton {
     readonly property int listRowHeight: 44
     // Every list row in every panel — Wi-Fi, Bluetooth, sound, menus, the
     // launcher — has this corner, and so does the hover that travels along it.
-    readonly property int listRowRadius: StyleTokens.radiusSm
+    // Concentric with the panel around it.
+    readonly property int listRowRadius: StyleTokens.radiusPanel - listRowInset
     // The rounded-square well a row's leading glyph sits in; a connected row's well turns
     // into a chip.
     readonly property int rowGlyphWellSize: 32
-    readonly property int listRowInset: StyleTokens.space4
+    readonly property int rowGlyphWellRadius: listRowRadius - (listRowHeight - rowGlyphWellSize) / 2
+    readonly property int listRowInset: StyleTokens.space8
     readonly property int listRowSpacing: StyleTokens.space2
     readonly property int listMaxHeight: 300
 
@@ -193,4 +198,8 @@ Singleton {
     readonly property int ghostPaddingH: StyleTokens.space8
     readonly property int ghostPaddingV: StyleTokens.space4
     readonly property int iconButtonPadding: 5
+    // Concentric with a list row's corner from the 8px it sits inside the row.
+    readonly property int dismissSize: 24
+    readonly property int dismissIconSize: StyleControl.iconSizeSm
+    readonly property int dismissRadius: listRowRadius - StyleTokens.space8
 }

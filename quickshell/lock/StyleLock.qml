@@ -14,8 +14,8 @@ Singleton {
     // ── Clock ─────────────────────────────────────────────────────────────────
     readonly property string fontDisplay: "SF Pro Display"
     readonly property int clockFontSize: 160
-    readonly property string clockStyleName: "Heavy"
-    readonly property real clockLetterSpacing: -4 // px; tightens the heavy digits
+    readonly property string clockStyleName: "Bold"
+    readonly property real clockLetterSpacing: -4 // px; tightens the display digits
     readonly property color clockColor: Qt.rgba(1, 1, 1, 0.92)
     // ── Date ──────────────────────────────────────────────────────────────────
     readonly property int dateFontSize: 18

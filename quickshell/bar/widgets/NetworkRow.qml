@@ -80,7 +80,7 @@ Rectangle {
         anchors.topMargin: (StylePopover.listRowHeight - height) / 2
         width: StylePopover.rowGlyphWellSize
         height: width
-        radius: StyleControl.chipRadius
+        radius: StylePopover.rowGlyphWellRadius
         color: row.isConnected ? StyleControl.chipFill : StyleTokens.alphaLight
 
         Behavior on color {

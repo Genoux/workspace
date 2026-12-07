@@ -8,8 +8,10 @@ import qs.services as Services
 // takes the clock's place. At rest it is only the dot; under the pointer it
 // opens away from the island into the elapsed time and the controls, with the
 // dot held where it was.
-Rectangle {
+GlassSurface {
     id: root
+
+    overWallpaper: true
 
     readonly property bool paused: Services.CaptureState.recordingPaused
     readonly property bool open: hover.containsMouse
@@ -21,8 +23,7 @@ Rectangle {
     implicitHeight: StyleIsland.compactHeight
     width: implicitWidth
     height: implicitHeight
-    radius: height / 2
-    color: StyleIsland.surface
+    radius: StyleIsland.compactRadius
     clip: true
 
     Behavior on width {

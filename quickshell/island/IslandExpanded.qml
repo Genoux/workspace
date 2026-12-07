@@ -47,7 +47,6 @@ Item {
     })
     readonly property var pages: ({
         "home": homePage,
-        "launcher": launcherPage,
         "media": mediaPage,
         "sources": sourcesPage,
         "sound": soundPage,
@@ -69,7 +68,6 @@ Item {
     readonly property bool pageLive: active && !switching
     readonly property bool wantsKeyboard: {
         switch (shownPageId) {
-        case "launcher":
         case "clipboard":
             return true;
         case "network":
@@ -118,6 +116,20 @@ Item {
     onPageIdChanged: {
         if (shownPageId === "")
             return;
+
+        // Opening on another page than the last one: nothing is on screen to
+        // fade out, so it swaps at once rather than playing a page change
+        // inside the opening.
+        if (!active) {
+            pageOut.stop();
+            pageIn.stop();
+            switching = false;
+            arriving = false;
+            pageVeil = 0;
+            shownPageId = pageId;
+            syncPageSize();
+            return;
+        }
 
         pageIn.stop();
         arriving = false;
@@ -280,13 +292,22 @@ Item {
             anchors.fill: parent
             anchors.margins: StyleIsland.footerInset
             radius: StyleIsland.footerTrackRadius
-            color: StyleTokens.alphaLight
+            color: StyleIsland.cardFill
 
             DockTabs {
                 anchors.centerIn: parent
                 tabs: root.tabs
                 currentTab: root.shownTab
-                onTabSelected: (tab) => root.pageSelected(tab)
+                onTabSelected: (tab) => {
+                    if (tab !== "launcher") {
+                        root.pageSelected(tab);
+                        return;
+                    }
+                    // Search floats on its own, centred on the screen, so the
+                    // island steps back to its pill to make room.
+                    root.collapseRequested();
+                    Services.Launcher.toggle();
+                }
             }
         }
     }
@@ -296,14 +317,6 @@ Item {
 
         HomePage {
             onPageRequested: (requestedPage) => root.pageSelected(requestedPage)
-            onCollapseRequested: root.collapseRequested()
-        }
-    }
-
-    Component {
-        id: launcherPage
-
-        LauncherPage {
             onCollapseRequested: root.collapseRequested()
         }
     }

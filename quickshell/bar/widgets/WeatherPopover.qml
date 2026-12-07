@@ -291,6 +291,7 @@ PopoverPanel {
                 // the two figures to the scale they describe. It clears each
                 // figure by one column gap so the row reads as one axis.
                 PopoverSeparator {
+                    inset: 0
                     x: root.trackLeft + root.columnGap * 2
                     width: Math.max(0, root.trackWidth - root.columnGap * 4)
                     anchors.verticalCenter: parent.verticalCenter

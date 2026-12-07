@@ -14,9 +14,10 @@ Item {
     // Both flanks share a width so the time stays centred in the pill.
     readonly property int slotWidth: hasMedia ? Math.max(StyleIsland.activityArtSize, StyleCava.visualWidth) : 0
 
-    implicitWidth: StyleIsland.compactPaddingH * 2
-        + clockMeasure.width
-        + (slotWidth > 0 ? (slotWidth + StyleIsland.compactSpacing) * 2 : 0)
+    // With media the flanks sit as close to the ends as the art sits to the
+    // top and bottom; the clock alone keeps the wider padding.
+    implicitWidth: clockMeasure.width
+        + (slotWidth > 0 ? (StyleIsland.activityArtInset + slotWidth + StyleIsland.compactSpacing) * 2 : StyleIsland.compactPaddingH * 2)
     implicitHeight: StyleIsland.compactHeight
 
     SystemClock {
@@ -45,7 +46,7 @@ Item {
 
     Item {
         anchors.left: parent.left
-        anchors.leftMargin: StyleIsland.compactPaddingH
+        anchors.leftMargin: StyleIsland.activityArtInset
         anchors.verticalCenter: parent.verticalCenter
         width: root.slotWidth
         height: parent.height
@@ -71,7 +72,7 @@ Item {
 
     Item {
         anchors.right: parent.right
-        anchors.rightMargin: StyleIsland.compactPaddingH
+        anchors.rightMargin: StyleIsland.activityArtInset
         anchors.verticalCenter: parent.verticalCenter
         width: root.slotWidth
         height: parent.height
@@ -85,8 +86,7 @@ Item {
         }
 
         Widgets.CavaVisualizer {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.centerIn: parent
             active: root.player ? root.player.isPlaying : false
         }
     }

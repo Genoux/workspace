@@ -13,12 +13,12 @@ Singleton {
     // rounded squares, not circles: a circle per row reads as a list of avatars.
     readonly property int chipRadius: StyleTokens.radiusSm
 
-    readonly property int iconSizeMd: 18
-    readonly property int iconSize: 16
-    readonly property int iconSizeSm: 13
-    // MacTahoe symbolic assets are authored for compact controls. A shared
-    // optical inset keeps the normal 16px slot at a crisp 14px draw size.
-    readonly property real symbolicIconVisualScale: 0.875
+    readonly property int iconSizeMd: 20
+    readonly property int iconSize: 18
+    readonly property int iconSizeSm: 16
+    // The shell's glyphs (assets/icons) carry Material's built-in padding, so
+    // they need no optical inset of their own.
+    readonly property real symbolicIconVisualScale: 1
     readonly property int buttonPaddingHorizontal: StyleTokens.space4
     readonly property int buttonPaddingVertical: StyleTokens.space4
     readonly property int iconTextSpacing: StyleTokens.space2
@@ -66,8 +66,8 @@ Singleton {
     // The fill stacks on the track: 3% under 4% comes to the dock's 7%, so a
     // full bar is the same tone as the dock and the cards beside it, and the
     // empty part a shade lighter than the island.
-    readonly property color levelBarTrack: Qt.rgba(1, 1, 1, 0.03)
-    readonly property color levelBarFill: Qt.rgba(1, 1, 1, 0.04)
+    readonly property color levelBarTrack: Qt.rgba(1, 1, 1, 0.02)
+    readonly property color levelBarFill: Qt.rgba(1, 1, 1, 0.03)
     readonly property int levelBarPadding: StyleTokens.space16
     readonly property int levelBarHandleWidth: 3
     readonly property int levelBarHandleHeight: 20

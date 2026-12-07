@@ -25,10 +25,13 @@ PanelWindow {
     anchors.bottom: true
     margins.bottom: StyleShellLayout.osdBottomMargin
 
-    Rectangle {
+    BackgroundEffect.blurRegion: glass.blurRegion
+
+    GlassSurface {
+        id: glass
+
         anchors.fill: parent
         radius: StyleOsd.radius
-        color: StyleOverlay.surface
 
         LevelBar {
             anchors.fill: parent
