@@ -25,6 +25,10 @@ STUBS = {
     "makepkg": '#!/bin/sh\necho "makepkg $(basename "$PWD")" >> "$HOME/calls"\n',
     "systemctl": "#!/bin/sh\nexit 0\n",
     "gsettings": "#!/bin/sh\nexit 0\n",
+    # The installed driver always matches the loaded one, whatever this machine runs.
+    "modinfo": "#!/bin/sh\ncat /sys/module/nvidia/version 2>/dev/null\n",
+    # KERNEL_RELEASE stands in for a kernel upgraded under the running one.
+    "uname": '#!/bin/sh\n[ "$1" = "-r" ] && [ -n "$KERNEL_RELEASE" ] && { echo "$KERNEL_RELEASE"; exit 0; }\nexec /usr/bin/uname "$@"\n',
 }
 
 
@@ -161,6 +165,14 @@ def test_aur_failure_is_a_warning_not_a_failed_update(system):
 
     state = json.loads((system.home / ".local/state/dotfiles/update.json").read_text())
     assert "AUR packages failed" in state["warning"]
+    assert "with warnings" in result.output
+
+
+def test_a_kernel_upgraded_under_the_running_one_asks_for_a_reboot(system):
+    result = system.update(extra_env={"KERNEL_RELEASE": "0.0.0-replaced"})
+
+    state = json.loads((system.home / ".local/state/dotfiles/update.json").read_text())
+    assert "reboot" in state["warning"]
     assert "with warnings" in result.output
 
 
