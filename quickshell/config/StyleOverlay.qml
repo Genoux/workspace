@@ -19,18 +19,18 @@ Singleton {
     // A light rim, even all round: Pond's card outline colour (Daylight.qml,
     // sidebarCardOutline), fainter than its 0.1, which read as a frame here.
     readonly property color edge: Qt.alpha("#F9EFFF", 0.06)
+    // Where a fading rim (the launcher's) is gone, as a fraction of the
+    // surface's height from its top.
+    readonly property real rimFadeEnd: 0.85
     // Rules and edges *inside* a surface — separators, input outlines, the
     // selected-row border.
     readonly property color borderSubtle: StyleTokens.alphaHairline
-    // Kept under the compositor's blur threshold. Hyprland blurs per pixel,
-    // all or nothing, wherever alpha exceeds ignore_alpha. The threshold
-    // sits just under the surface's own alpha, so a rounded corner's thin,
-    // antialiased edge shows the real background like the pixels beside it,
-    // rather than a sliver of blurred backdrop standing out as a bright rim; and
-    // a shadow below it is never blurred into a halo.
-    readonly property color shadow: Qt.rgba(0, 0, 0, 0.2)
+    // COSMIC's dialog shadow (libcosmic Container::Dialog, `shade` in dark
+    // mode). Safe this dense only because the glass asks for its own blur
+    // region (GlassSurface): no layer rule blurs the shadow into a halo.
+    readonly property color shadow: Qt.rgba(0, 0, 0, 0.32)
     readonly property int shadowOffset: 4
-    readonly property int shadowBlur: 12
+    readonly property int shadowBlur: 16
     // Odd and at least blur * 2 + 1, or DropShadow bands visibly.
     readonly property int shadowSamples: shadowBlur * 2 + 1
     readonly property real hiddenScale: 0.98

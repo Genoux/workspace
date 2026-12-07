@@ -71,6 +71,7 @@ PanelWindow {
         // The open island's glass: the launcher replaces the island on screen,
         // so the two read as one material.
         tint: StyleOverlay.cardOpen
+        rimFades: true
         onHideFinished: root.finishHide()
 
         LauncherPanel {

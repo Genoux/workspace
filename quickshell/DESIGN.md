@@ -243,14 +243,16 @@ toward each other and reads worse than uneven boxes ever did.
 ## Elevation & Depth
 
 Depth is compositor blur behind one translucent material, and one soft shadow
-under the panels that float free of the screen edge. Hyprland applies blur per layer namespace; those namespaces are
+under the panels that float free of the screen edge: COSMIC's dialog shadow,
+black at 32%, 4px down, 16px blur (`StyleOverlay.shadow`). Hyprland applies blur per layer namespace; those namespaces are
 load-bearing and must match `windowrules.lua`.
 
 **One faint rim.** Every glass surface carries `StyleOverlay.edge`, a 1px
 light rim at 6% (Pond's card outline, fainter than its 10%, which read as a
 frame). The blur region sits one pixel inside it (`BlurInset`), because a blur
 region is cut on whole pixels with no antialiasing and the rim hides its
-stepped corners.
+stepped corners. The launcher, standing alone mid-screen, lets its rim fade
+toward the bottom (`GlassSurface.rimFades`), lit from above rather than framed.
 
 **Two materials, after Pond.** Every floating surface is `GlassSurface`, and its
 fill depends on what it blurs:
