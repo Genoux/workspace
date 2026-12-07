@@ -3,22 +3,22 @@ name: Quickshell Desktop UI
 description: A compact, wallpaper-aware instrument panel for a Hyprland desktop.
 typography:
   display:
-    fontFamily: "SF Pro Text"
+    fontFamily: "Onest"
     fontSize: "48px"
     fontWeight: 300
   headline:
-    fontFamily: "SF Pro Text"
+    fontFamily: "Onest"
     fontSize: "32px"
     fontWeight: 300
   title:
-    fontFamily: "SF Pro Text"
+    fontFamily: "Onest"
     fontSize: "18px"
     fontWeight: 500
   body:
-    fontFamily: "SF Pro Text"
+    fontFamily: "Onest"
     fontSize: "12px"
   label:
-    fontFamily: "SF Pro Text"
+    fontFamily: "Onest"
     fontSize: "11px"
   mono:
     fontFamily: "JetBrainsMono Nerd Font Mono"
@@ -27,7 +27,7 @@ rounded:
   sm: "8px"
   md: "12px"
   lg: "16px"
-  xl: "22px"
+  xl: "20px"
 spacing:
   space1: "1px"
   space2: "2px"
@@ -79,7 +79,7 @@ Density is intentional. Most bar controls are roughly 24px tall and use small ty
 **Key Characteristics:**
 
 - One wallpaper-tinted glass material for every floating surface.
-- Concentric, mostly rounded-rect geometry: 22px surfaces, 12px wells, 8px
+- Concentric, mostly rounded-rect geometry: 20px surfaces, 12px wells, 8px
   chips. Circles are the exception, not the vocabulary.
 - Three states, three treatments: resting well, hovered well, selected chip.
 - Dense but legible typography and spacing.
@@ -90,7 +90,7 @@ Density is intentional. Most bar controls are roughly 24px tall and use small ty
 
 1. `Colors.qml` owns palette roles. It reads them live from `colors.json`, which matugen generates on every wallpaper change; never hand-edit or commit that file.
 2. `config/StyleTokens.qml` owns cross-cutting primitives: fonts, type sizes, spacing, radii, borders, opacity, and motion.
-3. Domain singletons such as `StylePopover.qml` and `StyleMedia.qml` name surface-specific metrics and compose token values.
+3. Domain singletons such as `StylePopover.qml` and `StyleIsland.qml` name surface-specific metrics and compose token values.
 4. `components/` owns reusable rendering and interaction behavior.
 5. Feature QML composes domain styles and components. A feature should contain a raw visual literal only for a genuinely unique optical or geometric adjustment, with a comment explaining why.
 
@@ -102,10 +102,10 @@ The palette is dynamic. `Colors.base00` through `Colors.base0F` are generated fr
 - **Content ramp:** `base04` for muted text; `base05` for normal text and icons; `base06`–`base07` for stronger emphasis.
 - **Accents:** `base08`–`base0F` for semantic state and small highlights. Do not use an accent as general panel chrome.
 - **Glass scale:** white overlays on the surface, from faint to strong —
-  `alphaHairline` (0.06) separators, `alphaLight` (0.07) resting wells, tracks
-  and hover; `alphaActive` (0.12) hovered or pressed wells. A level's track
-  (3%) and fill (4%) stack to exactly `alphaLight`, so a full bar is the dock's
-  tone. Nothing brighter: a 20% level fill read as a lit slab. Nothing below the surface either: a recessed black
+  `alphaHairline` (0.06) separators, `alphaLight` (0.05) resting wells, tracks
+  and hover; `alphaActive` (0.08) hovered or pressed wells. On the open island
+  the cards are fainter still, `StyleIsland.cardFill` (0.03), and a level's
+  track (2%) and fill (3%) stack to that, so a full bar is the card's tone. Nothing brighter: a 20% level fill read as a lit slab. Nothing below the surface either: a recessed black
   track read as an opaque block on the translucent island.
 - **Selected chip:** `StyleControl.chipFill` (`base07`) with
   `StyleControl.chipContent` (`base00`) for its glyph and text.
@@ -124,7 +124,7 @@ recording, privacy, data), never for selection.
 
 ## Typography
 
-**Display and Body Font:** SF Pro Text  
+**Display and Body Font:** Onest  
 **Technical Font:** JetBrainsMono Nerd Font Mono  
 **Icon Font:** JetBrainsMono Nerd Font  
 **Emoji Font:** Noto Color Emoji
@@ -146,7 +146,7 @@ create hierarchy everywhere else.
 - **Caption** (`fontSizeXs`, 11px): tile captions and metadata.
 
 **The 11px Floor Rule.** No text renders below `fontSizeXs`. Every surface here
-sits over a wallpaper, and at 10px SF Pro loses the stem contrast that separates
+sits over a wallpaper, and at 10px Onest loses the stem contrast that separates
 a word from a smudge — the shell can spend a pixel on legibility without
 spending one on every other size. The old 11px media microcopy size folded into
 this step; do not reintroduce a per-surface type size.
@@ -157,9 +157,31 @@ this step; do not reintroduce a per-surface type size.
 
 The base spacing unit is 4px, with a numeric scale in `StyleTokens`: 1, 2, 3, 4, 6, 8, 10, 12, 16, and 20px. The sub-four steps exist for this shell's dense bar geometry; larger panel rhythm favors multiples of four.
 
-- Bar groups use 2–6px internal spacing and the 8px outer margin from `StyleBar`.
 - Ordinary controls use 4px horizontal and vertical padding from `StyleControl`.
 - Popover content aligns to the 16px horizontal inset from `StylePopover`.
+
+**The Spacing Role Rule.** The scale says which values exist; the role says
+which one a gap gets. A page never picks a step by eye:
+
+| Role | Value | Where |
+|---|---|---|
+| inline | 4 | inside one control: a glyph to its label |
+| item | 8 | between siblings in a group: rows, tiles, buttons, cards |
+| group | 16 | between groups: one section and the next |
+| inset | 8 | a glass edge to the fills on it (`StyleIsland.fillInset`) |
+| padding | 12 | a fill's edge to its content |
+
+A container's padding is the same on all four sides; a header band, centred in
+its own height, is the only exception. Between two items the gap is one role,
+never the sum of two margins. Measured on 2026-12-06 with `rg` over
+`quickshell/`: 116 direct `StyleTokens.spaceN` uses in pages and components,
+the same role landing on 6 in one page and 12 in the next. This rule is what
+those uses migrate to.
+
+**The Heading Rule.** A section heading sits a group gap below what is above it
+and an item gap above what it heads, so it reads as belonging to what follows.
+The space above a heading is always the larger one; a rule (separator) between
+sections takes the group gap on both sides, centred between them.
 
 **The Two Inset Rule.** A popover has one inset for its header and another for
 its content, and every band picks the right one.
@@ -224,24 +246,32 @@ Depth is compositor blur behind one translucent material, and one soft shadow
 under the panels that float free of the screen edge. Hyprland applies blur per layer namespace; those namespaces are
 load-bearing and must match `windowrules.lua`.
 
-**No strokes on glass.** A white rim on a translucent surface reads as a
-border drawn around a sticker, not as an edge; the blur and the fill already
-define where the glass ends.
+**One faint rim.** Every glass surface carries `StyleOverlay.edge`, a 1px
+light rim at 6% (Pond's card outline, fainter than its 10%, which read as a
+frame). The blur region sits one pixel inside it (`BlurInset`), because a blur
+region is cut on whole pixels with no antialiasing and the rim hides its
+stepped corners.
 
-**The One Material Rule.** Every floating surface — bar popovers, tray menus,
-launcher, notifications, capture card, OSD, countdown, gallery — is
-`StyleOverlay.surface` (`base00` at 0.62) and no stroke. Bar popovers and
-centred panels add one soft `StyleOverlay.shadow` (4px down, 12px blur). A
-domain style never defines its own surface colour; it aliases this one. The tint comes
-from the palette, so the glass shifts with the wallpaper instead of sitting on
-it as a grey slab.
+**Two materials, after Pond.** Every floating surface is `GlassSurface`, and its
+fill depends on what it blurs:
 
-**The island is the exception, and nearly solid.** `StyleIsland.surface` is
-`base00` darkened by `surfaceDarkening` (2.2) toward the Dynamic Island's
-black, keeping the palette's hue, at `surfaceOpacity` (0.82): dark enough that a
-bright window behind it does not wash it out, translucent enough that a blur of
-what is behind still reads through. It has its own layer namespace (`quickshell-island`)
-with blur under the same 0.5 cut, no open/close animation, and no shadow.
+- **Over windows** — popovers, notifications, the OSD, the capture card:
+  `StyleOverlay.surface` (#202020 at 0.8). Only a dense fill keeps a white
+  window from glowing through.
+- **Over the wallpaper** — the closed island and its companions, whose layer
+  blurs with `xray` and sees only the wallpaper: `StyleOverlay.card` (black at
+  0.3), light enough to keep the wallpaper's colour.
+- **The open island and the launcher** blur the live windows behind them on a
+  layer of their own and take `StyleOverlay.cardOpen` (#121212 at 0.7): dark
+  enough that the windows read as colour, not texture. The island's tint
+  follows its height rather than a timer, so it is already light when the
+  shape lands on the pill.
+
+The compositor's blur cannot fade: it is all there or not at all. Glass and its
+blur appear together and only the content fades in; on the way out the blur
+goes first. Fading glass over a blur that was already whole read as a flicker.
+There is one blur strength, Hyprland's global `decoration:blur`, so no surface
+can blur more or less than another.
 
 - `PopoverPanel` is the standard bar-attached surface; `OverlayPanel` is the
   centred one with its distinct reveal contract.
@@ -274,7 +304,7 @@ softer silhouette:
   tracks, level bars.
 - **16px (`radiusLg`):** notifications and the capture card: small floating
   cards that would read as pills at the surface radius.
-- **22px (`radiusXl`):** the island, popovers, launcher and gallery.
+- **20px (`radiusPanel`):** the open island, popovers, launcher and gallery.
 - **Circles and pills, sparingly:** toggles, text `PillButton`s, and the media
   transport (prev, play, next in one pill), where the round shape is the
   control's own convention. Nothing else is round; a column of circles reads
@@ -291,12 +321,45 @@ field 14, album art 4 inside a 12px card, a notification's picture its card's
 meets the curve and keeps its scale value. Derive the number from the
 container's token, never retype it. List rows are the deliberate exception: every
 row in every panel — Wi-Fi, Bluetooth, sound, menus, the launcher — shares
-`StylePopover.listRowRadius` (8), so lists read alike wherever they appear. Pick the inner
+`StylePopover.listRowRadius` (12), so lists read alike wherever they appear. Pick the inner
 radius from the inset, not from taste.
+
+**The Thumbnail Floor Rule.** An image takes the concentric radius, but never
+less than a fifth of its own side: `max(parent − inset, round(side / 5))`. Art
+and photos are read as objects, and a near-square corner on a small image
+inside a round parent read as unfinished: the pill's 18px art came out at 2
+by the concentric rule alone and looked square. At 18px the floor is 4, at
+40px it is 8, at 56px 11.
 
 Every structural stroke is `StyleTokens.borderWidth` (1px), used only for
 internal rules and input outlines. Create hierarchy through alpha rather than
 borders. Preserve full rounding on floating panels so all four edges read cleanly over compositor blur.
+
+## Icons
+
+One set, Material Symbols Rounded, filled, grade -25, at the font's 20px
+optical size, written to `assets/icons/` by `assets/icons/generate.py`. A
+theme icon is a fallback for an app's own artwork only; a shell glyph that
+falls through to Adwaita draws on a 16-unit grid with padding and reads a size
+smaller than its neighbours (the wired-network tab did).
+
+**The Three Sizes Rule.** Icon size is a role, not a choice:
+
+| Role | Size | Where |
+|---|---|---|
+| inline | 16 | beside text of 12 to 14px |
+| control | 20 | controls, rows, the dock, the pill |
+| large | 24 | tiles, the More grid, app icons in the launcher |
+
+A larger glyph is a named exception in its Style file with its reason (the
+transport's play button at 32, a notification's app icon). On 2026-12-06 the
+Style files held 14 distinct icon sizes.
+
+**The Ink Balance Rule.** Glyphs are balanced by how much ink they carry, not by
+their box. The generator measures each glyph's filled area and scales it so it
+matches the set's median at the same size; a dense glyph (Bluetooth) draws
+smaller in its box than a sparse one (more_horiz). Two glyphs side by side at
+the same nominal size must read as the same weight.
 
 ## Components
 
@@ -414,12 +477,14 @@ wrap — the same shape `HoverRow` already uses.
 - `BarPopover` owns bar-panel positioning and lifecycle.
 - `ContextMenuPopup` owns immediate, edge-aligned system menus. Its distinct interaction contract is intentional.
 - `PopoverPanel` owns surface chrome and reveal/dismiss animation.
-- Compose content from `PopoverHeader`, `PopoverSection`, `EyebrowLabel`, `PopoverSeparator`, `PopoverMessage`, `PopoverLabel`, `PillButton`, and `PopoverAction`.
+- Compose content from `PopoverHeader`, `PopoverSection`, `EyebrowLabel`, `PopoverSeparator`, `PopoverMessage`, `PillButton`, and `PopoverAction`.
 - Coordinate exclusivity through `PopoverCoordinator`; do not invent feature-local click-away logic.
 
 ### Overlays, launcher, and notifications
 
-- Centered shell surfaces use `Backdrop` plus `OverlayPanel`.
+- Centered shell surfaces use `OverlayPanel`, which opens on the island's
+  easing and timing so a panel that takes over from the island moves the way
+  the island does.
 - Notifications reuse the shared material at `radiusLg`, put a symbolic app glyph in a rounded-square well (real images keep `radiusMd`), and pause expiry on hover rather than pretending the whole card is a button.
 - The volume OSD is a glass card around a display-only `LevelBar`; the capture countdown is a rounded glass square with a Display numeral.
 
@@ -481,9 +546,10 @@ wrap — the same shape `HoverRow` already uses.
   and rounded rect. It springs open on the island's own open motion, folds
   back without overshoot, and a newer notification replaces the content in
   place; hover holds it. One at a time, newest first. An open panel is never
-  interrupted, and the wide and old bars keep the corner toasts
-  (`ShellLayout.islandAlerts`). Expiry, activation and the icon live in
-  `Notifications` and `NotificationIcon`, shared with the toasts.
+  interrupted. Expiry, activation and the icon live in `Notifications` and
+  `NotificationIcon`.
+- System updates are not notifications. Their place is the More page's
+  Updates entry, with a badge on More while one is pending.
 - The dock rides the surface's animated bottom edge: the expanded content is
   given the morph's height, not its own, so a page change can never leave the
   dock floating above the glass or clipped below it.
@@ -508,8 +574,6 @@ Two places do not follow the rules above. They are listed here so nobody copies 
 **The lock screen is the island.** The bar runs the session lock itself (`lock/SessionLock.qml`, reached by `system-lock` over IPC), so locking is instant and shares one clock with the island: the island closes into a padlock circle and rises `lockRaise` off its edge while the backdrop, clock and date grow out of it as a circle to the screen's corners. Nothing fades. The lock surface (`lock/LockSurface.qml`) cuts the island's live outline out of its backdrop, and with Hyprland's `session_lock_xray` the real island shows through: it draws the password dots, growing from its centre, and shakes red on a wrong password. Unlocking springs the island open and back down while the backdrop shrinks back into it; the compositor lock is released once it has. It is keyboard-only: no hover, and the pointer is hidden. `lock.qml` is the standalone fallback when the bar is not running, drawing its own circle where the island would be. Change the island's geometry and the lock follows. The clock (`SF Pro Display` Heavy, 160px) and date sit still on the backdrop and fade with it, natively rendered and in their own white-alpha palette, off the shared scales.
 
 **The workspace overview is its own surface, not Soft Glass.** It shows real windows at screen proportions, so it reads as a wall of screens rather than a panel: a full-screen square grid with 5px gaps and square tiles that always start at workspace 1, so a tile is always the same workspace, its number in a dark circle (and its name under it, once renamed), state as a white backdrop only (faint on the current tile, fading in fully on the hovered one; no rings, no lift). Its zoom rides Hyprland's own `windows` animation (`md3_decel`, 300ms both ways) rather than the 100ms surface timings, so it moves the way windows do, done as one transform over a grid laid out once. The workspace it opened from stays live; every other tile is one snapshot per opening. Only the colours come from the palette; `StyleOverview` owns the rest.
-
-**`PopoverLabel` and `PopoverMessage` overlap.** Near-identical `Text` wrappers on the same band height and inset, differing only in default colour (`base05` vs `base04`) and centring. `PopoverLabel` has exactly one call site. Prefer `PopoverMessage` for new work; `PopoverLabel` is a candidate for deletion.
 
 Two more things that look like duplication but are not: `BarPopover` vs `ContextMenuPopup` share ~70% of their window scaffolding but encode genuinely different UX contracts (centred widget panel vs edge-pinned system menu), and each says so in its own header comment. `PopoverPanel` vs `OverlayPanel` likewise. Leave both splits alone.
 
