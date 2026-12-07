@@ -78,8 +78,10 @@ Item {
             radius: height / 2
             color: StyleTokens.alphaActive
 
+            // Ends under the handle's centre, so the handle sits on the end of
+            // the fill rather than running ahead of it.
             Rectangle {
-                width: parent.width * control.visualPosition
+                width: control.visualPosition * (parent.width - StyleControl.sliderHandleSize) + StyleControl.sliderHandleSize / 2
                 height: parent.height
                 radius: parent.radius
                 color: Colors.base07
