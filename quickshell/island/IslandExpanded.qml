@@ -375,6 +375,7 @@ Item {
 
         MorePage {
             onPageRequested: (requestedPage) => root.pageSelected(requestedPage)
+            onCollapseRequested: root.collapseNowRequested()
         }
     }
 

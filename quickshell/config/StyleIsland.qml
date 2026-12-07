@@ -374,6 +374,16 @@ Singleton {
     readonly property int positionPollInterval: 1000
     // Tiles sit as far apart as they sit from the island's edge.
     readonly property int tileGridGap: edgeInset
+    // The More page is a launcher of destinations, so its glyphs stand in
+    // wells like app icons: four across fills the page in two even rows. The
+    // glyph is a named exception to the 24px tile size: at 24 in a 56 well the
+    // page read timid.
+    readonly property int moreColumns: 4
+    readonly property int moreWellSize: 56
+    readonly property int moreIconSize: 28
+    readonly property int moreWellRadius: StyleTokens.radiusLg
+    readonly property int moreLabelGap: StyleTokens.space6
+    readonly property int moreRowGap: StyleTokens.space16
 
     FileView {
         id: spacingFile

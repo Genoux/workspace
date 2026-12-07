@@ -290,7 +290,9 @@ can blur more or less than another.
 shadow and no border: the now-playing card, segmented tracks, the dock track,
 the search field and glyph wells are all the same fill at different sizes.
 Tiles in a grid have no fill at rest — the travelling hover is their only
-background, so a page of them reads as one surface, not a tray of boxes. If something inside a panel needs a shadow to read,
+background, so a page of them reads as one surface, not a tray of boxes. The
+exception is a grid of destinations (the More page): each glyph stands in its
+own `radiusLg` well like an app icon, and hover lights that well. If something inside a panel needs a shadow to read,
 the panel's hierarchy is wrong.
 
 ## Shapes
