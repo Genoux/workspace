@@ -118,7 +118,7 @@ Item {
                     width: StyleIsland.footerBadgeSize
                     height: width
                     radius: width / 2
-                    color: Colors.base0D
+                    color: StyleControl.badgeFill
                 }
             }
         }

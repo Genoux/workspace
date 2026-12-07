@@ -205,7 +205,7 @@ PopoverPanel {
                         width: StyleNotification.unseenDotSize
                         height: width
                         radius: width / 2
-                        color: Colors.base0D
+                        color: StyleControl.badgeFill
                     }
 
                     Rectangle {

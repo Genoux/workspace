@@ -13,6 +13,11 @@ Singleton {
     // rounded squares, not circles: a circle per row reads as a list of avatars.
     readonly property int chipRadius: StyleTokens.radiusSm
 
+    // The unread mark is a fixed system blue, the one foreground allowed to
+    // leave the palette: the wallpaper's primary comes out near white on a
+    // black-and-white wallpaper and vanished against the white glyph and chip.
+    readonly property color badgeFill: "#0A84FF"
+
     readonly property int iconSizeMd: 20
     readonly property int iconSize: 18
     readonly property int iconSizeSm: 16
