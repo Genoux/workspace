@@ -36,7 +36,7 @@ Item {
     ClippingRectangle {
         anchors.fill: parent
         visible: root.hasPhoto
-        radius: Math.min(root.radius, width / 2)
+        radius: Math.min(StyleTokens.thumbnailRadius(width, root.radius), width / 2)
         color: StyleTokens.transparent
 
         Image {

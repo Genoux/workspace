@@ -52,7 +52,7 @@ Item {
                     ArtImage {
                         Layout.preferredWidth: StyleIsland.sourceArtSize
                         Layout.preferredHeight: StyleIsland.sourceArtSize
-                        radius: sourceRow.radius - StyleIsland.fillInset
+                        radius: StyleTokens.thumbnailRadius(StyleIsland.sourceArtSize, sourceRow.radius - StyleIsland.fillInset)
                         source: Services.MediaPlayers.artUrl(sourceRow.modelData)
                         isIcon: Services.MediaPlayers.isSiteIcon(sourceRow.modelData)
                     }

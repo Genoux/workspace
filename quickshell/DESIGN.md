@@ -325,11 +325,12 @@ row in every panel — Wi-Fi, Bluetooth, sound, menus, the launcher — shares
 radius from the inset, not from taste.
 
 **The Thumbnail Floor Rule.** An image takes the concentric radius, but never
-less than a fifth of its own side: `max(parent − inset, round(side / 5))`. Art
-and photos are read as objects, and a near-square corner on a small image
-inside a round parent read as unfinished: the pill's 18px art came out at 2
-by the concentric rule alone and looked square. At 18px the floor is 4, at
-40px it is 8, at 56px 11.
+less than a quarter of its own side, capped at the panel's 20:
+`StyleTokens.thumbnailRadius(side, parent − inset)`. Art and photos are read as
+objects, and a near-square corner on a small image inside a round parent read
+as unfinished: the pill's 18px art came out at 2 by the concentric rule alone
+and looked square. A fifth was still too tight on 2026-12-07. At 18px the floor
+is 5, at 40px 10, at 56px 14.
 
 Every structural stroke is `StyleTokens.borderWidth` (1px), used only for
 internal rules and input outlines. Create hierarchy through alpha rather than
