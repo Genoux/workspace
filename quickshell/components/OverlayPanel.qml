@@ -9,6 +9,7 @@ Item {
     property bool active: false
     property int radius: StyleTokens.radiusPanel
     property alias tint: surface.color
+    property alias rimFades: surface.rimFades
 
     default property alias content: contentLayer.data
 
