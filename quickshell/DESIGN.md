@@ -305,36 +305,34 @@ the panel's hierarchy is wrong.
 
 ## Shapes
 
-The radius scale keeps compact controls crisp while giving larger surfaces a
-softer silhouette:
+**The Role Radius Rule.** A corner is picked by what an element is, never by
+its size or where it sits, so the same kind of element wears the same corner on
+the bar, the island and every popover. The roles step inward one inset at a
+time — surface 20, fill 12 (8px in), control 8 (4px in) — so the curves run
+parallel wherever a control sits in a fill:
 
 - **4px (`radiusXs`):** tiny fills.
-- **8px (`radiusSm`, `StyleControl.chipRadius`):** bar buttons and every
-  icon-sized chip or well — row glyphs, calendar days. A rounded square, the
-  way a calendar wears its selected day.
-- **12px (`radiusMd`):** wells — tiles, cards, list-row fills, segmented
-  tracks, level bars.
-- **16px (`radiusLg`):** notifications and the capture card: small floating
-  cards that would read as pills at the surface radius.
-- **20px (`radiusPanel`):** the open island, popovers, launcher and gallery.
-- **Circles and pills, sparingly:** toggles, text `FilledButton`s, and the media
-  transport (prev, play, next in one pill), where the round shape is the
-  control's own convention. Nothing else is round; a column of circles reads
-  as a list of avatars.
+- **8px (`radiusSm`) — controls:** every button, icon or text, and its hover
+  fill; dock tabs, tray icons, workspace chips, calendar days, the X, the
+  transport. `Button` applies it by default: never set a radius on a button.
+- **12px (`radiusMd`) — fills:** cards, tracks, tiles and welled tiles,
+  list-row fills, bar groups, and the compact island and its companions.
+- **16px (`radiusLg`) — small floating cards:** notifications and the capture
+  card, which would read as pills at the surface radius.
+- **20px (`radiusPanel`) — surfaces:** the open island, popovers, launcher and
+  gallery.
+- **Circles and pills, only where nothing is pressed:** toggles, slider
+  handles, counts, badges and status dots.
 
-**The Concentric Rule.** An inner shape's radius is its container's radius
-minus the inset between them, so the curves run parallel: the home hero 8px
-inside the island is 14px (`StyleIsland.heroRadius`), the OSD is its level
-bar's 12px plus its 8px padding. The rule beats the scale wherever a shape
-sits in its container's corner, that is, closer to both edges than the
-container's radius: the dock track is 14 and its tabs 6, the launcher's search
-field 14, album art 4 inside a 12px card, a notification's picture its card's
-16 minus 10. A shape whose inset is at least the container's radius never
-meets the curve and keeps its scale value. Derive the number from the
-container's token, never retype it. List rows are the deliberate exception: every
-row in every panel — Wi-Fi, Bluetooth, sound, menus, the launcher — shares
-`StylePopover.listRowRadius` (12), so lists read alike wherever they appear. Pick the inner
-radius from the inset, not from taste.
+**The Concentric Rule.** The role steps are built concentric: a fill 8px
+inside a surface is 20 − 8 = 12, a control 4px inside a fill is 12 − 4 = 8.
+Lay out to those insets and the curves run parallel for free. Where a role's
+inset cannot be met — the dock's tabs sit 7px into their track so nine of them
+fill it exactly — the role radius still wins: a near-miss of a few pixels reads
+as parallel, a second radius for the same kind of element reads as a different
+system. Only shapes with no role of their own — album art, a notification's
+picture — derive their radius from the container's token, never retyped. List
+rows share `StylePopover.listRowRadius` (12) in every panel.
 
 **The Thumbnail Floor Rule.** An image takes the concentric radius, but never
 less than a quarter of its own side, capped at the panel's 20:
@@ -370,9 +368,9 @@ smaller than its neighbours (the wired-network tab did).
 | control | 20 | controls, rows, the dock, the pill |
 | large | 24 | tiles, app icons in the launcher |
 
-A larger glyph is a named exception in its Style file with its reason (the
-transport's play button at 32, the More grid's 28 in its 56px wells, a
-notification's app icon). On 2026-12-06 the
+A larger glyph is a named exception in its Style file with its reason (a
+welled tile's 28 in its 56px well, a notification's app icon). The X is one size
+everywhere: a 14px cross in a 24px square (`StyleControl.dismiss*`). On 2026-12-06 the
 Style files held 14 distinct icon sizes.
 
 **The Ink Balance Rule.** Two glyphs side by side at the same nominal size must
@@ -386,7 +384,21 @@ weight, swap it for a better-matched Fluent glyph instead.
 
 - Use `Button` for bar controls and ordinary icon/text actions. Set `interactive: true`; use `active` while its popover is open.
 - Use `FilledButton` for text actions inside panels; `active` turns it into the
-  chip. Icon-only and round only in the media transport.
+  chip.
+- Icon buttons come in two sizes, so any two of them sit level: regular,
+  `StyleControl.buttonWidth` × `buttonHeight` (26) with the base 18px glyph —
+  bar, tray, dock, headers, calendar arrows, row and card actions — and large,
+  `StyleControl.iconButtonLargeSize` (44), for the media page's transport only.
+  A filled one (`FilledButton`) is the same box with a resting fill, and a
+  filled text button is the same height, so a glyph and a word in a header line
+  up. The X is the one smaller exception. Never size an icon button by hand.
+- One hover for every small control: bare at rest, `alphaLight` under the
+  pointer, in the control radius. A row of peers lets `SlidingHighlight` paint
+  it; it takes the peer's radius, so the travelling fill is the same shape.
+  The X (`DismissButton`) is a 14px filled cross in a 24px square. Only a control
+  over an image (the hero, the capture preview) keeps its own scrim.
+- An unread badge is a plain `StyleControl.badgeFill` dot, a fixed system
+  blue that reads on any wallpaper.
 - Use `PopoverTile` for a panel's primary actions (More, capture, the bar's
   power row): a glyph over a caption with no fill at rest, `active` as a chip. `PopoverMenu`'s
   `iconRow` is a row of them.

@@ -114,10 +114,6 @@ GlassSurface {
     }
 
     component CardAction: Button {
-        iconSize: StyleControl.iconSizeMd
-        radius: height / 2
-        paddingHorizontal: StyleCapture.actionPadding
-        paddingVertical: StyleCapture.actionPadding
         hoverBackground: StyleCapture.actionHover
         interactive: root.hovered
     }
@@ -295,9 +291,9 @@ GlassSurface {
         anchors.right: parent.right
         anchors.margins: StyleTokens.space8
         iconName: "window-close-symbolic"
-        iconSize: StyleControl.iconSizeSm
-        paddingHorizontal: StyleCapture.dismissPadding
-        paddingVertical: StyleCapture.dismissPadding
+        iconSize: StyleControl.dismissIconSize
+        paddingHorizontal: StyleControl.dismissPadding
+        paddingVertical: StyleControl.dismissPadding
         opacity: root.hovered ? 1 : 0
         onClicked: Services.CaptureState.remove(root.path)
 

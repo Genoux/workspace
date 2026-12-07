@@ -72,10 +72,14 @@ Row {
 
         anchors.verticalCenter: parent.verticalCenter
         iconName: actions.confirming ? "" : "window-close-symbolic"
-        iconSize: StyleControl.iconSizeSm
+        iconSize: StyleControl.dismissIconSize
         text: actions.confirming ? actions.confirmText : ""
-        paddingHorizontal: actions.confirming ? StylePopover.filledButtonPaddingH : StylePopover.iconButtonPadding
-        paddingVertical: StylePopover.iconButtonPadding
+        // At rest it is the shell's X, a bare icon button; only the
+        // armed word takes the filled button's resting fill.
+        background: actions.confirming ? StyleTokens.alphaLight : StyleTokens.transparent
+        hoverBackground: actions.confirming ? StyleTokens.alphaActive : StyleTokens.alphaLight
+        paddingHorizontal: actions.confirming ? StylePopover.filledButtonPaddingH : StyleControl.dismissPadding
+        paddingVertical: StyleControl.dismissPadding
         interactive: actions.hovered
         // Arming swaps the glyph for a word, which is a size change as much as
         // a content change. Clipping lets the pill's own growth uncover the
@@ -92,7 +96,7 @@ Row {
         // reporting the glyph's width, so the word overflows a pill still
         // sized for the X. Measuring the word directly is both the fix and
         // what makes the morph animatable: two known widths to travel between.
-        width: actions.confirming ? Math.ceil(confirmMetrics.width) + StylePopover.filledButtonPaddingH * 2 : StyleControl.iconSizeSm + StylePopover.iconButtonPadding * 2
+        width: actions.confirming ? Math.ceil(confirmMetrics.width) + StylePopover.filledButtonPaddingH * 2 : StyleControl.dismissSize
 
         TextMetrics {
             id: confirmMetrics

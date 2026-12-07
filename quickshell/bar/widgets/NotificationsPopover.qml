@@ -265,11 +265,10 @@ PopoverPanel {
                 Row {
                     spacing: StyleTokens.space4
 
-                    Button {
+                    FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: IconRegistry.themeIcon(Services.NotificationCenter.doNotDisturb ? "notifications-disabled-symbolic" : "notification-symbolic")
                         active: Services.NotificationCenter.doNotDisturb
-                        interactive: true
                         Accessible.name: "Do not disturb"
                         onClicked: Services.NotificationCenter.setDoNotDisturb(!Services.NotificationCenter.doNotDisturb)
                     }

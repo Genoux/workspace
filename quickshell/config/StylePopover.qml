@@ -96,9 +96,6 @@ Singleton {
     // The weekday initials are chrome, not content — a shorter row than the day
     // cells keeps them from reading as an eighth week.
     readonly property int calendarWeekdayRowHeight: 28
-    // WCAG 2.2 AA floors a pointer target at 24px; 36 gives comfortable mouse
-    // aim without the 44px touch-first sizing bloating the header.
-    readonly property int calendarNavSize: 36
     readonly property int calendarNavHeight: 44
     readonly property real calendarOtherMonthOpacity: 0.38
     // One trackpad swipe emits many wheel deltas — debounce to one month per gesture.
@@ -221,16 +218,10 @@ Singleton {
     readonly property int updatesActionGap: StyleTokens.space8
 
     readonly property int filledButtonPaddingH: StyleTokens.space10
-    readonly property int filledButtonPaddingV: StyleTokens.space6
 
     // Ghost controls have no resting fill, so their padding is invisible and
     // must overhang the content margin — otherwise their glyph sits short of
     // the edge every other element aligns to.
     readonly property int ghostPaddingH: StyleTokens.space8
     readonly property int ghostPaddingV: StyleTokens.space4
-    readonly property int iconButtonPadding: 5
-    // Concentric with a list row's corner from the 8px it sits inside the row.
-    readonly property int dismissSize: 24
-    readonly property int dismissIconSize: StyleControl.iconSizeSm
-    readonly property int dismissRadius: listRowRadius - StyleTokens.space8
 }

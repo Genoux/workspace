@@ -692,8 +692,8 @@ PanelWindow {
             }
         }
 
-        // Inset by the same distance on every side, so the icons' hover fill
-        // stays concentric with the pill.
+        // Inset by the same distance on every side; the icons' control radius
+        // then lands concentric with the pill.
         GlassSurface {
             id: trayPill
 
@@ -709,7 +709,6 @@ PanelWindow {
                 anchors.centerIn: parent
                 border.width: 0
                 barWindow: root
-                buttonRadius: trayPill.radius - (trayPill.height - height) / 2
             }
         }
     }

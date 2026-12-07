@@ -82,7 +82,6 @@ Item {
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.margins: StyleIsland.heroActionInset
-                radius: StyleIsland.heroActionRadius
                 iconSource: IconRegistry.shellIcon("wallpaper")
                 foreground: Colors.base07
                 background: StyleIsland.heroActionFill
@@ -120,7 +119,7 @@ Item {
                 visible: Services.BatteryState.present
                 width: batteryRow.implicitWidth + StyleIsland.heroChipPadding * 2
                 height: batteryRow.implicitHeight + StyleIsland.heroChipPadding * 2
-                radius: StyleIsland.heroActionRadius
+                radius: StyleTokens.radiusSm
                 color: StyleIsland.heroActionFill
 
                 Row {
@@ -305,7 +304,6 @@ Item {
 
                     Button {
                         iconSource: IconRegistry.mediaIcon("skip-backward")
-                        iconSize: StyleIsland.miniTransportIconSize
                         interactive: Services.MediaPlayers.canGoPrevious
                         opacity: interactive ? 1 : StyleTokens.opacityDisabled
                         onClicked: Services.MediaPlayers.previous()
@@ -313,7 +311,6 @@ Item {
 
                     Button {
                         iconSource: IconRegistry.mediaIcon(root.player && root.player.isPlaying ? "pause" : "play")
-                        iconSize: StyleIsland.miniTransportIconSize
                         interactive: Services.MediaPlayers.canTogglePlayback
                         opacity: interactive ? 1 : StyleTokens.opacityDisabled
                         onClicked: Services.MediaPlayers.togglePlayback()
@@ -321,7 +318,6 @@ Item {
 
                     Button {
                         iconSource: IconRegistry.mediaIcon("skip-forward")
-                        iconSize: StyleIsland.miniTransportIconSize
                         interactive: Services.MediaPlayers.canGoNext
                         opacity: interactive ? 1 : StyleTokens.opacityDisabled
                         onClicked: Services.MediaPlayers.next()

@@ -39,14 +39,10 @@ Singleton {
     // Icons over a photograph need the photograph dimmed to stay legible. The
     // controls themselves are ordinary FilledButtons on top of that.
     readonly property color scrim: Qt.rgba(0, 0, 0, 0.55)
-    readonly property int actionPadding: StyleTokens.space10
     // Same reason the border is stronger here: the shared hover tint is 3%
     // white, which reads against a translucent panel and disappears against a
     // photograph under a scrim. Local to this card so panel hovers stay quiet.
     readonly property color actionHover: Qt.rgba(1, 1, 1, 0.16)
-    // Dismiss acts on the card, not on the capture, so it sits a size below the
-    // three actions rather than competing with them.
-    readonly property int dismissPadding: StyleTokens.space6
 
     // Both segments hold one tile row, so the band needs no slack for either.
     // Bottom padding only: the segment band above already closes on

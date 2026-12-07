@@ -32,9 +32,9 @@ Singleton {
     readonly property int dockGap: edgeInset
     // Compact pill
     readonly property int compactHeight: 34
-    // Pond's small cards are rounded rectangles, not capsules: half the panel's
-    // corner. The island, its companions and the tray all take it.
-    readonly property int compactRadius: StyleTokens.radiusPanel / 2
+    // A fill, not a capsule: the island, its companions and the tray take the
+    // fill radius, so the controls 4px inside land on the control radius.
+    readonly property int compactRadius: StyleTokens.radiusMd
     readonly property int compactPaddingH: StyleTokens.space12
     readonly property int compactSpacing: StyleTokens.space6
     readonly property int activityArtSize: 18
@@ -55,9 +55,7 @@ Singleton {
     // as concentrically as the dock's tabs fill their track.
     readonly property int workspaceChipInset: StyleTokens.space4
     readonly property int workspaceChipSize: compactHeight - workspaceChipInset * 2
-    // Concentric with the capsule around it, so a chip is a capsule too, not
-    // the bar's rounded square: the curves would cross at every end.
-    readonly property int workspaceChipRadius: compactRadius - workspaceChipInset
+    readonly property int workspaceChipRadius: StyleTokens.radiusSm
     // Open, the chips nearly touch: their own padding already separates one
     // workspace's icons from the next, wider than icons within one chip.
     readonly property int workspaceChipGap: StyleTokens.space2
@@ -151,7 +149,7 @@ Singleton {
     readonly property int pagePaddingTop: padding
     readonly property int pagePaddingBottom: dockGap - footerInset
     readonly property int footerTrackRadius: fillRadius
-    readonly property int footerTabRadius: footerTrackRadius - footerTrackPadding
+    readonly property int footerTabRadius: StyleTokens.radiusSm
     // Shape motion. A shape that changes size tenfold needs longer than the
     // 100ms a popover spends scaling one percent. Opening overshoots slightly,
     // which is what reads as a spring. Nothing else does: a page that resizes
@@ -298,12 +296,7 @@ Singleton {
     readonly property int alertActionHeight: 36
     readonly property int alertActionSpacing: StyleTokens.space8
     readonly property int alertMaxActions: 3
-    // The X mirrors the icon at the other end, with a hit area larger than it
-    // looks.
-    readonly property int alertDismissSize: 24
-    readonly property int alertDismissHitSize: 32
-    readonly property int alertDismissIconSize: StyleControl.iconSize
-    readonly property int alertTrailingReserve: alertPadding + alertDismissSize + StyleTokens.space8
+    readonly property int alertTrailingReserve: alertPadding + StyleControl.dismissSize + StyleTokens.space8
     // A newer notification replaces the card's content in place.
     readonly property int alertSwapOut: 90
     readonly property int alertSwapIn: 200
@@ -319,12 +312,10 @@ Singleton {
     readonly property int heroImageWidth: wideWidth * 2
     readonly property color heroScrim: Qt.rgba(0, 0, 0, 0.5)
     // The hero's corner chips (wallpaper action, battery): dark, since they sit
-    // on the bright upper half the scrim leaves alone, and concentric with the
-    // hero's corner. Inset 6 rather than 8: at 8 the concentric 6px read boxy.
+    // on the bright upper half the scrim leaves alone.
     readonly property int heroActionInset: StyleTokens.space6
     // The battery chip pads its content the same on all four sides.
     readonly property int heroChipPadding: StyleTokens.space6
-    readonly property int heroActionRadius: heroRadius - heroActionInset
     // The open island's cards (media, dock track): a faint lift, so they sit
     // in the glass rather than as grey slabs on it.
     readonly property color cardFill: Qt.rgba(1, 1, 1, 0.03)
@@ -343,9 +334,6 @@ Singleton {
     readonly property int clockLetterSpacing: -1
     readonly property int miniArtSize: 40
     readonly property int miniArtRadius: StyleTokens.thumbnailRadius(miniArtSize, fillRadius - fillInset)
-    // The home card's previous, play and next: one size for all three, a step
-    // above the base so the theme's light glyphs still read.
-    readonly property int miniTransportIconSize: StyleControl.iconSizeMd
     readonly property int heroWeatherIconSize: StyleControl.iconSize
     // Media page
     // Laid out like the iPhone's expanded Now Playing: art and two lines of
@@ -361,9 +349,10 @@ Singleton {
     readonly property int artRadius: StyleTokens.thumbnailRadius(artSize, expandedRadius - pagePaddingH)
     readonly property int mediaScrubberGap: StyleTokens.space20
     readonly property int mediaTransportGap: StyleTokens.space8
-    readonly property int transportHitSize: 44
-    readonly property int transportIconSize: StyleControl.iconSize
-    readonly property int transportPrimaryIconSize: 32
+    readonly property int transportIconSize: StyleControl.iconSizeSm
+    // Fluent draws on a 20px grid; scaled to 32 the pause bars' edges fell
+    // between pixels and blurred. Play/pause stays at its native size.
+    readonly property int transportPrimaryIconSize: StyleControl.iconSizeMd
     readonly property int transportSpacing: StyleTokens.space20
     readonly property color artScrim: heroScrim
     readonly property int sourceArtSize: 32
