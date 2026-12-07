@@ -16,13 +16,13 @@ hl.config({
 
     blur = {
       enabled = true,
-      size = 6,
-      passes = 3,
-      noise = 0.015,
+      size = 2,
+      passes = 2,
+      noise = 0,
       contrast = 1.0,
       brightness = 1.0,
-      vibrancy = 0.2,
-      vibrancy_darkness = 0.2,
+      vibrancy = 0,
+      vibrancy_darkness = 0,
       new_optimizations = true,
       ignore_opacity = true,
       xray = false,
