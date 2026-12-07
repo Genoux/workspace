@@ -54,6 +54,6 @@ Singleton {
     // would make the gap under the tabs twice the padding beside the tiles. The
     // island leaves its own page padding under the page, so it takes the tiles
     // alone.
-    readonly property int bodyHeight: StylePopover.tileHeight
+    readonly property int bodyHeight: StylePopover.wellTileHeight
         + StylePopover.contentPaddingV
 }

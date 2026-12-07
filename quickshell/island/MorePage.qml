@@ -68,11 +68,7 @@ Item {
                         width: root.tileWidth
                         label: modelData.label
                         iconSource: modelData.icon
-                        iconSize: StyleIsland.moreIconSize
-                        wellSize: StyleIsland.moreWellSize
-                        wellRadius: StyleIsland.moreWellRadius
-                        labelGap: StyleIsland.moreLabelGap
-                        labelSize: StyleTokens.fontSizeSm
+                        welled: true
                         onActivated: {
                             if (!modelData.action) {
                                 root.pageRequested(modelData.id)

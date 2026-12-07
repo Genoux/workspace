@@ -4,8 +4,8 @@ import qs.config
 
 // A panel's primary action: a glyph over a one-line label, sized by the caller
 // so a row of them divides its panel's width instead of huddling in the middle
-// of it. With `wellSize` set the glyph stands in its own rounded well, like an
-// app icon, and hover lights that well instead of the travelling fill.
+// of it. Welled, the glyph stands in its own rounded well like an app icon,
+// and hover lights that well instead of the travelling fill.
 Rectangle {
     id: tile
 
@@ -14,19 +14,19 @@ Rectangle {
     // A tile that holds a value rather than firing an action becomes the
     // selected chip while that value is on.
     property bool active: false
-    property int iconSize: StylePopover.tileIconSize
-    property int wellSize: 0
-    property int wellRadius: StyleTokens.radiusMd
-    property int labelGap: StyleTokens.space4
-    property int labelSize: StyleTokens.fontSizeXs
+    property bool welled: false
+    // A row of a few welled tiles (the capture modes) lets each well span its
+    // column, so the row reads as one set of buttons instead of islands of
+    // icon floating in blank space.
+    property bool wellSpans: false
 
-    readonly property bool welled: wellSize > 0
+    readonly property int iconSize: welled ? StylePopover.wellTileIconSize : StylePopover.tileIconSize
     readonly property bool hovered: tileArea.containsMouse
     readonly property color contentColor: active && !welled ? StyleControl.chipContent : Colors.base05
 
     signal activated()
 
-    implicitHeight: welled ? stack.implicitHeight : StylePopover.tileHeight
+    implicitHeight: welled ? StylePopover.wellTileHeight : StylePopover.tileHeight
     height: implicitHeight
     radius: StyleTokens.radiusMd
     // No fill at rest: hover is the travelling SlidingHighlight behind the
@@ -45,13 +45,13 @@ Rectangle {
         id: stack
 
         anchors.centerIn: parent
-        spacing: tile.labelGap
+        spacing: tile.welled ? StylePopover.wellTileLabelGap : StyleTokens.space4
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: tile.welled ? tile.wellSize : tile.iconSize
-            height: width
-            radius: tile.wellRadius
+            width: !tile.welled ? tile.iconSize : (tile.wellSpans ? tile.width : StylePopover.wellTileWellSize)
+            height: tile.welled ? StylePopover.wellTileWellSize : tile.iconSize
+            radius: StylePopover.wellTileRadius
             color: {
                 if (!tile.welled)
                     return StyleTokens.transparent
@@ -80,7 +80,7 @@ Rectangle {
             text: tile.label
             color: tile.contentColor
             font.family: StyleTokens.fontSans
-            font.pixelSize: tile.labelSize
+            font.pixelSize: tile.welled ? StylePopover.wellTileLabelSize : StyleTokens.fontSizeXs
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }

@@ -133,13 +133,7 @@ PopoverPanel {
             // switch and the next click would land on a different tab.
             Item {
                 width: parent.width
-                height: root.embedded ? StylePopover.tileHeight : StyleCapture.bodyHeight
-
-                // Shot has no audio row, so its tiles centre in the taller
-                // body rather than top-aligning against a hole beneath them.
-                SlidingHighlight {
-                    run: shotTileRow
-                }
+                height: root.embedded ? StylePopover.wellTileHeight : StyleCapture.bodyHeight
 
                 Row {
                     id: shotTileRow
@@ -157,6 +151,8 @@ PopoverPanel {
 
                             width: (root.tileRowWidth - root.bandGap * (root.shotEntries.length - 1))
                                 / root.shotEntries.length
+                            welled: true
+                            wellSpans: true
                             label: modelData.label
                             iconSource: IconRegistry.captureIcon(modelData.icon)
                             onActivated: {
@@ -165,10 +161,6 @@ PopoverPanel {
                             }
                         }
                     }
-                }
-
-                SlidingHighlight {
-                    run: recordTileRow
                 }
 
                 Row {
@@ -189,6 +181,8 @@ PopoverPanel {
 
                             width: (root.tileRowWidth - root.bandGap * (root.recordEntries.length - 1))
                                 / root.recordEntries.length
+                            welled: true
+                            wellSpans: true
                             label: modelData.label
                             iconSource: IconRegistry.captureIcon(isAudio
                                 ? (Services.CaptureState.audioEnabled ? "audio-on" : "audio-off")
@@ -211,10 +205,6 @@ PopoverPanel {
                 // its shape and only the contents change. The first column is
                 // read-out, not an action, so it carries no hover and the
                 // travelling fill skips it.
-                SlidingHighlight {
-                    run: sessionRow
-                }
-
                 Row {
                     id: sessionRow
 
@@ -228,22 +218,27 @@ PopoverPanel {
 
                     Item {
                         width: sessionRow.columnWidth
-                        height: StylePopover.tileHeight
+                        height: StylePopover.wellTileHeight
 
-                        // Mirrors a tile: a 20px line where the glyph sits,
+                        // Mirrors a welled tile: the time in a well of its own,
                         // then the label on the tiles' own baseline.
                         Column {
                             anchors.centerIn: parent
-                            spacing: StyleTokens.space4
+                            spacing: StylePopover.wellTileLabelGap
 
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                height: StylePopover.tileIconSize
-                                text: Services.CaptureState.formatDuration(Services.CaptureState.recordingSeconds)
-                                color: sessionRow.paused ? Colors.base04 : Colors.base06
-                                font.family: StyleTokens.fontMono
-                                font.pixelSize: StyleTokens.fontSizeLg
-                                verticalAlignment: Text.AlignVCenter
+                            Rectangle {
+                                width: sessionRow.columnWidth
+                                height: StylePopover.wellTileWellSize
+                                radius: StylePopover.wellTileRadius
+                                color: StyleTokens.alphaLight
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: Services.CaptureState.formatDuration(Services.CaptureState.recordingSeconds)
+                                    color: sessionRow.paused ? Colors.base04 : Colors.base06
+                                    font.family: StyleTokens.fontMono
+                                    font.pixelSize: StyleTokens.fontSizeLg
+                                }
                             }
 
                             Row {
@@ -261,7 +256,7 @@ PopoverPanel {
                                     text: sessionRow.paused ? "Paused" : "Recording"
                                     color: Colors.base04
                                     font.family: StyleTokens.fontSans
-                                    font.pixelSize: StyleTokens.fontSizeXs
+                                    font.pixelSize: StylePopover.wellTileLabelSize
                                 }
                             }
                         }
@@ -269,6 +264,8 @@ PopoverPanel {
 
                     PopoverTile {
                         width: sessionRow.columnWidth
+                        welled: true
+                        wellSpans: true
                         label: sessionRow.paused ? "Resume" : "Pause"
                         iconSource: IconRegistry.captureIcon(sessionRow.paused ? "resume" : "pause")
                         onActivated: Services.CaptureState.togglePause()
@@ -278,6 +275,8 @@ PopoverPanel {
                     // which is where attention goes next.
                     PopoverTile {
                         width: sessionRow.columnWidth
+                        welled: true
+                        wellSpans: true
                         label: "Stop"
                         iconSource: IconRegistry.captureIcon("stop")
                         onActivated: {

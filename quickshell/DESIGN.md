@@ -295,8 +295,12 @@ shadow and no border: the now-playing card, segmented tracks, the dock track,
 the search field and glyph wells are all the same fill at different sizes.
 Tiles in a grid have no fill at rest — the travelling hover is their only
 background, so a page of them reads as one surface, not a tray of boxes. The
-exception is a grid of destinations (the More page): each glyph stands in its
-own `radiusLg` well like an app icon, and hover lights that well. If something inside a panel needs a shadow to read,
+exception is a welled tile (`PopoverTile.welled`), for destinations and
+primary actions — the More grid and the capture modes: each glyph stands in its
+own 56px `radiusMd` well like an app icon, and hover lights that well. A
+short row of them (the capture modes) sets `wellSpans`, so each well fills its
+column and the row reads as one set of buttons rather than glyphs adrift in
+blank space. If something inside a panel needs a shadow to read,
 the panel's hierarchy is wrong.
 
 ## Shapes
