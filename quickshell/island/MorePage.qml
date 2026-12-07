@@ -10,6 +10,7 @@ Item {
     property bool active: false
 
     signal pageRequested(string pageId)
+    signal collapseRequested()
 
     readonly property var entries: [
         { id: "clipboard", label: "Clipboard", icon: IconRegistry.themeIcon("edit-paste-symbolic") },
@@ -18,9 +19,10 @@ Item {
         { id: "system", label: "System", icon: IconRegistry.themeIcon("utilities-system-monitor-symbolic") },
         { id: "updates", label: "Updates", icon: IconRegistry.barControlIcon("dotfiles") },
         { id: "info", label: "About", icon: IconRegistry.barControlIcon("info") },
-        { id: "power", label: "Power", icon: IconRegistry.barControlIcon("power") }
+        { id: "power", label: "Power", icon: IconRegistry.barControlIcon("power") },
+        { id: "components", label: "Design", icon: IconRegistry.barControlIcon("components"), action: () => Services.ComponentGallery.toggle() }
     ]
-    readonly property int columns: 3
+    readonly property int columns: StyleIsland.moreColumns
     readonly property int tileWidth: (width - StyleIsland.fillInset * 2 - StyleIsland.tileGridGap * (columns - 1)) / columns
 
     implicitWidth: StyleIsland.pageWidth
@@ -45,20 +47,17 @@ Item {
 
         Item {
             width: parent.width
-            height: grid.implicitHeight + StyleIsland.fillPaddingTop + StyleIsland.pagePaddingBottom
-
-            SlidingHighlight {
-                run: grid
-            }
+            height: grid.implicitHeight + StyleIsland.moreRowGap + StyleIsland.pagePaddingBottom
 
             Grid {
                 id: grid
 
                 anchors.top: parent.top
-                anchors.topMargin: StyleIsland.fillPaddingTop
+                anchors.topMargin: StyleIsland.moreRowGap
                 anchors.horizontalCenter: parent.horizontalCenter
                 columns: root.columns
-                spacing: StyleIsland.tileGridGap
+                columnSpacing: StyleIsland.tileGridGap
+                rowSpacing: StyleIsland.moreRowGap
 
                 Repeater {
                     model: root.entries
@@ -69,7 +68,19 @@ Item {
                         width: root.tileWidth
                         label: modelData.label
                         iconSource: modelData.icon
-                        onActivated: root.pageRequested(modelData.id)
+                        iconSize: StyleIsland.moreIconSize
+                        wellSize: StyleIsland.moreWellSize
+                        wellRadius: StyleIsland.moreWellRadius
+                        labelGap: StyleIsland.moreLabelGap
+                        labelSize: StyleTokens.fontSizeSm
+                        onActivated: {
+                            if (!modelData.action) {
+                                root.pageRequested(modelData.id)
+                                return
+                            }
+                            modelData.action()
+                            root.collapseRequested()
+                        }
                     }
                 }
             }
