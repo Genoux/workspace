@@ -93,6 +93,15 @@ Singleton {
     // derived, so a hardcoded grey would drift out of theme on every wallpaper.
     readonly property real opacityDisabled: 0.4
 
+    // Art and photos are read as objects: a near-square corner on a small image
+    // inside a round parent looks unfinished. An image takes its concentric
+    // radius but never less than a quarter of its side, capped at the panel's.
+    readonly property real thumbnailRoundness: 0.25
+
+    function thumbnailRadius(side, concentric) {
+        return Math.max(concentric, Math.min(Math.round(side * thumbnailRoundness), radiusPanel))
+    }
+
     function surfaceAlpha(color, alpha) {
         return Qt.rgba(color.r, color.g, color.b, alpha)
     }

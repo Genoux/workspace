@@ -39,7 +39,7 @@ Singleton {
     readonly property int compactSpacing: StyleTokens.space6
     readonly property int activityArtSize: 18
     readonly property int activityArtInset: (compactHeight - activityArtSize) / 2
-    readonly property int activityArtRadius: compactRadius - activityArtInset
+    readonly property int activityArtRadius: StyleTokens.thumbnailRadius(activityArtSize, compactRadius - activityArtInset)
     // The recording island floats this far off the main one's flank: close
     // enough to read as its companion, apart enough to read as a second shape.
     readonly property int companionGap: StyleTokens.space4
@@ -342,7 +342,7 @@ Singleton {
     readonly property real heroDateOpacity: 0.8
     readonly property int clockLetterSpacing: -1
     readonly property int miniArtSize: 40
-    readonly property int miniArtRadius: fillRadius - fillInset
+    readonly property int miniArtRadius: StyleTokens.thumbnailRadius(miniArtSize, fillRadius - fillInset)
     // The home card's previous, play and next: one size for all three, a step
     // above the base so the theme's light glyphs still read.
     readonly property int miniTransportIconSize: StyleControl.iconSizeMd
@@ -358,7 +358,7 @@ Singleton {
     readonly property int waveformBarSpacing: StyleTokens.space2
     readonly property int waveformHeight: 12
     // The media page's art sits in the island's top-left corner.
-    readonly property int artRadius: expandedRadius - pagePaddingH
+    readonly property int artRadius: StyleTokens.thumbnailRadius(artSize, expandedRadius - pagePaddingH)
     readonly property int mediaScrubberGap: StyleTokens.space20
     readonly property int mediaTransportGap: StyleTokens.space8
     readonly property int transportHitSize: 44
