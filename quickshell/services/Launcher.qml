@@ -66,11 +66,6 @@ Singleton {
     }
 
     function toggleFor(targetScreen) {
-        if (!ShellLayout.wide) {
-            ShellLayout.togglePage("launcher", targetScreen);
-            return;
-        }
-
         if (visible && screen === targetScreen) {
             close()
             return
