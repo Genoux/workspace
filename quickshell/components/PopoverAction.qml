@@ -14,6 +14,7 @@ Rectangle {
     // Metrics default to the bar-panel row; a context menu overrides them for
     // tighter rows and narrower gutters.
     property int rowHeight: StylePopover.rowHeight
+    property int fontSize: StylePopover.rowTitleSize
     property int paddingH: StylePopover.contentPaddingH
 
     signal activated()
@@ -56,7 +57,7 @@ Rectangle {
         color: Colors.base05
         opacity: action.actionEnabled ? 1.0 : StyleTokens.opacityDisabled
         font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeSm
+        font.pixelSize: action.fontSize
         elide: Text.ElideRight
     }
 

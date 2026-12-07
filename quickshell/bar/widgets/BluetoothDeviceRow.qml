@@ -123,19 +123,19 @@ Rectangle {
 
     Column {
         anchors.left: glyphWell.right
-        anchors.leftMargin: StyleTokens.space10
+        anchors.leftMargin: StylePopover.rowGlyphGap
         anchors.right: trailing.left
         anchors.rightMargin: StyleTokens.space6
         anchors.top: parent.top
         anchors.topMargin: (StylePopover.listRowHeight - height) / 2
-        spacing: StyleTokens.space1
+        spacing: StylePopover.rowLineGap
 
         Text {
             width: parent.width
             text: row.displayName
             color: Colors.base05
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowTitleSize
             font.weight: row.device.connected ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
         }
@@ -145,7 +145,7 @@ Rectangle {
             text: row.statusText
             color: Colors.base04
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeXs
+            font.pixelSize: StylePopover.rowDetailSize
             elide: Text.ElideRight
         }
     }

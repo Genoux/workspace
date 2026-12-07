@@ -139,7 +139,11 @@ create hierarchy everywhere else.
 - **Headline** (`fontSizeXl`, 32px, Light): hero values such as the weather temperature.
 - **Title** (`fontSizeLg`, 18px, Medium): popover and page headers.
 - **Supporting title** (`fontSizeMd`, 14px): calendar and compact secondary headings.
-- **Body** (`fontSizeSm`, 12px): controls, rows, bar labels, and ordinary content.
+- **Row title** (`StylePopover.rowTitleSize`, 14px): every list and menu row's
+  first line — Wi-Fi, Bluetooth, sound, power, notifications, clipboard. 12px
+  titles read cramped at arm's length; system right-click menus alone stay at
+  12 (`contextMenuFontSize`).
+- **Body** (`fontSizeSm`, 12px): a row's detail line, controls, and ordinary content.
 - **Section label** (`EyebrowLabel`, `fontSizeSm`, Medium, `base04`): sentence
   case — "Connected", "Available". Never uppercase, never tracked; a kicker
   shouting over its own list is noise.
@@ -383,10 +387,11 @@ weight, swap it for a better-matched Fluent glyph instead.
   power row): a glyph over a caption with no fill at rest, `active` as a chip. `PopoverMenu`'s
   `iconRow` is a row of them.
 - Use `PopoverAction` for text menu rows.
-- A list row's leading glyph sits in a rounded-square well
-  (`StylePopover.rowGlyphWellSize`, `StyleControl.chipRadius`); the connected
-  or current row's well is the chip. Wi-Fi, Bluetooth and the island's power
-  list share this row.
+- A list row is 52px: a 36px glyph well (`StylePopover.rowGlyphWellSize`,
+  rounded by the thumbnail floor), a 14px title over a 12px detail. The
+  connected or current row's well is the chip, so no row needs a trailing
+  check. Wi-Fi, Bluetooth, sound devices, notifications and the power list
+  share this row.
 - Use `ThemedIcon` for rendered icons. Let `IconRegistry` decide between bundled SVG and Freedesktop sources.
 - Hover and selection use `StyleTokens.alphaLight`, `motionFeedbackDuration`, and `easeFade`. A lone control fades that fill in place; a control standing in a run of peers does not — see The Travelling Fill.
 - Disabled content uses `StyleTokens.opacityDisabled`, not a hardcoded grey.

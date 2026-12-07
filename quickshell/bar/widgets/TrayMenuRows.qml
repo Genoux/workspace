@@ -98,6 +98,7 @@ Item {
 
                 width: menuColumn.width
                 rowHeight: StylePopover.contextMenuRowHeight
+                fontSize: StylePopover.contextMenuFontSize
                 paddingH: StylePopover.contextMenuPaddingH
                 label: modelData.isSeparator ? "" : (modelData.checkState === Qt.Checked ? "✓ " : "") + modelData.text + (modelData.hasChildren ? " ›" : "")
                 separator: modelData.isSeparator
