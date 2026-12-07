@@ -16,8 +16,8 @@ hl.config({
 
     blur = {
       enabled = true,
-      size = 2,
-      passes = 2,
+      size = 6,
+      passes = 3,
       noise = 0,
       contrast = 1.0,
       brightness = 1.0,
