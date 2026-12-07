@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import QtQml
 import QtQuick
+import Qt.labs.folderlistmodel
 
 Singleton {
     // DesktopEntries.applications only populates once something binds it as a
@@ -12,10 +13,23 @@ Singleton {
         delegate: QtObject {}
     }
 
-    // First-party shell symbols come from the active MacTahoe icon theme.
-    // Application and tray icons remain application-owned.
+    // First-party shell symbols are the shell's own line set (assets/icons),
+    // named after the freedesktop icons they replace; a name the set does not
+    // draw yet falls back to the MacTahoe theme. Application and tray icons
+    // remain application-owned.
+    readonly property FolderListModel ownIconFiles: FolderListModel {
+        folder: Qt.resolvedUrl("../assets/icons")
+        nameFilters: ["*-symbolic.svg"]
+        showDirs: false
+    }
+
+    readonly property var ownIcons: Array.from({ length: ownIconFiles.count }, (_, index) => index)
+        .reduce((icons, index) => Object.assign(icons, {
+            [ownIconFiles.get(index, "fileBaseName")]: ownIconFiles.get(index, "fileUrl").toString()
+        }), {})
+
     function themeIcon(name) {
-        return Quickshell.iconPath(name, "image-missing")
+        return ownIcons[name] ?? Quickshell.iconPath(name, "image-missing")
     }
 
     readonly property var barControlIcons: ({
