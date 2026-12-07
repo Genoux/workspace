@@ -131,7 +131,7 @@ Singleton {
     // Rounded down to even, like the glyph inside it, so the glyph sits on whole
     // pixels.
     readonly property int footerTabSize: Math.floor((pageWidth - footerInset * 2 - footerTrackPadding * 2 - (footerTabCount - 1) * footerTabSpacing) / footerTabCount / 2) * 2
-    readonly property int footerBadgeSize: 6
+    readonly property int footerBadgeSize: 8
     readonly property int footerBadgeInset: StyleTokens.space4
     readonly property int footerTrackHeight: footerTabSize + footerTrackPadding * 2
     readonly property int footerHeight: footerTrackHeight + footerInset * 2
