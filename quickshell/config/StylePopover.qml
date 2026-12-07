@@ -184,10 +184,16 @@ Singleton {
     readonly property int systemInfoListGap: StyleTokens.space10
     readonly property int systemInfoGroupGap: StyleTokens.space16
 
-    // The Updates panel reuses the system-info row rhythm; its labels
-    // ("Last update") are wider than the hardware ones.
+    // The Updates panel: a status card that answers "am I current?" and holds
+    // the one action, then the details as label-value rows reusing the
+    // system-info rhythm. The action spans the card so it reads as the card's
+    // answer, not as a stray control in a corner.
     readonly property int updatesWidth: 380
-    readonly property int updatesLabelWidth: 92
+    readonly property int updatesCardPadding: StyleTokens.space16
+    readonly property int updatesCardRadius: StyleIsland.fillRadius
+    readonly property int updatesActionHeight: 36
+    readonly property int updatesActionRadius: updatesCardRadius - StyleTokens.space8
+    readonly property int updatesActionGap: StyleTokens.space8
 
     readonly property int pillPaddingH: StyleTokens.space10
     readonly property int pillPaddingV: StyleTokens.space6
