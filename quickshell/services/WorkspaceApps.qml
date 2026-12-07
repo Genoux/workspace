@@ -5,8 +5,8 @@ import Quickshell.Services.SystemTray
 import QtQuick
 import qs.config
 
-// Which windows a workspace holds, and the icon each one is shown by. Shared by
-// the wide bar's workspace pills and the island's workspace dots.
+// Which windows a workspace holds, and the icon each one is shown by, for the
+// island's workspace dots.
 Singleton {
     function windowsOf(workspace) {
         if (!workspace || !workspace.toplevels || !workspace.toplevels.values)

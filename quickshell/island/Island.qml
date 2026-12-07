@@ -21,12 +21,6 @@ PanelWindow {
     id: root
 
     property bool expanded: false
-    readonly property bool wide: Services.ShellLayout.wide
-    // The shape the island is laid out in. It trails `wide`: the switch fades
-    // the island out, swaps the layout while nothing is drawn, and fades it
-    // back in, so no frame shows one shape resizing into the other.
-    property bool wideLayout: Services.ShellLayout.wide
-    property real presence: 1
     readonly property var hyprMonitor: Hyprland.monitorFor(screen)
     property string pageId: "home"
     property var motion: StyleIsland.closeMotion
@@ -194,7 +188,7 @@ PanelWindow {
     // shows once it closes.
     function syncAlert() {
         const notifications = Services.Notifications.notifications;
-        const next = Services.ShellLayout.islandAlerts && !expanded && !locked && Services.Notifications.screen === screen && notifications.length > 0
+        const next = !expanded && !locked && Services.Notifications.screen === screen && notifications.length > 0
             ? notifications[notifications.length - 1]
             : null;
         if (next === alertNotification)
@@ -298,47 +292,6 @@ PanelWindow {
         }
     }
 
-    onWideChanged: layoutSwap.restart()
-    // Breaks the initial binding without changing the value. Left live, it
-    // follows ShellLayout a hop ahead of onWideChanged and swaps the layout
-    // before the island has faded out.
-    Component.onCompleted: wideLayout = wide
-
-    SequentialAnimation {
-        id: layoutSwap
-
-        NumberAnimation {
-            target: root
-            property: "presence"
-            to: 0
-            duration: StyleIsland.layoutFadeDuration
-            easing.type: StyleIsland.veilEasing
-        }
-
-        // An open panel closes here too, unseen, rather than resizing into
-        // the bar on screen.
-        ScriptAction {
-            script: {
-                root.collapseNow();
-                root.wideLayout = root.wide;
-            }
-        }
-
-        NumberAnimation {
-            target: root
-            property: "presence"
-            to: 1
-            duration: StyleIsland.layoutFadeDuration
-            easing.type: StyleIsland.veilEasing
-        }
-
-        ScriptAction {
-            script: {
-                if (!root.expanded && !root.alerting)
-                    root.motion = StyleIsland.closeMotion;
-            }
-        }
-    }
     color: StyleTokens.transparent
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: StyleIsland.reservedHeight
@@ -379,7 +332,7 @@ PanelWindow {
 
     Connections {
         function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen && !root.wide)
+            if (targetScreen === root.screen)
                 root.toggleOn("clipboard");
 
         }
@@ -395,7 +348,7 @@ PanelWindow {
 
     Connections {
         function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen && !root.wide)
+            if (targetScreen === root.screen)
                 root.toggleOn("power");
 
         }
@@ -405,7 +358,7 @@ PanelWindow {
 
     Connections {
         function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen && !root.wide)
+            if (targetScreen === root.screen)
                 root.toggleOn("notifications");
 
         }
@@ -415,7 +368,7 @@ PanelWindow {
 
     Connections {
         function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen && !root.wide)
+            if (targetScreen === root.screen)
                 root.toggleOn("updates");
 
         }
@@ -444,19 +397,16 @@ PanelWindow {
         anchors.right: StyleIsland.align === "right" ? parent.right : undefined
         anchors.leftMargin: StyleIsland.edgeMargin
         anchors.rightMargin: StyleIsland.edgeMargin
-        opacity: root.presence
         transform: Translate {
             x: root.shakeOffset
         }
-        width: root.locked ? (root.lockDotCount > 0 ? StyleIsland.lockInputWidth(root.lockDotsWidth) : StyleIsland.compactHeight) : root.expanded ? expandedWidth : root.alerting ? alert.implicitWidth : root.wideLayout ? root.width - StyleIsland.edgeMargin * 2 : compact.implicitWidth
-        height: root.locked ? StyleIsland.compactHeight : root.expanded ? expandedHeight : root.alerting ? alert.implicitHeight : (root.wideLayout ? StyleIsland.wideHeight : StyleIsland.compactHeight)
+        width: root.locked ? (root.lockDotCount > 0 ? StyleIsland.lockInputWidth(root.lockDotsWidth) : StyleIsland.compactHeight) : root.expanded ? expandedWidth : root.alerting ? alert.implicitWidth : compact.implicitWidth
+        height: root.locked ? StyleIsland.compactHeight : root.expanded ? expandedHeight : root.alerting ? alert.implicitHeight : StyleIsland.compactHeight
 
-        // The wide bar has no glass of its own.
         GlassSurface {
             id: surface
 
             anchors.fill: parent
-            visible: !root.wideLayout || root.expanded || root.locked
             overWallpaper: true
             // The tint follows the height rather than the open state: a timed fade
             // only starts once the island is back to compact, so the dark glass
@@ -468,7 +418,7 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
-            enabled: !root.expanded && !root.wide && !root.alerting && !root.locked
+            enabled: !root.expanded && !root.alerting && !root.locked
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             cursorShape: Qt.PointingHandCursor
             onClicked: (mouse) => {
@@ -488,161 +438,15 @@ PanelWindow {
 
         // Clips to the glass's own rounded shape, not its bounding box: mid-morph
         // the veiled content, and its blur, spilled into the corners outside the
-        // curve. The wide bar has no glass and needs no rounding.
+        // curve.
         ClippingRectangle {
             anchors.fill: parent
-            radius: surface.visible ? surface.radius : 0
+            radius: surface.radius
             color: StyleTokens.transparent
 
             FocusScope {
                 anchors.fill: parent
                 Keys.onEscapePressed: root.collapse()
-
-                // Dismisses an open popover when the bare bar is clicked. The focus
-                // grab treats the bar as inside the grab so its other buttons keep
-                // working, which leaves bar clicks unable to dismiss anything.
-                // Declared first so it sits below the widgets: an interactive one
-                // consumes its own click. Dismissing on `clicked`, not `pressed`:
-                // hiding a popover mid-press releases its grab while the pointer is
-                // down, which cancels the press and swallows the click.
-                MouseArea {
-                    anchors.fill: parent
-                    // Hidden rather than disabled: a disabled MouseArea still owns the
-                    // cursor over its area, and this one covers the pill (Qt 6.11).
-                    visible: root.wide
-                    acceptedButtons: Qt.AllButtons
-                    onClicked: Services.PopoverCoordinator.closeCurrent()
-                }
-
-                Veil {
-                    id: barVeil
-
-                    anchors.left: parent.left
-                    anchors.leftMargin: StyleIsland.wideInset
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: barLoader.item ? barLoader.item.implicitWidth : 0
-                    height: barLoader.item ? barLoader.item.implicitHeight : 0
-                    veil: root.wideLayout && !root.expanded && !root.locked ? 0 : 1
-
-                    Loader {
-                        id: barLoader
-
-                        // Built from the moment the bar is asked for, off the main thread,
-                        // so it is ready by the time the pill has gone.
-                        active: root.wide || barVeil.visible
-                        asynchronous: true
-
-                        sourceComponent: Row {
-                            spacing: StyleIsland.wideSpacing
-
-                            Widgets.Workspaces {
-                                anchors.verticalCenter: parent.verticalCenter
-                                hyprMonitor: root.hyprMonitor
-                            }
-
-                            Widgets.SystemTray {
-                                anchors.verticalCenter: parent.verticalCenter
-                                barWindow: root
-                            }
-                        }
-                    }
-                }
-
-                Veil {
-                    anchors.centerIn: parent
-                    width: windowTitle.implicitWidth
-                    height: windowTitle.implicitHeight
-                    veil: barVeil.veil
-
-                    Widgets.WindowTitle {
-                        id: windowTitle
-
-                        hyprMonitor: root.hyprMonitor
-                    }
-                }
-
-                // Each widget opens its popover over its own button rather than
-                // expanding the island.
-                Veil {
-                    id: controlsVeil
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: StyleIsland.wideInset
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: controlsLoader.item ? controlsLoader.item.implicitWidth : 0
-                    height: controlsLoader.item ? controlsLoader.item.implicitHeight : 0
-                    veil: barVeil.veil
-
-                    Loader {
-                        id: controlsLoader
-
-                        active: root.wide || controlsVeil.visible
-                        asynchronous: true
-
-                        sourceComponent: Row {
-                            spacing: StyleIsland.wideSpacing
-
-                            Widgets.MediaPlayer {
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            // One run of peers with the clock in it, so the icons and
-                            // the time share a size, a rhythm and one travelling
-                            // hover fill.
-                            HoverRow {
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: StyleIsland.wideSpacing
-
-                                Widgets.Launcher {
-                                    screen: root.screen
-                                }
-
-                                Widgets.Volume {
-                                    barWindow: root
-                                }
-
-                                Widgets.Network {
-                                    barWindow: root
-                                }
-
-                                Widgets.Bluetooth {
-                                    barWindow: root
-                                }
-
-                                Widgets.Clipboard {
-                                    barWindow: root
-                                }
-
-                                Widgets.Capture {
-                                    screen: root.screen
-                                    barWindow: root
-                                }
-
-                                Widgets.NotificationBell {
-                                    barWindow: root
-                                }
-
-                                Widgets.Keyboard {
-                                }
-
-                                Widgets.Battery {
-                                }
-
-                                Widgets.Clock {
-                                    barWindow: root
-                                }
-
-                                Widgets.Updates {
-                                    barWindow: root
-                                }
-
-                                Widgets.MoreMenu {
-                                    barWindow: root
-                                }
-                            }
-                        }
-                    }
-                }
 
                 Veil {
                     id: compactVeil
@@ -650,7 +454,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: compact.implicitWidth
                     height: compact.implicitHeight
-                    veil: root.expanded || root.wideLayout || root.alerting || root.locked ? 1 : 0
+                    veil: root.expanded || root.alerting || root.locked ? 1 : 0
 
                     IslandCompact {
                         id: compact
@@ -864,7 +668,7 @@ PanelWindow {
     }
 
     // Placed like the recording, which rides outside it: the recording widens
-    // on hover and would otherwise shove the tray. The wide bar has its own.
+    // on hover and would otherwise shove the tray.
     // Gated on the service, not the widget's own `visible`, which reads false
     // whenever this veil is hidden and so could never bring it back.
     Veil {
@@ -879,11 +683,11 @@ PanelWindow {
         anchors.bottom: StyleIsland.atTop ? undefined : morph.bottom
         width: trayPill.width
         height: trayPill.height
-        veil: SystemTray.items.values.length > 0 && !root.wideLayout && !root.companionsHidden ? 0 : 1
+        veil: SystemTray.items.values.length > 0 && !root.companionsHidden ? 0 : 1
 
         Behavior on veil {
             NumberAnimation {
-                duration: StyleIsland.layoutFadeDuration
+                duration: StyleIsland.companionFadeDuration
                 easing.type: StyleIsland.veilEasing
             }
         }
@@ -913,7 +717,6 @@ PanelWindow {
     // Laid out for the island's right flank, opening rightward; mirrored, it
     // takes the left flank, or the screen's right edge when spread, and opens
     // leftward, so it always opens away from what it is anchored to.
-    // The wide bar carries the recording in its own capture button instead.
     Veil {
         id: recordingVeil
 
@@ -927,11 +730,11 @@ PanelWindow {
         anchors.bottom: StyleIsland.atTop ? undefined : morph.bottom
         width: recordingPill.width
         height: recordingPill.height
-        veil: Services.CaptureState.recording && !root.wideLayout && !root.companionsHidden ? 0 : 1
+        veil: Services.CaptureState.recording && !root.companionsHidden ? 0 : 1
 
         Behavior on veil {
             NumberAnimation {
-                duration: StyleIsland.layoutFadeDuration
+                duration: StyleIsland.companionFadeDuration
                 easing.type: StyleIsland.veilEasing
             }
         }
@@ -943,7 +746,7 @@ PanelWindow {
 
     // The recording's mirror on the other flank, or at the screen's left edge
     // when spread. Only its placement mirrors: the dots inside must keep
-    // counting up from the left. The wide bar has its own.
+    // counting up from the left.
     // ponytail: grouped beside a left-aligned island, both companions land on
     // the right, on top of each other; stack them if that alignment is used.
     Veil {
@@ -958,11 +761,11 @@ PanelWindow {
         anchors.bottom: StyleIsland.atTop ? undefined : morph.bottom
         width: workspacesPill.width
         height: workspacesPill.height
-        veil: root.wideLayout || root.companionsHidden ? 1 : 0
+        veil: root.companionsHidden ? 1 : 0
 
         Behavior on veil {
             NumberAnimation {
-                duration: StyleIsland.layoutFadeDuration
+                duration: StyleIsland.companionFadeDuration
                 easing.type: StyleIsland.veilEasing
             }
         }
@@ -978,7 +781,7 @@ PanelWindow {
     // carry the regions, not the glass inside them, because a region follows
     // its own item's geometry and not its parents'.
     BackgroundEffect.blurRegion: Region {
-        item: surface.visible && root.islandBlurOn ? morphBlur : null
+        item: root.islandBlurOn ? morphBlur : null
         radius: (root.openGlass ? StyleIsland.compactRadius : surface.radius) - StyleTokens.borderWidth
 
         Region {

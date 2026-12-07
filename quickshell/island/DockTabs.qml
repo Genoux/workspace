@@ -6,9 +6,8 @@ import qs.services as Services
 
 // The island's page switcher: one icon per page, a selected chip that fades in
 // on the current page and a hover fill that follows the pointer. The chip does
-// not travel: a page change is a choice, not a movement along the row. Used by
-// the expanded island's footer and by the wide bar, which is why it owns
-// neither a track nor a size.
+// not travel: a page change is a choice, not a movement along the row. The
+// footer owns the track and the size.
 Item {
     id: root
 

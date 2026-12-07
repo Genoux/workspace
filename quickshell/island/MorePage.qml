@@ -37,16 +37,6 @@ Item {
         PopoverHeader {
             width: parent.width
             title: "More"
-
-            Row {
-                spacing: StyleTokens.space4
-
-                PillButton {
-                    text: Services.ShellLayout.wide ? "Island" : "Wide"
-                    Accessible.name: Services.ShellLayout.wide ? "Switch to island" : "Switch to wide bar"
-                    onClicked: Services.ShellLayout.toggleWide()
-                }
-            }
         }
 
         PopoverSeparator {

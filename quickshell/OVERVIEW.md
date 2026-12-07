@@ -102,7 +102,7 @@ flowchart TB
 
 **Strengths**
 
-- Adding a bar widget: create `bar/widgets/Foo.qml`, add it to the wide bar in `island/Island.qml`, optionally add a service singleton.
+- Adding a panel: create its page in `island/`, register it in `IslandExpanded.qml`'s `pages`, optionally add a service singleton.
 - Hyprland behavior changes stay in one Lua codebase (`actions/*`), shared conceptually with any future shell.
 - Polling tiers in `Style.qml` (1s / 5s / 30s / 10min) prevent runaway subprocess churn.
 
@@ -129,17 +129,6 @@ ShellRoot {
 ```
 
 Quickshell discovers config at `~/.config/quickshell/shell.qml` and instantiates one `Island` `PanelWindow` per connected screen.
-
-### Wide Bar Layout
-
-The island's wide mode (`ShellLayout.wide`, toggled from the More page or `qs ipc call shell toggleWideBar`) shows two runs:
-
-| Run | Widgets |
-|-----|---------|
-| **Left** | Workspaces, SystemTray, WindowTitle |
-| **Right** | Media → Launcher → Volume → Network → Bluetooth → Clipboard → Capture → Keyboard → Battery → Clock → Dotfiles → More |
-
-See `island/Island.qml` for the canonical widget order. Weather, System, About and Power live behind More.
 
 ### Module Map
 
@@ -169,7 +158,7 @@ graph LR
     end
 
     subgraph qs.bar.widgets
-        W18[18 bar widgets]
+        W18[popovers and rows the island's pages reuse]
     end
 
     W18 --> qs.config & qs.services & qs.components
@@ -338,12 +327,12 @@ Click workspace pill → `ShellActions.switchWorkspace(modelData)` → `workspac
 ├── shell.qml                 # Entry: Variants → Island per screen
 ├── Colors.qml                # reads matugen's colors.json live
 ├── bar/
-│   └── widgets/              # feature widgets shared by the wide bar and popovers
-├── island/                   # Island.qml: pill, pages and wide bar
+│   └── widgets/              # popovers and rows the island's pages reuse
+├── island/                   # Island.qml: pill and pages
 ├── components/               # IconButton, Pill, CavaVisualizer, …
 ├── config/                   # Style, ShellActions, IconRegistry singletons
 ├── services/                 # Privacy, TrayFocus, Network, … singletons
-├── notifications/            # NotificationCard, NotificationWindow
+├── notifications/            # NotificationCard
 ├── osd/                      # VolumeOsdWindow (hardware key feedback)
 ├── launcher/                 # LauncherPanel, LauncherWindow
 └── assets/
@@ -410,10 +399,10 @@ Quickshell is positioned as a **parity replacement**, not a redesign:
 |------|-----|------------|
 | Language | TypeScript + SCSS | QML only |
 | Build | pnpm | None |
-| Bar layout | `widget/Bar.tsx` | `island/Island.qml` (wide mode) |
+| Bar layout | `widget/Bar.tsx` | `island/Island.qml` |
 | Hyprland bridge | `services/hyprland.ts` | `config/ShellActions.qml` |
 | Tray focus | `widget/systemtray/service.ts` | `services/TrayFocus.qml` |
-| Media selection | explicit player key | Same policy in `MediaPlayer.qml` |
+| Media selection | explicit player key | Same policy in `services/MediaPlayers.qml` |
 | Layer namespace | `ags-bar` | `quickshell` (framework default) |
 | Systemd | `ags.service` in stow | Quickshell starts via exec in `autostart.lua`, not a service unit |
 

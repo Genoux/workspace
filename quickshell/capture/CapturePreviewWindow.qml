@@ -4,9 +4,7 @@ import QtQuick
 import qs.config
 import qs.services as Services
 
-// Bottom-right, the same corner and margins the notification stack uses. The
-// notification stack yields upward while this is visible — see
-// NotificationWindow.
+// Bottom-right, clear of the island.
 PanelWindow {
     id: root
 

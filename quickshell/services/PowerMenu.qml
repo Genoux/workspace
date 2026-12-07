@@ -4,10 +4,9 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.config
 
-// Session actions. The menu itself is a popover anchored to the wide bar's
-// more button, or a page of the island; this
-// singleton owns the entries and dispatch, and relays the keybind's toggle to
-// whichever is on the focused screen.
+// Session actions. The menu itself is a page of the island; this singleton
+// owns the entries and dispatch, and relays the keybind's toggle to the
+// island on the focused screen.
 Singleton {
     id: root
 

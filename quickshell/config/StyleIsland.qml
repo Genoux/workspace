@@ -92,14 +92,6 @@ Singleton {
     }
     readonly property int edgeMargin: windowSpacing
     readonly property int reservedHeight: edgeMargin + compactHeight
-    // The wide bar: the island across the screen, with no glass, at the pill's
-    // height. One height keeps one exclusive zone: a different one made
-    // Hyprland re-tile every window on the switch, late and on its own timing.
-    readonly property int wideInset: 0
-    readonly property int wideHeight: compactHeight
-    // One gap between every widget in the bar, the media player and the clock
-    // included.
-    readonly property int wideSpacing: StyleTokens.space6
     // The layer window must contain the largest expanded state plus its
     // shadow; input outside the surface is masked away, so the slack is inert.
     readonly property int shadowMargin: StyleOverlay.shadowBlur + StyleOverlay.shadowOffset
@@ -190,9 +182,7 @@ Singleton {
     readonly property int expandOutDuration: 80
     readonly property int compactInDelay: 160
     readonly property int compactInDuration: 140
-    // Pill and wide bar never resize into each other: the island fades out,
-    // swaps, and fades back in.
-    readonly property int layoutFadeDuration: 140
+    readonly property int companionFadeDuration: 140
     readonly property int arrivalDuration: 250
     // Which of the above applies is chosen by direction. They travel together as
     // one object because the island has to pick the set *before* it flips state:
