@@ -121,7 +121,6 @@ PanelWindow {
 
     // Qt counts `h` from 1 to 12 only when the same format string carries AP,
     // so the two are formatted together and split for their own type.
-    readonly property var clockParts: Qt.formatDateTime(clock.date, "h:mm AP").split(" ")
 
     component RailCard: GlassSurface {
         property bool pressable: false
@@ -213,73 +212,21 @@ PanelWindow {
             Layout.preferredHeight: StyleRail.dateChipSize + StyleRail.cardPadding * 2
             onClicked: root.openPage("calendar")
 
-            // Placed by its ink, not its line box: the serif's line box carries
-            // far more air above its digits than below, so centring the box left
-            // the time sitting low against the chip.
-            Text {
-                id: timeText
-
-                x: StyleRail.cardPadding - timeMetrics.tightBoundingRect.x
-                y: Math.round((parent.height - timeMetrics.tightBoundingRect.height) / 2 - baselineOffset - timeMetrics.tightBoundingRect.y)
-                text: root.clockParts[0]
-                color: Colors.base07
-                font.family: StyleTokens.fontDisplay
-                font.pixelSize: StyleRail.clockSize
-                font.features: ({ "lnum": 1, "tnum": 1 })
+            ClockFace {
+                x: StyleRail.cardPadding
+                anchors.verticalCenter: parent.verticalCenter
+                date: clock.date
+                size: StyleRail.clockSize
             }
 
-            Text {
-                id: meridiemText
-
-                anchors.left: timeText.right
-                anchors.leftMargin: StyleRail.meridiemGap
-                anchors.baseline: timeText.baseline
-                text: root.clockParts[1]
-                color: Colors.base04
-                font.family: StyleTokens.fontSans
-                font.pixelSize: StyleTokens.fontSizeXs
-                font.weight: Font.Medium
-            }
-
-            TextMetrics {
-                id: timeMetrics
-
-                font: timeText.font
-                text: timeText.text
-            }
-
-            // A leaf off a desk calendar, as in Pond: the weekday quiet over the
-            // date, square and filling the card's height inside its padding.
-            Rectangle {
+            DateLeaf {
                 anchors.right: parent.right
                 anchors.rightMargin: StyleRail.cardPadding
                 anchors.verticalCenter: parent.verticalCenter
-                width: StyleRail.dateChipSize
-                height: width
+                date: clock.date
+                size: StyleRail.dateChipSize
                 radius: StyleRail.innerRadius
                 color: StyleRail.wellFill
-                border.width: StyleTokens.borderWidth
-                border.color: StyleOverlay.edge
-
-                Column {
-                    anchors.centerIn: parent
-
-                    EyebrowLabel {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Qt.formatDateTime(clock.date, "ddd")
-                        font.pixelSize: StyleTokens.fontSizeXs
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Qt.formatDateTime(clock.date, "d")
-                        color: Colors.base07
-                        font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeLg
-                        font.weight: Font.Medium
-                        font.features: ({ "tnum": 1 })
-                    }
-                }
             }
         }
 

@@ -147,27 +147,24 @@ Item {
                 }
             }
 
-            Column {
+            Row {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 anchors.margins: StyleIsland.heroPadding
-                spacing: 0
+                spacing: StyleTokens.space12
 
-                Text {
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
-                    color: Colors.base07
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeDisplay
-                    font.weight: Font.Light
-                    font.letterSpacing: StyleIsland.clockLetterSpacing
+                ClockFace {
+                    anchors.verticalCenter: parent.verticalCenter
+                    date: clock.date
+                    size: StyleIsland.heroClockSize
+                    meridiemColor: Qt.alpha(Colors.base07, StyleIsland.heroDateOpacity)
                 }
 
-                Text {
-                    text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-                    color: Colors.base07
-                    opacity: StyleIsland.heroDateOpacity
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeSm
+                DateLeaf {
+                    date: clock.date
+                    size: StyleIsland.heroDateSize
+                    radius: StyleIsland.heroActionRadius
+                    color: StyleIsland.heroActionFill
                 }
             }
 
