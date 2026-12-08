@@ -15,8 +15,11 @@ Rectangle {
     color: paused ? Colors.base04 : StyleRecording.signal
 
     // Opacity rather than colour, so the dot breathes without drifting hue.
+    // Only while shown: the island keeps its dot instantiated behind a veil,
+    // and a looping animation keeps Qt's animation timer ticking for the
+    // whole shell, about 166 times a second, recording or not.
     SequentialAnimation on opacity {
-        running: !dot.paused
+        running: !dot.paused && dot.visible
         loops: Animation.Infinite
         alwaysRunToEnd: true
 
