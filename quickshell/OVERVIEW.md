@@ -332,7 +332,7 @@ Click workspace pill → `ShellActions.switchWorkspace(modelData)` → `workspac
 ├── components/               # IconButton, Pill, CavaVisualizer, …
 ├── config/                   # Style, ShellActions, IconRegistry singletons
 ├── services/                 # Privacy, TrayFocus, Network, … singletons
-├── notifications/            # NotificationCard
+├── notifications/            # NotificationIcon
 ├── osd/                      # VolumeOsdWindow (hardware key feedback)
 ├── launcher/                 # LauncherPanel, LauncherWindow
 └── assets/
