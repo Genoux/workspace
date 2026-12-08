@@ -102,14 +102,12 @@ Item {
             }
         }
 
-        PopoverPanel {
+        ContextMenuPanel {
             id: panel
 
             x: StyleOverlay.shadowRoom
             y: StyleOverlay.shadowRoom
             active: true
-            fitContent: true
-            radius: StylePopover.contextMenuRadius
 
             TrayMenuRows {
                 id: submenuRows

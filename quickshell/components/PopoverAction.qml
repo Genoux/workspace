@@ -10,11 +10,12 @@ Rectangle {
     property bool actionEnabled: true
     // Holds the hover look while something this row opened is still showing.
     property bool pinned: false
+    // Marked at the trailing edge, where a submenu's chevron goes, rather than
+    // in a leading column: a column kept for one checkbox pushed every label
+    // in a menu off the row's padding, checked or not.
     property bool checked: false
-    // A menu where any row can be checked keeps the check's column on every
-    // row, so labels line up whether or not their row carries a mark.
-    property bool checkColumn: false
     property bool opensSubmenu: false
+    readonly property bool hasTrailingGlyph: !separator && (opensSubmenu || checked)
 
     // Metrics default to the bar-panel row; a context menu overrides them for
     // tighter rows and narrower gutters.
@@ -48,25 +49,14 @@ Rectangle {
         color: StyleOverlay.borderSubtle
     }
 
-    ThemedIcon {
-        visible: !action.separator && action.checked
-        anchors.left: parent.left
-        anchors.leftMargin: action.paddingH
-        anchors.verticalCenter: parent.verticalCenter
-        size: StylePopover.contextMenuGlyphSize
-        source: IconRegistry.themeIcon("object-select-symbolic")
-        tint: Colors.base05
-        opacity: action.actionEnabled ? 1.0 : StyleTokens.opacityDisabled
-    }
-
     Text {
         id: labelText
 
         visible: !action.separator
         anchors.left: parent.left
-        anchors.leftMargin: action.paddingH + (action.checkColumn ? StylePopover.contextMenuGlyphSize + StylePopover.contextMenuGlyphGap : 0)
+        anchors.leftMargin: action.paddingH
         anchors.right: parent.right
-        anchors.rightMargin: action.paddingH + (action.opensSubmenu ? StylePopover.contextMenuGlyphSize + StylePopover.contextMenuGlyphGap : 0)
+        anchors.rightMargin: action.paddingH + (action.hasTrailingGlyph ? StylePopover.contextMenuGlyphSize + StylePopover.contextMenuGlyphGap : 0)
         anchors.verticalCenter: parent.verticalCenter
         text: action.label
         textFormat: Text.PlainText
@@ -78,13 +68,13 @@ Rectangle {
     }
 
     ThemedIcon {
-        visible: !action.separator && action.opensSubmenu
+        visible: action.hasTrailingGlyph
         anchors.right: parent.right
         anchors.rightMargin: action.paddingH
         anchors.verticalCenter: parent.verticalCenter
         size: StylePopover.contextMenuGlyphSize
-        source: IconRegistry.shellIcon("chevron-right")
-        tint: Colors.base04
+        source: action.opensSubmenu ? IconRegistry.shellIcon("chevron-right") : IconRegistry.themeIcon("object-select-symbolic")
+        tint: action.opensSubmenu ? Colors.base04 : Colors.base05
         opacity: action.actionEnabled ? 1.0 : StyleTokens.opacityDisabled
     }
 

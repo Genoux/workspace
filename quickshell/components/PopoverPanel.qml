@@ -19,6 +19,8 @@ Item {
     property bool embedded: false
     property int radius: StyleTokens.radiusPanel
     property real restOpacity: StyleOverlay.floatingOpacity
+    // The scale the content opens from; 1 opens it in place, with no motion.
+    property real startScale: StylePopover.panelStartScale
     // An embedded page that ends on its own bottom edge (a list that scrolls to
     // the island's footer, or a page with its own inset) opts out of the air the
     // island otherwise leaves beneath a page's last row.
@@ -110,9 +112,9 @@ Item {
     // this follows the resize instead of being fired by hand at each call site,
     // which could not know whether the new content was the same size.
     function pulseOnResize() {
-        if (embedded || !active || !displaying || panelMotion.running || panelExit.running)
+        if (embedded || startScale === 1 || !active || !displaying || panelMotion.running || panelExit.running)
             return;
-        revealScale = StylePopover.panelStartScale;
+        revealScale = startScale;
         panelMotion.restart();
     }
 
@@ -132,7 +134,7 @@ Item {
             panelExit.stop();
             displaying = true;
             if (!reopening) {
-                revealScale = StylePopover.panelStartScale;
+                revealScale = startScale;
             }
             panelMotion.restart();
         } else {
