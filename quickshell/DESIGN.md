@@ -411,8 +411,7 @@ weight, swap it for a better-matched Fluent glyph instead.
 - An unread badge is a plain `StyleControl.badgeFill` dot, a fixed system
   blue that reads on any wallpaper.
 - Use `PopoverTile` for a panel's primary actions (More, capture, the bar's
-  power row): a glyph over a caption with no fill at rest, `active` as a chip. `PopoverMenu`'s
-  `iconRow` is a row of them.
+  power row): a glyph over a caption with no fill at rest, `active` as a chip.
 - Use `PopoverAction` for text menu rows.
 - A list row is 52px: a 36px glyph well (`StylePopover.rowGlyphWellSize`,
   rounded by the thumbnail floor), a 14px title over a 12px detail. The
