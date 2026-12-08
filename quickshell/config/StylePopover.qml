@@ -44,13 +44,12 @@ Singleton {
     readonly property int contextMenuPaddingH: StyleTokens.space12
     // A menu is a card and its rows are controls (StyleTokens' role radii);
     // the panel radius on 28px rows read as a stack of pills.
-    readonly property int contextMenuRadius: StyleTokens.radiusMd
+    readonly property int contextMenuRadius: StyleTokens.radiusSm
     // Appears at once, as every other app's menu does: no scale and no
     // compositor slide (the quickshell-menu layer's no_anim rule).
     readonly property real contextMenuStartScale: 1
-    // Tighter than concentric: the concentric corner (contextMenuRadius less
-    // `padding`, 12) read too round on a 28px row's hover fill.
-    readonly property int contextMenuRowRadius: StyleTokens.radiusXs
+    // Concentric: the row fill sits `padding` in from the menu's edge.
+    readonly property int contextMenuRowRadius: contextMenuRadius - padding
     // Its layer rule sets only no_anim, so a menu is not xray: it blurs the
     // window it opens over, under the menu glass (StyleOverlay.menuOpacity).
     readonly property string contextMenuNamespace: "quickshell-menu"
