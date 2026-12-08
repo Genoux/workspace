@@ -208,14 +208,6 @@ PanelWindow {
         target: Services.Notifications
     }
 
-    Connections {
-        function onIslandAlertsChanged() {
-            root.syncAlert();
-        }
-
-        target: Services.ShellLayout
-    }
-
     // Below its edge until the session's wallpaper is in, then slides up: shown
     // at once it popped in empty over a bare screen and filled in on view. The
     // side pills ride along, anchored to the island.
