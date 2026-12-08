@@ -2,8 +2,8 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import qs.config
 import qs.lock
+import qs.services as Services
 
 // The lock as the bar runs it. Living in the bar's process, the lock starts
 // instantly and shares one clock with the island: setting `active` closes the
@@ -47,7 +47,7 @@ Singleton {
     // surface built on demand finds it in the pixmap cache and fades in on
     // the same frame as the island starts to close.
     property Image wallpaperPreload: Image {
-        source: StyleTokens.wallpaperPath
+        source: Services.Wallpaper.source
         sourceSize.width: StyleLock.wallpaperDecodeWidth
         asynchronous: true
         visible: false

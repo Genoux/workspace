@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.components
@@ -57,7 +56,6 @@ PanelWindow {
     // Drawn on screen; false through the prime, so the first frame is current.
     property bool shown: false
     property real primeStarted: 0
-    property int wallpaperRevision: 0
 
     // Tiles keep the screen's aspect, so the zoom maps one exactly onto it.
     readonly property size tileSize: {
@@ -245,23 +243,6 @@ PanelWindow {
         }
     }
 
-    // A swap writes the new wallpaper over the same path; decoding on the
-    // first change would read a half-written image.
-    FileView {
-        path: StyleTokens.wallpaperPath
-        preload: false
-        watchChanges: true
-        printErrors: false
-        onFileChanged: wallpaperSettle.restart()
-    }
-
-    Timer {
-        id: wallpaperSettle
-
-        interval: StyleIsland.wallpaperSettleDelay
-        onTriggered: root.wallpaperRevision++
-    }
-
     Item {
         id: content
 
@@ -331,7 +312,6 @@ PanelWindow {
                     width: box.width
                     height: box.height
                     screenSize: Qt.size(root.screen.width, root.screen.height)
-                    wallpaperRevision: root.wallpaperRevision
                 }
             }
 

@@ -2,7 +2,6 @@ local sessionEnvironment =
   "WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP XCURSOR_THEME XCURSOR_SIZE XCURSOR_PATH HYPRCURSOR_SIZE GBM_BACKEND __GLX_VENDOR_LIBRARY_NAME LIBVA_DRIVER_NAME WLR_DRM_DEVICES WLR_RENDER_DRM_DEVICE WLR_NO_HARDWARE_CURSORS WEATHER_CITY"
 
 local desktopServices = {
-  "awww-daemon.service",
   "hypridle.service",
 }
 
@@ -20,7 +19,7 @@ local startupCommands = {
   "test -d /var/cache/hyprpm/$USER && hyprpm reload -n",
   "gsettings set org.gnome.desktop.wm.preferences button-layout ':'",
   "xdg-settings set default-web-browser firefox.desktop",
-  "system-wallpaper --restore",
+  "system-wallpaper --if-missing",
   "system-bluetooth-reconnect",
   "wl-paste -p --watch wl-copy -pc",
   "system-clipboard watch",

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.services as Services
 
 // A workspace's background in the grid: the whole screen's wallpaper, the
 // tile being the screen in miniature. Its windows are WindowSlots and its
@@ -8,7 +9,6 @@ Item {
     id: root
 
     required property size screenSize
-    required property int wallpaperRevision
 
     // A scissor clip, not ClippingRectangle: that renders its children
     // offscreen, one buffer per tile, and was part of the stutter.
@@ -20,12 +20,10 @@ Item {
     }
 
     // Decoded once at screen size and shared through the pixmap cache by
-    // every tile, which shows it at a quarter of that, hence the mipmaps;
-    // the revision query makes a wallpaper swap, which rewrites this same
-    // path, a new cache entry.
+    // every tile, which shows it at a quarter of that, hence the mipmaps.
     Image {
         anchors.fill: parent
-        source: `file://${StyleTokens.wallpaperPath}?revision=${root.wallpaperRevision}`
+        source: Services.Wallpaper.source
         sourceSize: root.screenSize
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

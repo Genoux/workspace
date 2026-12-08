@@ -11,24 +11,76 @@ import QtQuick
 // whole shell, closing whatever was open.
 Singleton {
     // Background / surface ramp (darkest -> lightest)
-    readonly property color base00: palette.base00 // Background: surface_dim
-    readonly property color base01: palette.base01 // Surface: surface
-    readonly property color base02: palette.base02 // Selection: surface_container_high
-    readonly property color base03: palette.base03 // Lines / comments: surface_container_highest
-    readonly property color base04: palette.base04 // Muted text: on_surface_variant
-    readonly property color base05: palette.base05 // Text: on_surface
-    readonly property color base06: palette.base06 // Light text: on_surface
-    readonly property color base07: palette.base07 // Primary text: on_background
+    property color base00: palette.base00 // Background: surface_dim
+    property color base01: palette.base01 // Surface: surface
+    property color base02: palette.base02 // Selection: surface_container_high
+    property color base03: palette.base03 // Lines / comments: surface_container_highest
+    property color base04: palette.base04 // Muted text: on_surface_variant
+    property color base05: palette.base05 // Text: on_surface
+    property color base06: palette.base06 // Light text: on_surface
+    property color base07: palette.base07 // Primary text: on_background
 
     // Accent colors (Material You roles mapped to base16 hue slots)
-    readonly property color base08: palette.base08 // Red: error
-    readonly property color base09: palette.base09 // Orange: secondary
-    readonly property color base0A: palette.base0A // Yellow: tertiary
-    readonly property color base0B: palette.base0B // Green: primary
-    readonly property color base0C: palette.base0C // Cyan: tertiary_container
-    readonly property color base0D: palette.base0D // Blue: primary
-    readonly property color base0E: palette.base0E // Purple: secondary_container
-    readonly property color base0F: palette.base0F // Mauve: tertiary
+    property color base08: palette.base08 // Red: error
+    property color base09: palette.base09 // Orange: secondary
+    property color base0A: palette.base0A // Yellow: tertiary
+    property color base0B: palette.base0B // Green: primary
+    property color base0C: palette.base0C // Cyan: tertiary_container
+    property color base0D: palette.base0D // Blue: primary
+    property color base0E: palette.base0E // Purple: secondary_container
+    property color base0F: palette.base0F // Mauve: tertiary
+
+    // bin/system-wallpaper renders the palette while the shell decodes the
+    // wallpaper it was made from, so the two fade in together. The colours
+    // settle in half the image's time: easing as slowly made the shell look a
+    // step behind it.
+    Behavior on base00 { PaletteFade {} }
+    Behavior on base01 { PaletteFade {} }
+    Behavior on base02 { PaletteFade {} }
+    Behavior on base03 { PaletteFade {} }
+    Behavior on base04 { PaletteFade {} }
+    Behavior on base05 { PaletteFade {} }
+    Behavior on base06 { PaletteFade {} }
+    Behavior on base07 { PaletteFade {} }
+    Behavior on base08 { PaletteFade {} }
+    Behavior on base09 { PaletteFade {} }
+    Behavior on base0A { PaletteFade {} }
+    Behavior on base0B { PaletteFade {} }
+    Behavior on base0C { PaletteFade {} }
+    Behavior on base0D { PaletteFade {} }
+    Behavior on base0E { PaletteFade {} }
+    Behavior on base0F { PaletteFade {} }
+
+    readonly property int wallpaperFadeDuration: 600
+    readonly property int wallpaperHurryDuration: 150
+    readonly property int paletteFadeDuration: wallpaperFadeDuration / 2
+
+    // 1 when the wallpaper reads dark, 0 when light, from its mean luminance
+    // (written beside the palette by bin/system-wallpaper). Wells lay light on
+    // a dark one and dark on a light one; either kind alone vanished or turned
+    // muddy. Eased, so they cross-fade as the wallpaper does.
+    property real wallpaperDarkness: tone.luminance < 0.4 ? 1 : 0
+
+    Behavior on wallpaperDarkness {
+        NumberAnimation {
+            duration: Colors.paletteFadeDuration
+            easing.type: Easing.InOutQuad
+        }
+    }
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/dotfiles/theme/wallpaper-tone.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+
+        JsonAdapter {
+            id: tone
+
+            property real luminance: 0
+        }
+    }
 
     // Read before the first frame, so nothing paints in the fallback first.
     FileView {
