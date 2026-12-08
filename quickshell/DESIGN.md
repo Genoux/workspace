@@ -102,10 +102,11 @@ The palette is dynamic. `Colors.base00` through `Colors.base0F` are generated fr
 - **Content ramp:** `base04` for muted text; `base05` for normal text and icons; `base06`–`base07` for stronger emphasis.
 - **Accents:** `base08`–`base0F` for semantic state and small highlights. Do not use an accent as general panel chrome.
 - **Glass scale:** white overlays on the surface, from faint to strong —
-  `alphaHairline` (0.06) separators, `alphaLight` (0.05) resting wells, tracks
-  and hover; `alphaActive` (0.08) hovered or pressed wells. On the open island
-  the cards are fainter still, `StyleIsland.cardFill` (0.03), and a level's
-  track (2%) and fill (3%) stack to that, so a full bar is the card's tone. Nothing brighter: a 20% level fill read as a lit slab. Nothing below the surface either: a recessed black
+  `alphaHairline` (0.06) separators, `alphaLight` (0.04) resting wells, tracks
+  and hover; `alphaActive` (0.07) hovered or pressed wells. The open island's
+  cards are the resting well (`StyleIsland.cardFill`), and a level's fill
+  stacks a second `alphaLight` on its track, so the filled part reads one clear
+  step deeper. Nothing brighter: a 20% level fill read as a lit slab. Nothing below the surface either: a recessed black
   track read as an opaque block on the translucent island.
 - **Selected chip:** `StyleControl.chipFill` (`base07`) with
   `StyleControl.chipContent` (`base00`) for its glyph and text.
@@ -252,32 +253,46 @@ black at 32%, 4px down, 16px blur (`StyleOverlay.shadow`). Hyprland applies blur
 load-bearing and must match `windowrules.lua`.
 
 **One faint rim.** Every glass surface carries `StyleOverlay.edge`, a 1px
-light rim at 6% (Pond's card outline, fainter than its 10%, which read as a
-frame). The blur region sits one pixel inside it (`BlurInset`), because a blur
-region is cut on whole pixels with no antialiasing and the rim hides its
-stepped corners. The launcher, standing alone mid-screen, lets its rim fade
-toward the bottom (`GlassSurface.rimFades`), lit from above rather than framed.
+light rim at 3% (Pond's card outline, far fainter than its 10%, which read as
+a frame). A compositor blur region is cut on whole pixels with no
+antialiasing, so `GlassSurface` hands over its whole shape one pixel rounder,
+which puts the corner steps inside the arc, under the tint. The open island's
+region sits one pixel inside its outline (`BlurInset`). The island wears the
+same rim as everything else: a denser one to cover its steps read as a frame.
+The launcher, standing alone mid-screen, lets its rim fade toward the bottom
+(`GlassSurface.rimFades`), lit from above rather than framed.
 
-**Two materials, after Pond.** Every floating surface is `GlassSurface`, and its
-fill depends on what it blurs:
+**Three materials, one tint.** Every floating surface is `GlassSurface`, filled
+with the palette's background (`StyleOverlay.glassTint`) at one opacity per
+kind:
 
-- **Over windows** — popovers, notifications, the OSD, the capture card:
-  `StyleOverlay.surface` (#202020 at 0.8). Only a dense fill keeps a white
-  window from glowing through.
-- **Over the wallpaper** — the closed island and its companions, whose layer
-  blurs with `xray` and sees only the wallpaper: `StyleOverlay.card` (black at
-  0.3), light enough to keep the wallpaper's colour.
-- **The open island and the launcher** blur the live windows behind them on a
-  layer of their own and take `StyleOverlay.cardOpen` (#121212 at 0.7): dark
-  enough that the windows read as colour, not texture. The island's tint
-  follows its height rather than a timer, so it is already light when the
-  shape lands on the pill.
+- **Over windows**: popovers, notifications, the OSD, the launcher, the open
+  island: `StyleOverlay.floating` (0.6). The compositor blurs the windows
+  behind them, and only a fill this dense keeps a white one from glowing
+  through.
+- **The closed island and its pills**: `StyleOverlay.island` (0.3). They ask
+  the compositor for no blur. Each sets `backdrop` and shows its own slice of
+  a `WallpaperBackdrop`, the wallpaper blurred and dimmed under a special
+  workspace, cut to its shape with antialiased corners. Tiled windows keep out
+  of their strip, so the light tint keeps the wallpaper's colour. As the
+  island opens its tint follows its height toward `floating`, and its slice
+  gives way to the live blur over the first `backdropFadeRange` of growth. A
+  floating window can be dragged into the strip: glass over one makes the same
+  crossing (`GlassSurface.overWindow`), as `FloatingWindows` finds it, polling
+  Hyprland while a floating window has focus, and every frame or so while it
+  moves, since no event reports a drag.
+- **The rail's cards and the panels it opens**: `StyleOverlay.railOpacity`
+  (0.15) over the compositor's blur, each card's region placed by
+  `RailCardBlur`. The rail draws no wallpaper of its own, and its panels do not
+  thicken over windows.
 
 The compositor's blur cannot fade: it is all there or not at all. Glass and its
 blur appear together and only the content fades in; on the way out the blur
 goes first. Fading glass over a blur that was already whole read as a flicker.
-There is one blur strength, Hyprland's global `decoration:blur`, so no surface
-can blur more or less than another.
+A `WallpaperBackdrop` is drawn by the shell, so it fades with its glass. That
+makes two blur strengths: Hyprland's `decoration:blur` (size 6, 3 passes) and
+`StyleOverlay.wallpaperBlurMax`, matched to it by eye; change one, retune the
+other.
 
 - `PopoverPanel` is the standard bar-attached surface; `OverlayPanel` is the
   centred one with its distinct reveal contract.
@@ -308,39 +323,32 @@ the panel's hierarchy is wrong.
 **The Role Radius Rule.** A corner is picked by what an element is, never by
 its size or where it sits, so the same kind of element wears the same corner on
 the bar, the island and every popover. The roles step inward one inset at a
-time — surface 20, fill 12 (8px in), control 8 (4px in) — so the curves run
-parallel wherever a control sits in a fill:
+time — surface 24, fill 16 (8px in), control 12 (4px in) — so the curves run
+parallel wherever a control sits in a fill. Only `radiusPanel` is a number;
+every other role is derived from it, so changing it rounds the whole shell
+together:
 
-- **4px (`radiusXs`):** tiny fills.
-- **8px (`radiusSm`) — controls:** every button, icon or text, and its hover
-  fill; dock tabs, tray icons, workspace chips, calendar days, the X, the
-  transport. `Button` applies it by default: never set a radius on a button.
-- **12px (`radiusMd`) — fills:** cards, tracks, tiles and welled tiles,
-  list-row fills, bar groups, and the compact island and its companions.
-- **16px (`radiusLg`) — small floating cards:** notifications and the capture
+- **8px (`radiusXs`):** tiny fills.
+- **12px (`radiusSm`) — controls:** every button, icon or text, and its hover
+  fill; tray icons, calendar days, the X, the transport. `Button` applies it
+  by default: never set a radius on a button.
+- **16px (`radiusMd`) — fills:** cards, tracks, tiles and welled tiles, bar
+  groups, menus, and the compact island and its companions.
+- **20px (`radiusLg`) — small floating cards:** notifications and the capture
   card, which would read as pills at the surface radius.
-- **20px (`radiusPanel`) — surfaces:** the open island, popovers, launcher and
+- **24px (`radiusPanel`) — surfaces:** the open island, popovers, launcher and
   gallery.
 - **Circles and pills, only where nothing is pressed:** toggles, slider
   handles, counts, badges and status dots.
 
 **The Concentric Rule.** The role steps are built concentric: a fill 8px
-inside a surface is 20 − 8 = 12, a control 4px inside a fill is 12 − 4 = 8.
-Lay out to those insets and the curves run parallel for free. Where a role's
-inset cannot be met — the dock's tabs sit 7px into their track so nine of them
-fill it exactly — the role radius still wins: a near-miss of a few pixels reads
-as parallel, a second radius for the same kind of element reads as a different
-system. Only shapes with no role of their own — album art, a notification's
-picture — derive their radius from the container's token, never retyped. List
-rows share `StylePopover.listRowRadius` (12) in every panel.
-
-**The Thumbnail Floor Rule.** An image takes the concentric radius, but never
-less than a quarter of its own side, capped at the panel's 20:
-`StyleTokens.thumbnailRadius(side, parent − inset)`. Art and photos are read as
-objects, and a near-square corner on a small image inside a round parent read
-as unfinished: the pill's 18px art came out at 2 by the concentric rule alone
-and looked square. A fifth was still too tight on 2026-12-07. At 18px the floor
-is 5, at 40px 10, at 56px 14.
+inside a surface is 24 − 8 = 16, a control 4px inside a fill is 16 − 4 = 12.
+Anything set inside a rounded parent at another inset (dock tabs in their
+track, workspace chips in the pill, art, photos, glyph wells) takes
+`StyleTokens.innerRadius(parent, inset)`, the parent's radius less the gap
+between their edges, derived from the container's token and never retyped, so
+the two curves run parallel. List rows share `StylePopover.listRowRadius` (16)
+in every panel.
 
 Every structural stroke is `StyleTokens.borderWidth` (1px), used only for
 internal rules and input outlines. Create hierarchy through alpha rather than
