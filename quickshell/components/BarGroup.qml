@@ -15,12 +15,7 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     border.width: StyleGroup.borderWidth
-    border.color: Qt.rgba(
-        Colors.base04.r,
-        Colors.base04.g,
-        Colors.base04.b,
-        StyleGroup.borderOpacity
-    )
+    border.color: Qt.alpha(Colors.base04, StyleGroup.borderOpacity)
     radius: StyleTokens.radiusMd
     color: StyleTokens.transparent
 

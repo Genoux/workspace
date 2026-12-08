@@ -367,7 +367,7 @@ PopoverPanel {
                     width: root.trackWidth
                     height: StylePopover.forecastBarHeight
                     radius: StylePopover.forecastBarRadius
-                    color: Qt.rgba(Colors.base04.r, Colors.base04.g, Colors.base04.b, 0.15)
+                    color: StylePopover.forecastTrackFill
 
                     readonly property real fillStart: root.normalizeTemp(forecastRow.modelData.minTemp)
                     readonly property real fillEnd: root.normalizeTemp(forecastRow.modelData.maxTemp)
