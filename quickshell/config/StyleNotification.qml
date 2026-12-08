@@ -6,12 +6,10 @@ import QtQuick
 
 Singleton {
     readonly property int width: 360
-    readonly property int padding: StyleTokens.space10
     // Cards are large surfaces carrying an image or two lines of text, not list
     // rows: at the 2px it used to be they read as one continuous slab rather
     // than as separate things you can act on one at a time.
     readonly property int gap: StyleTokens.space8
-    readonly property int iconSize: 42
     readonly property int unseenDotSize: 6
     // A message is read, not scanned like a device list: taller rows with air
     // between them than the shared list row.
