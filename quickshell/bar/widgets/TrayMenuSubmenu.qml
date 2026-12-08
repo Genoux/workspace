@@ -27,13 +27,15 @@ Item {
         if (!screen)
             return;
 
-        const overlap = StylePopover.contextMenuSubmenuOverlap;
+        const submenuGap = StylePopover.contextMenuSubmenuGap;
         const gap = StylePopover.screenEdgeGap;
-        const rowTop = row.mapToItem(null, 0, 0).y;
-        const rightEdge = parentLevel.originX + parentLevel.panelWidth - overlap;
+        // From the level, not the window: the window has shadow room round
+        // its panel, which put the submenu that much below its row.
+        const rowTop = row.mapToItem(parentLevel, 0, 0).y;
+        const rightEdge = parentLevel.originX + parentLevel.panelWidth + submenuGap;
         const fitsRight = rightEdge + panel.width <= screen.width - gap;
-        const left = fitsRight ? rightEdge : parentLevel.originX + overlap - panel.width;
-        const top = parentLevel.originY + rowTop - StylePopover.padding;
+        const left = fitsRight ? rightEdge : parentLevel.originX - submenuGap - panel.width;
+        const top = parentLevel.originY + rowTop;
 
         windowLeft = Math.round(Math.max(0, left));
         windowTop = Math.round(Math.max(gap, Math.min(top, screen.height - gap - panel.height)));
@@ -69,10 +71,13 @@ Item {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "quickshell-popover"
+        WlrLayershell.namespace: StylePopover.contextMenuNamespace
 
-        implicitWidth: panel.width
-        implicitHeight: panel.height
+        implicitWidth: panel.width + StyleOverlay.shadowRoom * 2
+        implicitHeight: panel.height + StyleOverlay.shadowRoom * 2
+        mask: Region {
+            item: panel
+        }
 
         anchors {
             left: true
@@ -80,8 +85,8 @@ Item {
         }
 
         margins {
-            left: root.windowLeft
-            top: root.windowTop
+            left: root.windowLeft - StyleOverlay.shadowRoom
+            top: root.windowTop - StyleOverlay.shadowRoom
         }
 
         // The context menu's focus grab is exclusive: a window outside its list
@@ -100,6 +105,8 @@ Item {
         PopoverPanel {
             id: panel
 
+            x: StyleOverlay.shadowRoom
+            y: StyleOverlay.shadowRoom
             active: true
             fitContent: true
             radius: StylePopover.contextMenuRadius

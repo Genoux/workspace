@@ -19,6 +19,7 @@ Item {
     // A submenu's rows arrive over DBus after it opens; until they do, its
     // window would flash empty.
     readonly property bool populated: opener.children.values.length > 0
+    readonly property bool checkable: opener.children.values.some(entry => entry.buttonType !== QsMenuButtonType.None)
 
     property var openEntry: null
     property var hoveredEntry: null
@@ -97,10 +98,14 @@ Item {
                 readonly property var level: rows
 
                 width: menuColumn.width
+                radius: modelData.isSeparator ? 0 : StylePopover.contextMenuRowRadius
                 rowHeight: StylePopover.contextMenuRowHeight
                 fontSize: StylePopover.contextMenuFontSize
                 paddingH: StylePopover.contextMenuPaddingH
-                label: modelData.isSeparator ? "" : (modelData.checkState === Qt.Checked ? "✓ " : "") + modelData.text + (modelData.hasChildren ? " ›" : "")
+                label: modelData.isSeparator ? "" : modelData.text
+                checked: modelData.checkState === Qt.Checked
+                checkColumn: rows.checkable
+                opensSubmenu: modelData.hasChildren
                 separator: modelData.isSeparator
                 actionEnabled: modelData.enabled
                 pinned: rows.openEntry === modelData && rows.hoveredEntry === null
