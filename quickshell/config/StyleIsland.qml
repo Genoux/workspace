@@ -306,9 +306,6 @@ Singleton {
     readonly property int heroHeight: 168
     readonly property int heroRadius: fillRadius
     readonly property int heroPadding: padding
-    // Decoded for the widest page that shows the wallpaper, at the 2x scale Qt
-    // renders the shell at.
-    readonly property int heroImageWidth: pageWidth * 2
     readonly property color heroScrim: Qt.rgba(0, 0, 0, 0.5)
     // The hero's corner chips (wallpaper action, battery): dark, since they sit
     // on the bright upper half the scrim leaves alone.

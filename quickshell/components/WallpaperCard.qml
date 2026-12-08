@@ -18,7 +18,6 @@ ClippingRectangle {
         id: layers
 
         anchors.fill: parent
-        decodeWidth: StyleIsland.heroImageWidth
         onRefreshed: card.refreshed()
     }
 
