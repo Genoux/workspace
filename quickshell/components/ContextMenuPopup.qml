@@ -111,10 +111,13 @@ Item {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "quickshell-popover"
+        WlrLayershell.namespace: StylePopover.contextMenuNamespace
 
-        implicitWidth: slot.width
-        implicitHeight: slot.height
+        implicitWidth: slot.width + StyleOverlay.shadowRoom * 2
+        implicitHeight: slot.height + StyleOverlay.shadowRoom * 2
+        mask: Region {
+            item: slot
+        }
 
         anchors {
             left: true
@@ -127,8 +130,8 @@ Item {
         }
 
         margins {
-            left: root.windowLeft
-            bottom: root.bottomMargin
+            left: root.windowLeft - StyleOverlay.shadowRoom
+            bottom: root.bottomMargin - StyleOverlay.shadowRoom
         }
 
         Connections {
@@ -152,6 +155,8 @@ Item {
         Item {
             id: slot
 
+            x: StyleOverlay.shadowRoom
+            y: StyleOverlay.shadowRoom
             width: childrenRect.width
             height: childrenRect.height
         }
