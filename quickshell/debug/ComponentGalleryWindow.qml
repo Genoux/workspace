@@ -626,18 +626,6 @@ PanelWindow {
 
                         GalleryCard {
                             page: 2
-                            title: "Icon menu"
-
-                            PopoverMenu {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                active: true
-                                iconRow: true
-                                entries: Services.PowerMenu.entries
-                            }
-                        }
-
-                        GalleryCard {
-                            page: 2
                             title: "Weather"
 
                             Widgets.WeatherPopover {
