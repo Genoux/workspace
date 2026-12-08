@@ -311,7 +311,7 @@ PanelWindow {
                     y: box.y
                     width: box.width
                     height: box.height
-                    screenSize: Qt.size(root.screen.width, root.screen.height)
+                    screenSize: Qt.size(root.screen?.width ?? 0, root.screen?.height ?? 0)
                 }
             }
 
