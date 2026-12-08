@@ -2,7 +2,7 @@
 # Runs inside a throwaway Arch chroot made by build-repo.sh: builds the AUR
 # packages, the custom.package repos, the owned recipes and the rebuilds, and copies the
 # packages to /out. Inputs under /src: aur.list, custom/<repo>/, pkgbuilds/<name>/,
-# rebuild.list and packages.sh.
+# rebuild.list, rebuild-sources/<name>/ and packages.sh.
 set -euo pipefail
 
 if [[ ${1:-} != --as-builder ]]; then
@@ -60,6 +60,7 @@ while read -r name libraries; do
     version="$(pacman -Si "$name" | awk -F' *: ' '$1 == "Version" { print $2; exit }')"
     git clone --quiet --depth 1 --branch "${version/:/-}" \
         "https://gitlab.archlinux.org/archlinux/packaging/packages/$name.git" "$HOME/rebuild-$name"
+    cp -r "/src/rebuild-sources/$name/." "$HOME/rebuild-$name/"
     (cd "$HOME/rebuild-$name" && makepkg -s --noconfirm)
     collect "$HOME/rebuild-$name"
     # shellcheck disable=SC2086 # one argument per library
