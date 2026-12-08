@@ -6,12 +6,73 @@ import QtQuick
 import Qt.labs.folderlistmodel
 
 Singleton {
+    id: root
+
     // DesktopEntries.applications only populates once something binds it as a
     // model; without this every lookup below sees an empty list
     readonly property Instantiator desktopEntries: Instantiator {
         model: DesktopEntries.applications
         delegate: QtObject {}
     }
+
+    // The installed applications as plain data, replaced only when a scan
+    // changes them. Quickshell 0.3.2 rescans on any change beside the
+    // application folders (it watches ~/.local/share itself), and each rescan
+    // replaces every entry a user file shadows and signals the list once per
+    // row (core/desktopentry.cpp onScanCompleted, core/model.hpp diffUpdate):
+    // icon bindings that read the live list re-ran a dozen times per rescan.
+    property var installedApps: []
+    // Bumped after every scan. A lookup that has to read a live entry reads
+    // this too: a scan rewrites an entry in place before replacing it, so its
+    // reader would otherwise keep what it saw mid-scan.
+    property int scanRevision: 0
+
+    function snapshotInstalledApps() {
+        const apps = DesktopEntries.applications.values
+            .filter((entry) => entry.icon)
+            .map((entry) => ({
+                id: entry.id,
+                idKey: entry.id.toLowerCase(),
+                classKey: String(entry.startupClass ?? "").toLowerCase(),
+                webAppKeys: webAppKeys(entry.execString),
+                icon: entry.icon
+            }))
+            // The list's own order shifts between scans, as replaced entries
+            // are reinserted; the comparison below must see only real changes.
+            .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
+        if (JSON.stringify(apps) !== JSON.stringify(installedApps))
+            installedApps = apps
+        scanRevision++
+    }
+
+    // A Chromium web app (--app=<url>) is known by its URL's host or path.
+    function webAppKeys(execString) {
+        const match = String(execString ?? "").match(/--app=(\S+)/)
+        if (!match)
+            return []
+
+        try {
+            const url = new URL(match[1])
+            return [
+                url.hostname.replace(/^www\./, ""),
+                url.pathname.replace(/^\/+|\/+$/g, "").replace(/\//g, "_"),
+            ]
+                .map((key) => key.toLowerCase())
+                .filter((key) => key.length > 0)
+        } catch (_) {
+            return []
+        }
+    }
+
+    Connections {
+        target: DesktopEntries
+
+        function onApplicationsChanged() {
+            root.snapshotInstalledApps()
+        }
+    }
+
+    Component.onCompleted: snapshotInstalledApps()
 
     // First-party shell symbols are the shell's own set (assets/icons, Fluent
     // Regular), named after the freedesktop icons they replace; a name the set
@@ -225,58 +286,55 @@ Singleton {
         return ""
     }
 
-    // The entry that names this exactly, with no fuzzy matching. An app's own
+    // The app that names this exactly, with no fuzzy matching. An app's own
     // StartupWMClass outranks an entry that merely shares the name as its file
     // name: "orca" is both the Orca app's declared class and the id of GNOME's
     // Orca screen reader.
-    function declaredEntry(name) {
-        if (!name)
+    function namedApp(name) {
+        const normalized = String(name ?? "").trim().toLowerCase()
+        if (!normalized)
             return null
 
-        const normalized = name.toLowerCase()
-        const declared = DesktopEntries.applications.values.find((entry) => (entry.startupClass || "").toLowerCase() === normalized)
-        if (declared && declared.icon)
-            return declared
-
-        const exact = DesktopEntries.byId(name)
-            ?? DesktopEntries.applications.values.find((entry) => entry.id.toLowerCase() === normalized)
-        return exact && exact.icon ? exact : null
+        return installedApps.find((app) => app.classKey === normalized)
+            ?? installedApps.find((app) => app.idKey === normalized)
+            ?? null
     }
 
-    function desktopEntryForClass(className) {
-        if (!className)
-            return null
+    // Entries the list leaves out (NoDisplay) are reachable only by name. An
+    // empty name would match every entry without a StartupWMClass.
+    function unlistedEntry(name) {
+        const trimmed = String(name ?? "").trim()
+        return trimmed ? DesktopEntries.heuristicLookup(trimmed) : null
+    }
 
-        const normalized = className.toLowerCase()
-        const named = declaredEntry(className)
-        if (named)
-            return named
+    function namedAppIcon(name) {
+        const app = namedApp(name)
+        if (app)
+            return app.icon
 
-        const matched = DesktopEntries.applications.values.find((entry) => {
-            const startup = (entry.startupClass || "").toLowerCase()
-            if (startup && (normalized === startup || normalized.includes(startup)))
-                return true
+        void root.scanRevision
+        return unlistedEntry(name)?.icon ?? ""
+    }
 
-            const exec = entry.execString || ""
-            const match = exec.match(/--app=(\S+)/)
-            if (!match)
-                return false
+    // The live entry behind namedAppIcon, for a handler that raises or launches
+    // it. Bindings use namedAppIcon.
+    function declaredEntry(name) {
+        const app = namedApp(name)
+        const entry = app ? DesktopEntries.byId(app.id) : unlistedEntry(name)
+        return entry?.icon ? entry : null
+    }
 
-            try {
-                const url = new URL(match[1])
-                const host = url.hostname.replace(/^www\./, "").toLowerCase()
-                const pathKey = url.pathname.replace(/^\/+|\/+$/g, "").replace(/\//g, "_").toLowerCase()
-                return (host && normalized.includes(host))
-                    || (pathKey && normalized.includes(pathKey))
-            } catch (_) {
-                return false
-            }
-        })
-        if (matched && matched.icon)
-            return matched
+    // Exact names first, then a class that contains an app's StartupWMClass or
+    // the host or path of a web app's URL.
+    function classAppIcon(className) {
+        const normalized = String(className ?? "").trim().toLowerCase()
+        if (!normalized)
+            return ""
 
-        const heuristic = DesktopEntries.heuristicLookup(className)
-        return heuristic && heuristic.icon ? heuristic : null
+        return namedAppIcon(className)
+            || installedApps.find((app) => (app.classKey && normalized.includes(app.classKey))
+                || app.webAppKeys.some((key) => normalized.includes(key)))?.icon
+            || ""
     }
 
     // A playback stream names the application that owns it but carries no icon,
@@ -311,9 +369,9 @@ Singleton {
     // The icon of the first candidate that names an installed application.
     function appIcon(candidates) {
         for (const candidate of candidates) {
-            const entry = desktopEntryForClass(String(candidate ?? "").trim())
-            if (entry?.icon) {
-                const resolved = Quickshell.iconPath(entry.icon, true)
+            const icon = classAppIcon(candidate)
+            if (icon) {
+                const resolved = Quickshell.iconPath(icon, true)
                 if (String(resolved).length > 0)
                     return resolved
             }
@@ -323,13 +381,6 @@ Singleton {
 
     function iconNameForToplevel(toplevel) {
         const appClass = className(toplevel)
-        const desktopEntry = desktopEntryForClass(appClass)
-        if (desktopEntry && desktopEntry.icon)
-            return desktopEntry.icon
-
-        if (appClass)
-            return appClass
-
-        return "application-x-executable"
+        return classAppIcon(appClass) || appClass || "application-x-executable"
     }
 }

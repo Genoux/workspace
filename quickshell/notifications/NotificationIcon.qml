@@ -28,15 +28,15 @@ Item {
     // theme icon of the same name. Quickshell moves a sender's desktop-entry
     // hint into appIcon, so an icon name may be an entry id in disguise; only
     // exact matches count, so a stock name never borrows an app's icon.
-    readonly property var namedEntry: IconRegistry.declaredEntry(desktopEntry) ?? IconRegistry.declaredEntry(iconName)
-    readonly property string entryIcon: namedEntry ? Quickshell.iconPath(namedEntry.icon, true) : ""
+    readonly property string entryIconName: IconRegistry.namedAppIcon(desktopEntry) || IconRegistry.namedAppIcon(iconName)
+    readonly property string entryIcon: entryIconName ? Quickshell.iconPath(entryIconName, true) : ""
     readonly property string iconSource: entryIcon
         || Quickshell.iconPath(root.iconName || root.desktopEntry || "dialog-information-symbolic", "dialog-information-symbolic")
 
     ClippingRectangle {
         anchors.fill: parent
         visible: root.hasPhoto
-        radius: Math.min(StyleTokens.thumbnailRadius(width, root.radius), width / 2)
+        radius: Math.min(root.radius, width / 2)
         color: StyleTokens.transparent
 
         Image {
