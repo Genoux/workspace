@@ -61,10 +61,13 @@ Singleton {
         id: fetchProcess
 
         command: ["bash", "-c", `
-            fastfetch --logo none --pipe --separator '${root.separator}' \
+            # --config none: the user's own fastfetch config renames keys and
+            # prefixes them with tree glyphs and icons, and adds modules.
+            fastfetch --config none --logo none --pipe --separator '${root.separator}' \
                 --structure Title:Host:CPU:GPU:Display:Memory:OS:Kernel:WM:Uptime || exit $?
             df -h / | awk 'NR==2 {printf "Storage=|=%s / %s (%s)\\n", $3, $2, $5}'
-            printf 'Terminal=|=%s\\n' "$(ghostty --version | head -n 1)"
+            # The build suffix (-r1821.g136f436-1-arch) wrapped the row.
+            printf 'Terminal=|=%s\\n' "$(ghostty --version | head -n 1 | cut -d- -f1)"
             # +show-config resolves config-file includes; ~/.config/ghostty/config is only a stub.
             ghostty +show-config 2>/dev/null | awk -F' *= *' '$1 == "font-family" && !family {family=$2} $1 == "font-size" {size=$2} END {if (family) printf "Font=|=%s (%spt)\\n", family, size}'
             if test -f ~/.local/state/dotfiles/theme/quickshell-colors.json; then
@@ -92,7 +95,13 @@ Singleton {
                         continue
                     }
                     const key = parts[0].trim()
-                    const value = parts.slice(1).join(root.separator).trim()
+                    // "[Discrete]", "[External]" and the like are fastfetch's
+                    // own tags, noise on a page as narrow as the dock; so is the
+                    // CPU's boost clock.
+                    const value = parts.slice(1).join(root.separator)
+                        .replace(/\s*\[[^\]]*\]/g, "")
+                        .replace(/ @ [\d.]+ GHz$/, "")
+                        .trim()
 
                     if (key === "Uptime") {
                         root.uptime = value
@@ -101,8 +110,8 @@ Singleton {
                     const label = key === "Host" ? "PC"
                         : key.startsWith("GPU") ? "Graphics"
                         : key.startsWith("Display") ? "Display"
-                        : key === "WM" ? "Desktop" : key
-                    const target = ["OS", "Kernel", "WM", "Terminal", "Font", "Theme"].includes(key)
+                        : key === "Window Manager" ? "Desktop" : key
+                    const target = ["OS", "Kernel", "Window Manager", "Terminal", "Font", "Theme"].includes(key)
                         ? software : hardware
                     const row = { label: label, value: value }
                     const memoryIndex = hardware.findIndex(item => item.label === "Memory")
