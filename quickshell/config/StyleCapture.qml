@@ -21,9 +21,6 @@ Singleton {
     // stands too tall in the corner; this keeps the tile short and still reads
     // as a picture.
     readonly property int thumbnailHeight: 135
-    // The thumbnail is the whole card: no filename band, no action strip. The
-    // actions live over the image and only appear on hover.
-    readonly property int cardHeight: thumbnailHeight
     readonly property int previewTimeout: 8000
     // Long enough to read the check as confirmation, short enough that the card
     // is not still sitting there once you have believed it.

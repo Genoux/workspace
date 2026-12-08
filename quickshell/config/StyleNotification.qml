@@ -12,7 +12,6 @@ Singleton {
     // than as separate things you can act on one at a time.
     readonly property int gap: StyleTokens.space8
     readonly property int iconSize: 42
-    readonly property int maxVisible: 10
     readonly property int unseenDotSize: 6
     // A message is read, not scanned like a device list: taller rows with air
     // between them than the shared list row.

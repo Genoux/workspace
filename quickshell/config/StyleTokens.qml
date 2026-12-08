@@ -24,8 +24,6 @@ Singleton {
     // clock), against Onest everywhere else.
     readonly property string fontDisplay: "Instrument Serif"
     readonly property string fontMono: "JetBrainsMono Nerd Font Mono"
-    readonly property string fontIcon: "JetBrainsMono Nerd Font"
-    readonly property string fontEmoji: "Noto Color Emoji"
 
     readonly property int fontSizeDisplay: 48
     readonly property int fontSizeXl: 32
