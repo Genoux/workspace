@@ -184,7 +184,26 @@ switch_to() {
 # The installer runs this in a chroot, where a warmer would outlive its session.
 start_warming() {
     [[ -n ${WAYLAND_DISPLAY:-} ]] || return 0
-    setsid -f nice -n 19 ionice -c 3 "$0" --warm >/dev/null 2>&1
+    setsid -f "$0" --warm >/dev/null 2>&1
+}
+
+# A grown screen box leaves the image on screen smaller than the screen: its
+# entry is re-made at the new size and copied into place, unless a switch
+# got there first. The theme is not rendered again: the seed comes from the
+# full image, whatever the box.
+refresh_shown() {
+    local shown key
+    [[ -f $current_source ]] || return 0
+    shown=$(<"$current_source")
+    [[ -f $shown ]] || return 0
+    key=$(cache_key "$shown")
+    is_prepared "$key" || prepare_wallpaper "$shown" "$key" || return 0
+    take_switch_lock
+    if [[ $(<"$current_source") == "$shown" ]]; then
+        cp "$cache/$key.jpg" "$state/wallpaper.next.jpg"
+        mv "$state/wallpaper.next.jpg" "$current"
+    fi
+    release_switch_lock
 }
 
 # Entries for images that are gone or changed, and work left by a run that was
@@ -192,12 +211,14 @@ start_warming() {
 # switch. The lock is taken only when there is something to remove: this runs
 # at idle priority, and a switch would wait on it.
 warm_cache() {
-    local image key entry work pid
+    local image key entry work pid salt
     local -a stale=()
     local -A wanted=()
     exec {warm_lock}>"$cache/.warm.lock"
     flock -n "$warm_lock" || return 0
+    salt=$cache_salt
     update_screen_box
+    [[ $cache_salt == "$salt" ]] || refresh_shown
     while IFS= read -r image; do
         key=$(cache_key "$image")
         wanted[$key]=1
@@ -230,6 +251,10 @@ compute_cache_salt
 
 case ${1:-} in
 --warm)
+    # Idle priority however it was started: the shell starts it when a screen
+    # is added.
+    renice -n 19 -p $$ >/dev/null || true
+    ionice -c 3 -p $$ || true
     warm_cache
     exit 0
     ;;

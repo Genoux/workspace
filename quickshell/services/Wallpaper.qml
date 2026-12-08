@@ -20,6 +20,17 @@ Singleton {
         revision++;
     }
 
+    // A screen larger than any before needs larger copies, and the one shown
+    // re-made at its size; the warmer does both, and nothing when no screen
+    // grew.
+    Connections {
+        target: Quickshell
+
+        function onScreensChanged() {
+            Quickshell.execDetached([ShellActions.dotfilesBin + "system-wallpaper", "--warm"]);
+        }
+    }
+
     // Not preloaded: only the change matters, never the bytes.
     FileView {
         path: StyleTokens.wallpaperPath
