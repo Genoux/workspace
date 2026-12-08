@@ -14,6 +14,7 @@ import qs.notifications
 import qs.osd
 import qs.overview
 import qs.services as Services
+import qs.wallpaper
 
 ShellRoot {
     IpcHandler {
@@ -167,6 +168,15 @@ ShellRoot {
 
         function toggle(): void {
             Services.ComponentGallery.toggle()
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        WallpaperWindow {
+            required property var modelData
+            screen: modelData
         }
     }
 

@@ -9,7 +9,7 @@ hl.layer_rule({
 hl.layer_rule({
   name = "no-anim-wallpaper",
   no_anim = true,
-  match = { namespace = "^(awww-daemon)$" },
+  match = { namespace = "^(quickshell-wallpaper)$" },
 })
 
 hl.layer_rule({

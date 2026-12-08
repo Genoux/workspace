@@ -8,17 +8,21 @@ custom_colors = {}
 # When multiple source colors are extracted, pick the most saturated (e.g. grass vs grey sky).
 prefer = "saturation"
 
+# Hooks run in the background: matugen waits for each one, and every pkill
+# scans all processes (~35 ms each, measured 2026-12-08), which held up every
+# wallpaper switch.
+
 # Ghostty - selected via theme = matugen in the ghostty config
 [templates.ghostty]
 input_path = "~/.local/share/dotfiles/defaults/matugen/templates/ghostty"
 output_path = "~/.config/ghostty/themes/matugen"
-post_hook = "pkill -USR2 -x ghostty 2>/dev/null || true"
+post_hook = "pkill -USR2 -x ghostty >/dev/null 2>&1 &"
 
 # Btop - selected via color_theme = "matugen" in btop.conf
 [templates.btop]
 input_path = "~/.local/share/dotfiles/defaults/matugen/templates/btop.theme"
 output_path = "~/.config/btop/themes/matugen.theme"
-post_hook = "pkill -USR2 btop 2>/dev/null || true"
+post_hook = "pkill -USR2 btop >/dev/null 2>&1 &"
 
 # Quickshell - read live by the Colors singleton (quickshell/Colors.qml).
 # Data, not QML: a regenerated QML file hot-reloaded the whole shell on every

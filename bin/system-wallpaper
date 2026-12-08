@@ -1,92 +1,258 @@
 #!/bin/bash
-# Usage: system-wallpaper [image | --restore]
-#   no argument  pick a random wallpaper from assets/wallpapers, apply it, regenerate the theme
-#   image        apply that image and regenerate the theme
-#   --restore    re-apply the current wallpaper only (after resume); no theme change
+# Usage: system-wallpaper [image | --if-missing | --warm]
+#   no argument   switch to a random wallpaper from assets/wallpapers, never the current one
+#   image         switch to that image
+#   --if-missing  pick one only when there is no wallpaper yet (at login)
+#   --warm        prepare every wallpaper in assets/wallpapers ahead of its first switch
+# The shell draws the wallpaper (quickshell/services/Wallpaper.qml) and fades
+# to a new one the moment it is renamed into place.
 set -euo pipefail
+shopt -s nocaseglob nullglob
 
 dotfiles="$HOME/.local/share/dotfiles"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/wallpapers"
+matugen_config="$dotfiles/defaults/matugen/config.toml"
 current="$state/wallpaper.jpg"
-awww_settings="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallpaper-awww.conf"
+current_source="$state/wallpaper.source"
+tone="$state/theme/wallpaper-tone.json"
+screen_box_file="$cache/screen-box"
+# Raised whenever prepare_wallpaper's output changes, so every entry is prepared again.
+prepare_version=2
 
+wallpaper_images() {
+    local image
+    for image in "$dotfiles"/assets/wallpapers/*.{jpg,jpeg,png,webp}; do
+        [[ -f $image ]] && printf '%s\n' "$image"
+    done
+}
+
+# Never the one on screen: a switch that lands on it shows no change.
 random_wallpaper() {
-    local -a images
-    mapfile -t images < <(find -L "$dotfiles/assets/wallpapers" -maxdepth 1 -type f \
-        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \))
+    local shown="" image
+    local -a images=()
+    [[ -f $current_source ]] && shown=$(<"$current_source")
+    while IFS= read -r image; do
+        [[ $image == "$shown" ]] || images+=("$image")
+    done < <(wallpaper_images)
     ((${#images[@]})) || {
-        echo "system-wallpaper: no images in $dotfiles/assets/wallpapers" >&2
+        echo "system-wallpaper: no other images in $dotfiles/assets/wallpapers" >&2
         exit 1
     }
     printf '%s\n' "${images[RANDOM % ${#images[@]}]}"
 }
 
-# awww img needs a running daemon; start it through its unit when there is one.
-ensure_awww_daemon() {
-    awww query &>/dev/null && return 0
-    systemctl --user start awww-daemon.service 2>/dev/null || (awww-daemon &>/dev/null &)
-    for _ in $(seq 20); do
-        sleep 0.05
-        awww query &>/dev/null && return 0
-    done
-    echo "system-wallpaper: awww-daemon did not start" >&2
-    return 1
+# Mean luminance, 0 to 1, read from a 64px thumbnail: the JPEG decodes at
+# reduced scale, ~10 ms against ~70 ms for the full image, and the mean holds.
+image_luminance() {
+    magick -define jpeg:size=128x128 "$1" -resize 64x64! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null || echo 0
 }
 
-apply_wallpaper() {
-    # The installer runs this in a chroot to have a theme before the first
-    # login; there is no compositor to show a wallpaper on yet.
-    if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
-        echo "system-wallpaper: no session; theme generated, wallpaper shown at login" >&2
-        return 0
-    fi
-    # Defaults that wallpaper-awww.conf may override. awww's own 'simple' steps
-    # every pixel by a fixed amount per frame, so dark areas arrive first and a
-    # bright sky about 3 s later; 'fade' brings the whole image in evenly, and
-    # 30 fps (awww's default) stutters on a fast screen.
-    export AWWW_TRANSITION=fade AWWW_TRANSITION_DURATION=0.6 AWWW_TRANSITION_FPS=144
-    if [[ -f $awww_settings ]]; then
-        set -a
-        # shellcheck source=/dev/null
-        source "$awww_settings"
-        set +a
-    fi
-    ensure_awww_daemon
-    awww img "$current"
+# The shell lays light wells on a dark wallpaper and dark ones on a light one (Colors.qml).
+write_tone() {
+    mkdir -p "$state/theme"
+    printf '{ "luminance": %s }\n' "$1" >"$tone"
 }
 
 # Greyscale wallpapers get a monochrome scheme; tonal-spot invents colors otherwise.
 color_scheme() {
-    local saturation
-    saturation="$(magick "$current" -colorspace HSL -channel g -separate -format '%[fx:mean]' info: 2>/dev/null || echo 1)"
-    if awk -v s="$saturation" 'BEGIN { exit !(s < 0.05) }'; then
+    if awk -v s="$1" 'BEGIN { exit !(s < 0.05) }'; then
         echo scheme-monochrome
     else
         echo scheme-tonal-spot
     fi
 }
 
-generate_theme() {
-    mkdir -p "$state/theme"
-    matugen -c "$dotfiles/defaults/matugen/config.toml" image -t "$(color_scheme)" "$current"
+# What an entry is made with besides its image: this script, the screen box
+# its display copy covers, the matugen config, and the matugen binary, whose
+# scoring can change between versions.
+compute_cache_salt() {
+    cache_salt="$prepare_version $screen_box $(stat -L -c '%s %Y' "$matugen_config" "$(command -v matugen)")"
 }
+
+# By the file rather than its path, which differs as the same image is reached
+# through ~/.local/share/dotfiles or the repository itself.
+cache_key() {
+    local digest
+    digest=$({
+        printf '%s\n' "$cache_salt"
+        stat -L -c '%d %i %s %Y' "$1"
+    } | sha1sum)
+    printf '%s\n' "${digest%% *}"
+}
+
+# The theme is written last, but either file can be removed later, by hand or
+# by a cache cleaner.
+is_prepared() {
+    [[ -f $cache/$1.theme && -f $cache/$1.jpg ]]
+}
+
+# The largest screen seen, as "<width>x<height>" in pixels, turned as it is
+# mounted. It never shrinks: unplugging a screen would otherwise prepare every
+# wallpaper again, and plugging it back in again after that.
+update_screen_box() {
+    local seen width height stored_width=0 stored_height=0
+    seen=$(hyprctl monitors -j 2>/dev/null | jq -r '
+        map(if .transform % 2 == 1 then [.height, .width] else [.width, .height] end)
+        | "\(map(.[0]) | max) \(map(.[1]) | max)"') || return 0
+    read -r width height <<<"$seen"
+    [[ $width =~ ^[1-9][0-9]*$ && $height =~ ^[1-9][0-9]*$ ]] || return 0
+    [[ -n $screen_box ]] && IFS=x read -r stored_width stored_height <<<"$screen_box"
+    ((width = width > stored_width ? width : stored_width))
+    ((height = height > stored_height ? height : stored_height))
+    [[ ${width}x$height != "$screen_box" ]] || return 0
+    screen_box=${width}x$height
+    printf '%s\n' "$screen_box" >"$screen_box_file.$$"
+    mv "$screen_box_file.$$" "$screen_box_file"
+    compute_cache_salt
+}
+
+# Once per image, and the slow part of a switch (up to ~2 s). The theme comes
+# from a full-size JPEG, as matugen picks the decoder from the extension: its
+# seed colour moves even when that JPEG is only re-encoded, so a switch renders
+# the theme from the stored seed and never reads an image again, for the same
+# palette in ~15 ms. The shell shows a copy no bigger than the screen box: a
+# 6000px JPEG took ~95 ms to decode at screen size, a screen-sized one ~7 ms
+# (both measured 2026-12-08). Without a box yet, the copy keeps the full size.
+# Checked step by step rather than by set -e, which --warm's `||` turns off.
+prepare_wallpaper() {
+    local source=$1 key=$2 work saturation luminance scheme seed
+    local -a fit_screen=()
+    [[ -n $screen_box ]] && fit_screen=(-resize "${screen_box}^>")
+    work=$(mktemp -d "$cache/.prepare.$$.XXXXXX") || return
+    magick "$source" -quality 95 \( +clone "${fit_screen[@]}" -write "$work/wallpaper.jpg" +delete \) \
+        "$work/analysis.jpg" || return
+    # From the full image: a thumbnail averages pixels toward grey, reads less
+    # saturated, and could tip a colour wallpaper into the monochrome scheme.
+    saturation=$(magick "$work/analysis.jpg" -colorspace HSL -channel g -separate -format '%[fx:mean]' info: 2>/dev/null || echo 1)
+    luminance=$(image_luminance "$work/analysis.jpg")
+    scheme=$(color_scheme "$saturation")
+    seed=$(matugen -c "$matugen_config" image "$work/analysis.jpg" -t "$scheme" --dry-run -j hex |
+        jq -r '.colors.source_color.default.color') || return
+    [[ $seed == '#'* ]] || {
+        echo "system-wallpaper: matugen gave no source colour for $source" >&2
+        return 1
+    }
+    printf '%s %s %s\n' "$seed" "$scheme" "$luminance" >"$work/theme" || return
+    mv "$work/wallpaper.jpg" "$cache/$key.jpg" || return
+    mv "$work/theme" "$cache/$key.theme" || return
+    rm "$work/analysis.jpg" && rmdir "$work"
+}
+
+take_switch_lock() {
+    exec {switch_lock}>"$state/wallpaper.lock"
+    flock "$switch_lock"
+}
+
+release_switch_lock() {
+    exec {switch_lock}>&-
+}
+
+# Serialized, and only the newest request goes on: two switches at once wrote
+# the same file under each other, and a burst of presses should land on the
+# last one rather than queue every image before it.
+claim_switch() {
+    local token="$$ $EPOCHREALTIME"
+    printf '%s\n' "$token" >"$state/wallpaper.request.$$"
+    mv "$state/wallpaper.request.$$" "$state/wallpaper.request"
+    take_switch_lock
+    [[ $(<"$state/wallpaper.request") == "$token" ]]
+}
+
+# Under the switch lock. The tone and image go first, renamed into place so
+# the shell decodes the image the moment it changes, never half-written; the
+# palette renders while it decodes, and the two land together. A theme that
+# fails to render leaves the image and tone switched. matugen's hooks do not
+# inherit the lock: one left running would hold it.
+switch_to() {
+    local source=$1 key seed scheme luminance
+    key=$(cache_key "$source")
+    is_prepared "$key" || prepare_wallpaper "$source" "$key"
+    read -r seed scheme luminance <"$cache/$key.theme"
+    cp "$cache/$key.jpg" "$state/wallpaper.next.jpg"
+    write_tone "$luminance"
+    mv "$state/wallpaper.next.jpg" "$current"
+    printf '%s\n' "$source" >"$current_source"
+    matugen -c "$matugen_config" color hex "$seed" -t "$scheme" {switch_lock}>&- ||
+        echo "system-wallpaper: the theme did not fully render" >&2
+}
+
+# The installer runs this in a chroot, where a warmer would outlive its session.
+start_warming() {
+    [[ -n ${WAYLAND_DISPLAY:-} ]] || return 0
+    setsid -f nice -n 19 ionice -c 3 "$0" --warm >/dev/null 2>&1
+}
+
+# Entries for images that are gone or changed, and work left by a run that was
+# killed, are removed under the switch lock, so none disappears from under a
+# switch. The lock is taken only when there is something to remove: this runs
+# at idle priority, and a switch would wait on it.
+warm_cache() {
+    local image key entry work pid
+    local -a stale=()
+    local -A wanted=()
+    exec {warm_lock}>"$cache/.warm.lock"
+    flock -n "$warm_lock" || return 0
+    update_screen_box
+    while IFS= read -r image; do
+        key=$(cache_key "$image")
+        wanted[$key]=1
+        is_prepared "$key" || prepare_wallpaper "$image" "$key" ||
+            echo "system-wallpaper: could not prepare $image" >&2
+    done < <(wallpaper_images)
+    for entry in "$cache"/*.theme "$cache"/*.jpg; do
+        key=${entry##*/}
+        [[ -n ${wanted[${key%.*}]:-} ]] || stale+=("$entry")
+    done
+    for work in "$cache"/.prepare.*/; do
+        pid=${work#"$cache"/.prepare.}
+        kill -0 "${pid%%.*}" 2>/dev/null || stale+=("$work")
+    done
+    ((${#stale[@]})) || return 0
+    take_switch_lock
+    rm -rf "${stale[@]}"
+    release_switch_lock
+}
+
+mkdir -p "$state" "$cache"
+trap 'rm -rf "$cache"/.prepare.$$.*' EXIT
+screen_box=""
+[[ -f $screen_box_file ]] && screen_box=$(<"$screen_box_file")
+compute_cache_salt
 
 case ${1:-} in
---restore)
-    [[ -f $current ]] || exec "$0"
-    apply_wallpaper
+--warm)
+    warm_cache
     exit 0
     ;;
-"") source_image="$(random_wallpaper)" ;;
-*) source_image="$1" ;;
+--if-missing)
+    # Posts no request: at login it must neither cancel a press nor land after one.
+    take_switch_lock
+    if [[ -f $current ]]; then
+        [[ -f $tone ]] || write_tone "$(image_luminance "$current")"
+    else
+        source_image=$(random_wallpaper)
+        switch_to "$source_image"
+    fi
+    release_switch_lock
+    start_warming
+    exit 0
+    ;;
 esac
-[[ -f $source_image ]] || {
-    echo "system-wallpaper: no such image: $source_image" >&2
-    exit 1
-}
 
-mkdir -p "$state"
-# matugen picks the decoder from the extension, so the current wallpaper is always a real JPEG.
-magick "$source_image" -quality 95 "$current"
-apply_wallpaper
-generate_theme
+# Checked before the request is posted: an image that cannot be shown must not
+# cancel the press queued before it.
+if (($#)); then
+    source_image=$(realpath -s -- "$1")
+    [[ -f $source_image ]] || {
+        echo "system-wallpaper: no such image: $source_image" >&2
+        exit 1
+    }
+fi
+claim_switch || exit 0
+if ((!$#)); then
+    source_image=$(random_wallpaper)
+fi
+switch_to "$source_image"
+release_switch_lock
+start_warming

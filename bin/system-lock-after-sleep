@@ -41,5 +41,4 @@ if ! lock_running; then
 fi
 
 sleep 1
-"$(dirname "$(readlink -f "$0")")/system-wallpaper" --restore >/dev/null 2>&1 || true
 "$(dirname "$(readlink -f "$0")")/system-bluetooth-reconnect" >/dev/null 2>&1 &
