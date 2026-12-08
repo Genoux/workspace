@@ -26,7 +26,9 @@ Rectangle {
         anchors.leftMargin: StylePopover.contentPaddingH - row.x
         anchors.verticalCenter: parent.verticalCenter
         size: StyleControl.iconSize
-        source: IconRegistry.streamIcon(row.node?.properties)
+        // VolumePopover keeps a row for every node and shows only the playback
+        // streams; the rest resolve no icon.
+        source: AudioState.isPlaybackStream(row.node) ? IconRegistry.streamIcon(row.node?.properties) : ""
         opacity: row.muted ? StyleTokens.opacityDisabled : 1
     }
 

@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
+import QtQml
 import qs.config
 
 Singleton {
@@ -22,30 +23,29 @@ Singleton {
         return ranks
     }
 
-    // id -> { entry, name, haystack }. Rebuilt only when the installed entry set
-    // changes; joining and lowercasing every desktop entry per keystroke was
-    // the second-largest cost in the filter. Holding the entry here rather than
-    // calling DesktopEntries.byId also makes every consumer's binding depend on
-    // the entry set: a rescan deletes the old DesktopEntry objects, so a cached
-    // array of them left unrefreshed is a segfault the next time a delegate
-    // writes modelData.
-    readonly property var searchIndex: {
-        const index = new Map()
-        for (const entry of DesktopEntries.applications.values) {
-            index.set(entry.id, {
-                entry: entry,
-                name: String(entry.name ?? "").toLowerCase(),
-                haystack: [
-                    entry.name,
-                    entry.genericName,
-                    entry.comment,
-                    entry.id,
-                    ...(entry.keywords ?? []),
-                    ...(entry.categories ?? []),
-                ].join(" ").toLowerCase()
-            })
-        }
-        return index
+    // id -> { entry, name, haystack }. Rebuilt once per scan of the installed
+    // entries; joining and lowercasing every desktop entry per keystroke was the
+    // second-largest cost in the filter, and rebuilding on every change of the
+    // list ran ten times per rescan (IconRegistry.installedApps). A rescan
+    // deletes the DesktopEntry objects it replaced, so a cached array of them
+    // left unrefreshed is a segfault the next time a delegate writes modelData:
+    // applicationsChanged comes after the replacement and before those deletes
+    // (core/desktopentry.cpp onScanCompleted), so the index never holds one.
+    property var searchIndex: new Map()
+
+    function indexInstalledEntries() {
+        searchIndex = new Map(DesktopEntries.applications.values.map((entry) => [entry.id, {
+            entry: entry,
+            name: String(entry.name ?? "").toLowerCase(),
+            haystack: [
+                entry.name,
+                entry.genericName,
+                entry.comment,
+                entry.id,
+                ...(entry.keywords ?? []),
+                ...(entry.categories ?? []),
+            ].join(" ").toLowerCase()
+        }]))
     }
 
     function desktopId(entryId) {
@@ -89,9 +89,8 @@ Singleton {
     // Tier ahead of recency: an app whose NAME opens with the query outranks
     // one that merely mentions it in a category, however recently that one ran.
     // Matching still spans the whole haystack, only the ordering is tiered.
-    function matchTier(entry, terms, normalizedQuery) {
-        const indexed = searchIndex.get(entry.id)
-        if (!indexed || !terms.every((term) => indexed.haystack.includes(term)))
+    function matchTier(indexed, terms, normalizedQuery) {
+        if (!terms.every((term) => indexed.haystack.includes(term)))
             return -1
 
         if (indexed.name.startsWith(normalizedQuery))
@@ -114,28 +113,22 @@ Singleton {
                 .map((indexed) => indexed.entry)
         }
 
-        const matched = []
-        for (const entry of DesktopEntries.applications.values) {
-            const tier = matchTier(entry, terms, normalizedQuery)
-            if (tier < 0)
-                continue
-
-            matched.push({
-                entry: entry,
-                tier: tier,
-                rank: recentRanks.get(entry.id) ?? Number.MAX_SAFE_INTEGER
+        return Array.from(searchIndex.values())
+            .map((indexed) => ({
+                indexed: indexed,
+                tier: matchTier(indexed, terms, normalizedQuery),
+                rank: recentRanks.get(indexed.entry.id) ?? Number.MAX_SAFE_INTEGER
+            }))
+            .filter((match) => match.tier >= 0)
+            .sort((left, right) => {
+                if (left.tier !== right.tier)
+                    return left.tier - right.tier
+                if (left.rank !== right.rank)
+                    return left.rank - right.rank
+                return left.indexed.name.localeCompare(right.indexed.name)
             })
-        }
-
-        matched.sort((left, right) => {
-            if (left.tier !== right.tier)
-                return left.tier - right.tier
-            if (left.rank !== right.rank)
-                return left.rank - right.rank
-            return left.entry.name.localeCompare(right.entry.name)
-        })
-
-        return matched.slice(0, limit).map((match) => match.entry)
+            .slice(0, limit)
+            .map((match) => match.indexed.entry)
     }
 
     function syncFromFile() {
@@ -161,6 +154,16 @@ Singleton {
         command: ["mkdir", "-p", ShellActions.stateDir]
         running: true
     }
+
+    Connections {
+        target: DesktopEntries
+
+        function onApplicationsChanged() {
+            root.indexInstalledEntries()
+        }
+    }
+
+    Component.onCompleted: indexInstalledEntries()
 
     FileView {
         id: historyFile
