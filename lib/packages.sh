@@ -81,6 +81,12 @@ rebuild_packages() {
     rebuild_entries | cut -d' ' -f1
 }
 
+# Where dotfiles-custom builds a rebuild: Arch's recipe, with the sources it
+# downloaded beside it.
+rebuild_directory() {
+    printf '%s/dotfiles/custom/rebuild/%s\n' "${XDG_CACHE_HOME:-$HOME/.cache}" "$1"
+}
+
 # What a rebuild is made from: Arch's version of the package, then the installed
 # version of each library it must match. Any change makes the build stale.
 rebuild_revision() {

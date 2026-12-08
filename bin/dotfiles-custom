@@ -66,7 +66,8 @@ build_owned() {
 # Arch's recipe at the version Arch ships, built against the libraries installed
 # now; packages/rebuild.package says why each one needs it.
 build_rebuild() {
-    local name="$1" revision version directory="$cache/rebuild/$1"
+    local name="$1" revision version directory
+    directory="$(rebuild_directory "$1")"
     shift
     revision="$(rebuild_revision "$name" "$@")"
     [[ $revision == "$(built_commit "rebuild/$name")" ]] && return 0

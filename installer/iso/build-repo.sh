@@ -30,6 +30,18 @@ prepare_sources() {
     rebuild_entries >"$work/src/rebuild.list"
     cp "$dotfiles/lib/packages.sh" "$work/src/packages.sh"
     cp -r "$PACKAGES_DIR/pkgbuilds" "$work/src/pkgbuilds"
+    # The sources this machine downloaded for its own rebuilds, so the ISO
+    # does not need every upstream host up: makepkg still checks each against
+    # the recipe's checksums. On 2026-12-08 quickshell's host was down for hours.
+    local name cached file
+    while read -r name _; do
+        cached="$(rebuild_directory "$name")"
+        mkdir -p "$work/src/rebuild-sources/$name"
+        [[ -d $cached/.git ]] || continue
+        while IFS= read -r file; do
+            cp "$cached/$file" "$work/src/rebuild-sources/$name/"
+        done < <(git -C "$cached" ls-files --others -- ':!out')
+    done < <(rebuild_entries)
     local repository
     while IFS= read -r repository; do
         # The ISO is public: a private repo would publish its code there.
