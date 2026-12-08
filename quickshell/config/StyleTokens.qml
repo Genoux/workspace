@@ -16,14 +16,13 @@ Singleton {
     // through Services.Wallpaper, which follows the swaps.
     readonly property string wallpaperPath: Quickshell.env("HOME") + "/.local/state/dotfiles/wallpaper.jpg"
 
+    // Both ship with the shell (assets/fonts, OFL), since no Arch package
+    // carries either, and reach fontconfig through links.conf, which serves
+    // each of Onest's variable weights as a named style.
     readonly property string fontSans: "Onest"
     // The signature: a display serif kept for the few large moments (the
-    // clock), against Onest everywhere else. Shipped with the shell
-    // (assets/fonts, OFL) since no Arch package carries it.
-    readonly property string fontDisplay: displayFont.name
-    readonly property FontLoader displayFont: FontLoader {
-        source: Qt.resolvedUrl("../assets/fonts/InstrumentSerif-Regular.ttf")
-    }
+    // clock), against Onest everywhere else.
+    readonly property string fontDisplay: "Instrument Serif"
     readonly property string fontMono: "JetBrainsMono Nerd Font Mono"
     readonly property string fontIcon: "JetBrainsMono Nerd Font"
     readonly property string fontEmoji: "Noto Color Emoji"
