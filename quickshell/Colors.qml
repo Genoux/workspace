@@ -34,26 +34,30 @@ Singleton {
     // wallpaper it was made from, so the two fade in together. The colours
     // settle in half the image's time: easing as slowly made the shell look a
     // step behind it.
-    Behavior on base00 { PaletteFade {} }
-    Behavior on base01 { PaletteFade {} }
-    Behavior on base02 { PaletteFade {} }
-    Behavior on base03 { PaletteFade {} }
-    Behavior on base04 { PaletteFade {} }
-    Behavior on base05 { PaletteFade {} }
-    Behavior on base06 { PaletteFade {} }
-    Behavior on base07 { PaletteFade {} }
-    Behavior on base08 { PaletteFade {} }
-    Behavior on base09 { PaletteFade {} }
-    Behavior on base0A { PaletteFade {} }
-    Behavior on base0B { PaletteFade {} }
-    Behavior on base0C { PaletteFade {} }
-    Behavior on base0D { PaletteFade {} }
-    Behavior on base0E { PaletteFade {} }
-    Behavior on base0F { PaletteFade {} }
+    PaletteFade on base00 {}
+    PaletteFade on base01 {}
+    PaletteFade on base02 {}
+    PaletteFade on base03 {}
+    PaletteFade on base04 {}
+    PaletteFade on base05 {}
+    PaletteFade on base06 {}
+    PaletteFade on base07 {}
+    PaletteFade on base08 {}
+    PaletteFade on base09 {}
+    PaletteFade on base0A {}
+    PaletteFade on base0B {}
+    PaletteFade on base0C {}
+    PaletteFade on base0D {}
+    PaletteFade on base0E {}
+    PaletteFade on base0F {}
 
     readonly property int wallpaperFadeDuration: 600
     readonly property int wallpaperHurryDuration: 150
     readonly property int paletteFadeDuration: wallpaperFadeDuration / 2
+    // Set a turn after each file's first load, once its adapter holds the
+    // values: changes before then snap instead of easing from the fallback.
+    property bool paletteLoaded: false
+    property bool toneLoaded: false
 
     // 1 when the wallpaper reads dark, 0 when light, from its mean luminance
     // (written beside the palette by bin/system-wallpaper). Wells lay light on
@@ -62,6 +66,8 @@ Singleton {
     property real wallpaperDarkness: tone.luminance < 0.4 ? 1 : 0
 
     Behavior on wallpaperDarkness {
+        enabled: Colors.toneLoaded
+
         NumberAnimation {
             duration: Colors.paletteFadeDuration
             easing.type: Easing.InOutQuad
@@ -74,6 +80,8 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoaded: Qt.callLater(() => Colors.toneLoaded = true)
+        onLoadFailed: Qt.callLater(() => Colors.toneLoaded = true)
 
         JsonAdapter {
             id: tone
@@ -82,13 +90,16 @@ Singleton {
         }
     }
 
-    // Read before the first frame, so nothing paints in the fallback first.
+    // Read before the first frame and snapped in, so nothing paints in the
+    // fallback first.
     FileView {
         path: Quickshell.env("HOME") + "/.local/state/dotfiles/theme/quickshell-colors.json"
         blockLoading: true
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoaded: Qt.callLater(() => Colors.paletteLoaded = true)
+        onLoadFailed: Qt.callLater(() => Colors.paletteLoaded = true)
 
         // The fallback is a dark teal palette, shown only until matugen has
         // run once on a fresh machine.
