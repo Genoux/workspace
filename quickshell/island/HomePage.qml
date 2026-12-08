@@ -82,6 +82,7 @@ Item {
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.margins: StyleIsland.heroActionInset
+                radius: StyleIsland.heroActionRadius
                 iconSource: IconRegistry.shellIcon("wallpaper")
                 foreground: Colors.base07
                 background: StyleIsland.heroActionFill
@@ -119,7 +120,7 @@ Item {
                 visible: Services.BatteryState.present
                 width: batteryRow.implicitWidth + StyleIsland.heroChipPadding * 2
                 height: batteryRow.implicitHeight + StyleIsland.heroChipPadding * 2
-                radius: StyleTokens.radiusSm
+                radius: StyleIsland.heroActionRadius
                 color: StyleIsland.heroActionFill
 
                 Row {

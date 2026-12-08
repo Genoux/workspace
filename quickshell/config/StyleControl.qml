@@ -78,11 +78,10 @@ Singleton {
     // to grab, with the label and value inside it.
     readonly property int levelBarHeight: 44
     readonly property int levelBarRadius: StyleTokens.radiusMd
-    // The fill stacks on the track: 3% under 4% comes to the dock's 7%, so a
-    // full bar is the same tone as the dock and the cards beside it, and the
-    // empty part a shade lighter than the island.
-    readonly property color levelBarTrack: Qt.rgba(1, 1, 1, 0.02)
-    readonly property color levelBarFill: Qt.rgba(1, 1, 1, 0.03)
+    // The fill stacks on the track, both the resting well, so the filled part
+    // reads a clear step deeper.
+    readonly property color levelBarTrack: StyleTokens.alphaLight
+    readonly property color levelBarFill: StyleTokens.alphaLight
     readonly property int levelBarPadding: StyleTokens.space16
     readonly property int levelBarHandleWidth: 3
     readonly property int levelBarHandleHeight: 20

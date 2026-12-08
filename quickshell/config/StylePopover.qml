@@ -42,14 +42,23 @@ Singleton {
     // A system right-click menu stays compact, like every other app's menu.
     readonly property int contextMenuFontSize: StyleTokens.fontSizeSm
     readonly property int contextMenuPaddingH: StyleTokens.space12
-    // Concentric with the row hover: the fill sits `padding` in from every
-    // edge, so the surface's corner is the row's corner plus that inset.
-    readonly property int contextMenuRadius: listRowRadius + padding
+    // A menu is a card and its rows are controls (StyleTokens' role radii);
+    // the panel radius on 28px rows read as a stack of pills.
+    readonly property int contextMenuRadius: StyleTokens.radiusMd
+    // Concentric: the row fill sits `padding` in from the menu's edge.
+    readonly property int contextMenuRowRadius: contextMenuRadius - padding
+    // No layer rule matches it, so a menu is not xray: it blurs the window it
+    // opens over and wears the dense surface, plain against whatever is there.
+    readonly property string contextMenuNamespace: "quickshell-menu"
     // Hover must rest this long before a submenu opens or closes, so a diagonal
     // move from a row toward its submenu does not cross a neighbour and swap it.
     readonly property int contextMenuSubmenuDelay: 180
-    // A submenu tucks under its parent's edge instead of butting against it.
-    readonly property int contextMenuSubmenuOverlap: StyleTokens.space4
+    // Each menu is its own card with its own shadow; overlapped, the two
+    // shadows and rims tangled into one smudged edge.
+    readonly property int contextMenuSubmenuGap: StyleTokens.space4
+    // The check before a label and the chevron after it.
+    readonly property int contextMenuGlyphSize: 14
+    readonly property int contextMenuGlyphGap: StyleTokens.space6
 
     // Weather popover — the hero and stats bands are taller than a list row
     // because each holds stacked figures rather than a single line. Both are
@@ -70,7 +79,7 @@ Singleton {
 
     // Forecast range bar geometry
     readonly property int forecastBarHeight: 6
-    readonly property int forecastBarRadius: 3
+    readonly property int forecastBarRadius: forecastBarHeight / 2
     // "Now" marker on today's range bar — a tick that crosses the bar rather
     // than a ringed dot. Qt Quick strokes small rounded rects badly (the inner
     // edge of border.width does not antialias), so the marker is drawn as a
@@ -142,6 +151,17 @@ Singleton {
     // 52 rather than the 44 the rows were born at: a 14px title over a 12px
     // detail needs the air to read as a row, not as a block of text.
     readonly property int listRowHeight: 52
+    // The More page's tiles (MorePage.qml). A wide tile's glyph circle fills
+    // its height less this inset, as Tahoe's do, so the inset is equal round
+    // the circle. Tighter than this, the circle grew wide enough to crowd a
+    // label like "Clipboard" against the tile's right end.
+    readonly property int morePadding: StyleTokens.space12
+    // Between the circle and its label, and the room left after the label.
+    readonly property int moreLabelGap: StyleTokens.space8
+    // The large tile's content stands further in: it is text, not a circle.
+    readonly property int moreLargePadding: StyleTokens.space16
+    readonly property int moreIconSize: 24
+    readonly property int moreDaySize: StyleTokens.fontSizeXl
     // Every list row's text: a title a step above body, its detail at body.
     // 12 over 11 read cramped and failed at arm's length (2026-12-07).
     readonly property int rowTitleSize: StyleTokens.fontSizeMd
@@ -157,7 +177,7 @@ Singleton {
     readonly property int rowGlyphWellSize: 36
     // The concentric radius alone came to 4 at this inset and read square; a
     // well takes the thumbnail floor like a picture in the same slot.
-    readonly property int rowGlyphWellRadius: StyleTokens.thumbnailRadius(rowGlyphWellSize, listRowRadius - (listRowHeight - rowGlyphWellSize) / 2)
+    readonly property int rowGlyphWellRadius: StyleTokens.innerRadius(listRowRadius, (listRowHeight - rowGlyphWellSize) / 2)
     readonly property int listRowInset: StyleTokens.space8
     readonly property int listRowSpacing: StyleTokens.space2
     readonly property int listMaxHeight: 300
@@ -196,15 +216,13 @@ Singleton {
     readonly property int systemProcessValueWidth: 46
     readonly property int systemProcessListHeight: systemProcessRowHeight * systemProcessRowCount + StyleTokens.space8
 
-    readonly property int systemInfoWidth: 420
-    readonly property int systemInfoHeroHeight: 208
+    readonly property int systemInfoWidth: panelWidth
+    readonly property int systemInfoHeroHeight: 152
     readonly property int systemInfoLabelWidth: 64
     readonly property int systemInfoLabelGap: StyleTokens.space16
     readonly property int systemInfoRowPadding: StyleTokens.space6
-    // Hero to first row, and hardware to software: the second is wider, so the
-    // two runs read as groups without a heading.
+    // The Updates panel's status card to its first row.
     readonly property int systemInfoListGap: StyleTokens.space10
-    readonly property int systemInfoGroupGap: StyleTokens.space16
 
     // The Updates panel: a status card that answers "am I current?" and holds
     // the one action, then the details as label-value rows reusing the

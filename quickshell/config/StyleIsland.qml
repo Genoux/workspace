@@ -39,7 +39,7 @@ Singleton {
     readonly property int compactSpacing: StyleTokens.space6
     readonly property int activityArtSize: 18
     readonly property int activityArtInset: (compactHeight - activityArtSize) / 2
-    readonly property int activityArtRadius: StyleTokens.thumbnailRadius(activityArtSize, compactRadius - activityArtInset)
+    readonly property int activityArtRadius: StyleTokens.innerRadius(compactRadius, activityArtInset)
     // The recording island floats this far off the main one's flank: close
     // enough to read as its companion, apart enough to read as a second shape.
     readonly property int companionGap: StyleTokens.space4
@@ -55,12 +55,12 @@ Singleton {
     // as concentrically as the dock's tabs fill their track.
     readonly property int workspaceChipInset: StyleTokens.space4
     readonly property int workspaceChipSize: compactHeight - workspaceChipInset * 2
-    readonly property int workspaceChipRadius: StyleTokens.radiusSm
+    readonly property int workspaceChipRadius: StyleTokens.innerRadius(compactRadius, workspaceChipInset)
     // Open, the chips nearly touch: their own padding already separates one
     // workspace's icons from the next, wider than icons within one chip.
     readonly property int workspaceChipGap: StyleTokens.space2
     readonly property int workspaceOpenPaddingH: workspaceChipInset - workspaceChipGap / 2
-    readonly property int workspaceIconSize: StyleControl.iconSize
+    readonly property int workspaceIconSize: StyleTray.iconSize
     // Snappier than the island's own resize: a hover reveal is a glance, and a
     // long ease-out tail on a small shape only reads as lag.
     readonly property int workspaceRevealDuration: 180
@@ -100,9 +100,6 @@ Singleton {
     // Expanded layout. The island is one width for every page, so it never
     // resizes sideways, and a page's full-width rules reach its edges.
     readonly property int pageWidth: StylePopover.panelWidth
-    // Search and About want room; the footer menu keeps its own width and stays
-    // centred under them.
-    readonly property int wideWidth: 420
     // The footer menu: a rounded track of rounded-square tabs. The track floats off the
     // island's edge by `edgeInset` and pads its tabs by `footerTrackPadding` on
     // all four sides. Only one tab is ever lit, so the gap between tabs is never
@@ -149,17 +146,19 @@ Singleton {
     readonly property int pagePaddingTop: padding
     readonly property int pagePaddingBottom: dockGap - footerInset
     readonly property int footerTrackRadius: fillRadius
-    readonly property int footerTabRadius: StyleTokens.radiusSm
+    readonly property int footerTabRadius: StyleTokens.innerRadius(footerTrackRadius, footerTrackPadding)
     // Shape motion. A shape that changes size tenfold needs longer than the
     // 100ms a popover spends scaling one percent. Opening overshoots slightly,
     // which is what reads as a spring. Nothing else does: a page that resizes
     // an open island, or the way back to the pill, takes a plain ease-out,
     // because an overshoot on a shrinking shape is a visible dip.
     readonly property int morphDuration: 400
-    // About three frames at 60 Hz: long enough for both blur layers to commit.
-    readonly property int blurHandoverDelay: 50
     // How far the island grows before its tint is fully the open one.
     readonly property int openTintRange: 160
+    // How far the island grows before its own wallpaper has fully given way to
+    // the live blur: the shortest alert's growth, so no alert comes to rest
+    // showing both at once.
+    readonly property int backdropFadeRange: alertPadding * 2 + alertIconSize - compactHeight
     readonly property int morphEasing: Easing.OutBack
     readonly property real morphOvershoot: 0.7
     readonly property int collapseDuration: 340
@@ -309,31 +308,27 @@ Singleton {
     readonly property int heroPadding: padding
     // Decoded for the widest page that shows the wallpaper, at the 2x scale Qt
     // renders the shell at.
-    readonly property int heroImageWidth: wideWidth * 2
+    readonly property int heroImageWidth: pageWidth * 2
     readonly property color heroScrim: Qt.rgba(0, 0, 0, 0.5)
     // The hero's corner chips (wallpaper action, battery): dark, since they sit
     // on the bright upper half the scrim leaves alone.
     readonly property int heroActionInset: StyleTokens.space6
+    readonly property int heroActionRadius: StyleTokens.innerRadius(heroRadius, heroActionInset)
     // The battery chip pads its content the same on all four sides.
     readonly property int heroChipPadding: StyleTokens.space6
-    // The open island's cards (media, dock track): a faint lift, so they sit
-    // in the glass rather than as grey slabs on it.
-    readonly property color cardFill: Qt.rgba(1, 1, 1, 0.03)
-    readonly property color cardHoverFill: StyleTokens.alphaLight
+    // The open island's cards (media, dock track): the resting well, the same
+    // tone as a level bar's empty track beside them.
+    readonly property color cardFill: StyleTokens.alphaLight
+    readonly property color cardHoverFill: StyleTokens.alphaActive
     readonly property color heroActionFill: heroScrim
     readonly property color heroActionHoverFill: Qt.rgba(0, 0, 0, 0.7)
-    // Long enough for a wallpaper write to finish, and for a swap that never
-    // lands to give the button back.
-    readonly property int wallpaperSettleDelay: 300
-    // A new wallpaper fades in over the old one: long enough to read as a
-    // crossfade rather than a flicker.
-    readonly property int wallpaperCrossfadeDuration: 400
+    // A swap that never lands gives the wallpaper button back after this.
     readonly property int wallpaperSwapTimeout: 15000
     readonly property real heroScrimStart: 0.35
     readonly property real heroDateOpacity: 0.8
     readonly property int clockLetterSpacing: -1
     readonly property int miniArtSize: 40
-    readonly property int miniArtRadius: StyleTokens.thumbnailRadius(miniArtSize, fillRadius - fillInset)
+    readonly property int miniArtRadius: StyleTokens.innerRadius(fillRadius, fillInset)
     readonly property int heroWeatherIconSize: StyleControl.iconSize
     // Media page
     // Laid out like the iPhone's expanded Now Playing: art and two lines of
@@ -346,7 +341,7 @@ Singleton {
     readonly property int waveformBarSpacing: StyleTokens.space2
     readonly property int waveformHeight: 12
     // The media page's art sits in the island's top-left corner.
-    readonly property int artRadius: StyleTokens.thumbnailRadius(artSize, expandedRadius - pagePaddingH)
+    readonly property int artRadius: StyleTokens.innerRadius(expandedRadius, pagePaddingH)
     readonly property int mediaScrubberGap: StyleTokens.space20
     readonly property int mediaTransportGap: StyleTokens.space8
     readonly property int transportIconSize: StyleControl.iconSizeSm
@@ -363,9 +358,8 @@ Singleton {
     readonly property int positionPollInterval: 1000
     // Tiles sit as far apart as they sit from the island's edge.
     readonly property int tileGridGap: edgeInset
-    // The More page's welled tiles: four across fills the page in two even rows.
     readonly property int moreColumns: 4
-    readonly property int moreRowGap: StyleTokens.space16
+    readonly property int moreRows: 3
 
     FileView {
         id: spacingFile

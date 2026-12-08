@@ -34,7 +34,7 @@ Item {
 
                 width: rows.width
                 height: StyleIsland.sourceRowHeight
-                radius: StyleTokens.radiusMd
+                radius: StyleIsland.fillRadius
                 color: rowArea.containsMouse ? StyleTokens.alphaActive : modelData === Services.MediaPlayers.player ? StyleTokens.alphaLight : StyleTokens.transparent
 
                 Behavior on color {
@@ -52,7 +52,7 @@ Item {
                     ArtImage {
                         Layout.preferredWidth: StyleIsland.sourceArtSize
                         Layout.preferredHeight: StyleIsland.sourceArtSize
-                        radius: StyleTokens.thumbnailRadius(StyleIsland.sourceArtSize, sourceRow.radius - StyleIsland.fillInset)
+                        radius: StyleTokens.innerRadius(sourceRow.radius, StyleIsland.fillInset)
                         source: Services.MediaPlayers.artUrl(sourceRow.modelData)
                         isIcon: Services.MediaPlayers.isSiteIcon(sourceRow.modelData)
                     }

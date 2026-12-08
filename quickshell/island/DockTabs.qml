@@ -91,7 +91,7 @@ Item {
                     id: icon
 
                     anchors.fill: parent
-                    iconSource: IconRegistry.filled(root.iconFor(tab.modelData))
+                    iconSource: root.iconFor(tab.modelData)
                     foreground: tab.selected ? StyleControl.chipContent : Colors.base04
                     hoverBackground: StyleTokens.transparent
                     minimumWidth: 0
