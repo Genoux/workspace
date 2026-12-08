@@ -23,13 +23,21 @@ Singleton {
         root.refreshed(notification)
     }
 
+    // Quickshell 0.3.2 closes a notification on its own when one of its
+    // actions is invoked or its app withdraws it, and refuses a second close
+    // ("Cannot close destroyed notification"). Its `tracked` stays true after
+    // an app's withdrawal, so the server's own list is the test.
+    function isOpen(notification) {
+        return notification !== null && notification !== undefined && root.notifications.includes(notification)
+    }
+
     function dismiss(notification) {
-        if (notification)
+        if (isOpen(notification))
             notification.dismiss()
     }
 
     function expire(notification) {
-        if (notification)
+        if (isOpen(notification))
             notification.expire()
     }
 
