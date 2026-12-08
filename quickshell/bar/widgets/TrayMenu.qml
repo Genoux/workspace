@@ -5,7 +5,7 @@ import qs.config
 // The tray item's own DBus menu, presented as a system context menu: sized to
 // its widest entry rather than filling a panel, and tight rows. See
 // ContextMenuPopup for why this is not a bar widget panel.
-PopoverPanel {
+ContextMenuPanel {
     id: root
 
     property var trayItem: null
@@ -15,9 +15,6 @@ PopoverPanel {
     property real originY: 0
 
     signal closeRequested()
-
-    fitContent: true
-    radius: StylePopover.contextMenuRadius
 
     TrayMenuRows {
         menu: root.trayItem ? root.trayItem.menu : null

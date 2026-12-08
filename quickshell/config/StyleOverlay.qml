@@ -13,14 +13,19 @@ Singleton {
     // wallpaper retints every surface; one number here moves every surface of
     // that kind.
     readonly property color glassTint: Colors.base00
-    // Anything floating over windows: panels, menus, the launcher, the OSD,
-    // the open island, the lock card. Its blur sees the windows, so it needs
+    // Anything floating over windows: panels, the launcher, the OSD, the open
+    // island, the lock card. Its blur sees the windows, so it needs
     // enough body that a white one cannot wash its text out.
     readonly property real floatingOpacity: 0.6
     // The closed island and its pills, on their own blurred wallpaper.
     readonly property real islandOpacity: 0.3
     // The rail's cards, standing on the rail's own strip of wallpaper.
     readonly property real railOpacity: 0.15
+    // A context menu, over whatever window it opens on. At floatingOpacity the
+    // wallpaper's tint buried the window and the menu read as a hole through
+    // to the wallpaper; at railOpacity its text washed out over a light window
+    // (compared side by side over a live window, 2026-12-08).
+    readonly property real menuOpacity: 0.35
 
     readonly property color floating: Qt.alpha(glassTint, floatingOpacity)
     readonly property color island: Qt.alpha(glassTint, islandOpacity)
