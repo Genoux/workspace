@@ -192,9 +192,7 @@ Singleton {
     readonly property int listRowExpandedHeight: listRowHeight + fieldHeight + StyleTokens.space8
 
     // Sound popover — a level band above the list of devices it applies to, with
-    // a segmented control choosing which domain the panel is showing. The band is
-    // taller than a menu row because it stacks a label over a full-width control.
-    readonly property int levelBandHeight: 52
+    // a segmented control choosing which domain the panel is showing.
     // The header rule has ~16px of air above it, from the title centred in a 48px
     // header. Matching that below stops the rule reading as the tab bar's own
     // underline and lets it close the header instead.

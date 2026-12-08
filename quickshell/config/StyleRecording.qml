@@ -9,7 +9,6 @@ import QtQuick
 // read the same under every wallpaper palette.
 Singleton {
     readonly property int pulseDuration: 1000
-    readonly property int expandDuration: StyleTokens.motionFeedbackDuration
     readonly property int dotSize: 8
     readonly property real breatheLow: 0.45
     readonly property color signal: "#FF453A"
