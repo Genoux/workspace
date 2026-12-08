@@ -804,21 +804,21 @@ PanelWindow {
 
     BackgroundEffect.blurRegion: Region {
         item: (root.openGlass || surface.windowCover > 0) && !root.slidOut ? morphBlur : null
-        radius: surface.radius - StyleTokens.borderWidth
+        radius: StyleTokens.innerRadius(surface.radius, StyleTokens.borderWidth)
 
         Region {
             item: trayPill.windowCover > 0 && trayVeil.visible && !root.slidOut ? trayBlur : null
-            radius: trayPill.radius - StyleTokens.borderWidth
+            radius: StyleTokens.innerRadius(trayPill.radius, StyleTokens.borderWidth)
         }
 
         Region {
             item: recordingPill.windowCover > 0 && recordingVeil.visible && !root.slidOut ? recordingBlur : null
-            radius: recordingPill.radius - StyleTokens.borderWidth
+            radius: StyleTokens.innerRadius(recordingPill.radius, StyleTokens.borderWidth)
         }
 
         Region {
             item: workspacesPill.windowCover > 0 && workspacesVeil.visible && !root.slidOut ? workspacesBlur : null
-            radius: workspacesPill.radius - StyleTokens.borderWidth
+            radius: StyleTokens.innerRadius(workspacesPill.radius, StyleTokens.borderWidth)
         }
     }
 

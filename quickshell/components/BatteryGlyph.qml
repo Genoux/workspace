@@ -36,7 +36,7 @@ Item {
             y: root.fillInset
             height: parent.height - root.fillInset * 2
             width: Math.max(height / 2, Math.round((parent.width - root.fillInset * 2) * Math.max(0, Math.min(1, root.level))))
-            radius: body.radius - root.fillInset
+            radius: StyleTokens.innerRadius(body.radius, root.fillInset)
             color: root.charging ? Colors.base0B : root.tint
         }
     }

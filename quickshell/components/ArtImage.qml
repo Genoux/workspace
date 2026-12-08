@@ -49,7 +49,7 @@ Item {
 
         anchors.fill: parent
         anchors.margins: root.inset
-        radius: Math.max(0, root.radius - root.inset)
+        radius: StyleTokens.innerRadius(root.radius, root.inset)
         visible: false
     }
 
