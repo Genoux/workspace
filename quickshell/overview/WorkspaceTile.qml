@@ -20,13 +20,15 @@ Item {
     }
 
     // Decoded once at screen size and shared through the pixmap cache by
-    // every tile; the revision query makes a wallpaper swap, which rewrites
-    // this same path, a new cache entry.
+    // every tile, which shows it at a quarter of that, hence the mipmaps;
+    // the revision query makes a wallpaper swap, which rewrites this same
+    // path, a new cache entry.
     Image {
         anchors.fill: parent
         source: `file://${StyleTokens.wallpaperPath}?revision=${root.wallpaperRevision}`
         sourceSize: root.screenSize
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
+        mipmap: true
     }
 }
