@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import qs.components
 import qs.config
 import qs.services as Services
 
@@ -50,7 +51,7 @@ PanelWindow {
     // The tile the zoom runs from and into.
     property int zoomIndex: 0
     // 0 is that tile filling the screen, 1 is the whole grid.
-    property real progress: 0
+    property alias progress: zoom.value
     // Input taken; true from the request until the zoom-in ends.
     property bool displayed: false
     // Drawn on screen; false through the prime, so the first frame is current.
@@ -118,11 +119,10 @@ PanelWindow {
     }
 
     function open() {
-        closing.stop()
         displayed = true
         // Reopened during the zoom-in: zoom back out from where it is.
         if (shown) {
-            opening.restart()
+            zoom.animate(1, StyleOverview.zoomOutDuration)
             return
         }
 
@@ -145,11 +145,10 @@ PanelWindow {
             return
         }
 
-        opening.stop()
         const ownsTarget = Services.Overview.targetMonitor === root.monitor?.name
         const target = ownsTarget ? indexOf(Services.Overview.targetWorkspace) : -1
         zoomIndex = target >= 0 ? target : Math.max(0, indexOf(activeId))
-        closing.restart()
+        zoom.animate(0, StyleOverview.zoomInDuration)
     }
 
     function finishClose() {
@@ -227,34 +226,23 @@ PanelWindow {
 
             stop()
             root.shown = true
-            opening.restart()
+            zoom.animate(1, StyleOverview.zoomOutDuration)
         }
     }
 
-    // No `from`: an interrupted open or close continues from where it is.
+    // An interrupted open or close continues from where it is.
     // No fade at either end: the first and last frames are the
     // zoom tile filling the screen, which is what is on screen.
-    NumberAnimation {
-        id: opening
+    WindowFrameAnimation {
+        id: zoom
 
-        target: root
-        property: "progress"
-        to: 1
-        duration: StyleOverview.zoomOutDuration
+        window: content.Window.window
         easing.type: Easing.BezierSpline
         easing.bezierCurve: StyleOverview.zoomCurve
-    }
-
-    NumberAnimation {
-        id: closing
-
-        target: root
-        property: "progress"
-        to: 0
-        duration: StyleOverview.zoomInDuration
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: StyleOverview.zoomCurve
-        onFinished: root.finishClose()
+        onFinished: {
+            if (root.progress === 0)
+                root.finishClose()
+        }
     }
 
     // A swap writes the new wallpaper over the same path; decoding on the
