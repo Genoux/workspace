@@ -51,7 +51,8 @@ image_luminance() {
 # The shell lays light wells on a dark wallpaper and dark ones on a light one (Colors.qml).
 write_tone() {
     mkdir -p "$state/theme"
-    printf '{ "luminance": %s }\n' "$1" >"$tone"
+    printf '{ "luminance": %s }\n' "$1" >"$tone.next"
+    mv "$tone.next" "$tone"
 }
 
 # Greyscale wallpapers get a monochrome scheme; tonal-spot invents colors otherwise.
@@ -65,9 +66,12 @@ color_scheme() {
 
 # What an entry is made with besides its image: this script, the screen box
 # its display copy covers, the matugen config, and the matugen binary, whose
-# scoring can change between versions.
+# scoring can change between versions. The config counts by its content: a
+# checkout rewrites it unchanged, and its new mtime threw every entry away.
 compute_cache_salt() {
-    cache_salt="$prepare_version $screen_box $(stat -L -c '%s %Y' "$matugen_config" "$(command -v matugen)")"
+    local config_digest
+    config_digest=$(sha1sum <"$matugen_config")
+    cache_salt="$prepare_version $screen_box ${config_digest%% *} $(stat -L -c '%s %Y' "$matugen")"
 }
 
 # By the file rather than its path, which differs as the same image is reached
@@ -214,6 +218,10 @@ warm_cache() {
     release_switch_lock
 }
 
+matugen=$(command -v matugen) || {
+    echo "system-wallpaper: matugen is not installed" >&2
+    exit 1
+}
 mkdir -p "$state" "$cache"
 trap 'rm -rf "$cache"/.prepare.$$.*' EXIT
 screen_box=""
