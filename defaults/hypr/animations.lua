@@ -1,7 +1,7 @@
 hl.layer_rule({
   name = "no-anim-quickshell-popover",
   no_anim = true,
-  match = { namespace = "^(quickshell-popover|quickshell-island|quickshell-island-open|launcher)$" },
+  match = { namespace = "^(quickshell-popover|quickshell-island|launcher|quickshell-rail)$" },
 })
 
 -- Hyprland's layersIn slide moved the wallpaper in from below on every login,

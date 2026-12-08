@@ -13,6 +13,7 @@ import qs.lock
 import qs.notifications
 import qs.osd
 import qs.overview
+import qs.rail
 import qs.services as Services
 import qs.wallpaper
 
@@ -171,6 +172,32 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "rail"
+
+        function toggle(): void {
+            Services.SideRail.toggle()
+        }
+
+        function open(pageId: string): void {
+            Services.SideRail.requestPage(pageId)
+        }
+    }
+
+    // Built only while the rail is on, so the island mode pays nothing for it.
+    LazyLoader {
+        active: Services.SideRail.railMounted
+
+        Variants {
+            model: Quickshell.screens
+
+            SideRailWindow {
+                required property var modelData
+                screen: modelData
+            }
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -180,8 +207,9 @@ ShellRoot {
         }
     }
 
+    // Rail mode swaps the island out entirely, reserved space and all.
     Variants {
-        model: Quickshell.screens
+        model: Services.SideRail.islandMounted ? Quickshell.screens : []
 
         Island {
             required property var modelData

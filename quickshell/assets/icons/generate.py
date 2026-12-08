@@ -92,6 +92,7 @@ ICONS = {
     "view-reveal": "Eye",
     "audio-headphones": "Headphones",
     "audio-speakers": "Speaker 2",
+    "sidebar-show": "Panel Left",
 }
 
 
