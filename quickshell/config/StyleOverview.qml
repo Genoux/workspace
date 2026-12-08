@@ -89,7 +89,7 @@ Singleton {
     // only felt wrong through the per-frame relayout's stutter.
     readonly property int zoomOutDuration: 300
     readonly property int zoomInDuration: 300
-    readonly property var zoomCurve: [0.05, 0.7, 0.1, 1, 1, 1]
+    readonly property var zoomCurve: StyleTokens.md3DecelCurve
     // The zoom tile's captures restart as the overview is asked for, and its first
     // frame waits until each has a current frame, checked every poll, for at
     // most the timeout. A 50ms fixed wait still showed the last opening's frame.

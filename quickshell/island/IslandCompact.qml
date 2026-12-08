@@ -86,7 +86,8 @@ Item {
         }
 
         Widgets.CavaVisualizer {
-            anchors.centerIn: parent
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
             active: root.player ? root.player.isPlaying : false
         }
     }
