@@ -76,7 +76,7 @@ hl.layer_rule({ name = "quickshell-overview", no_anim = true, match = { namespac
 hl.layer_rule({ name = "component-gallery", blur = true, ignore_alpha = 0.3, no_anim = true, match = { namespace = "^(component-gallery)$" } })
 
 
-hl.layer_rule({ name = "capture-preview", blur = true, ignore_alpha = 0.3, animation = "slide", match = { namespace = "^(capture-preview)$" } })
+hl.layer_rule({ name = "capture-preview", animation = "slide", match = { namespace = "^(capture-preview)$" } })
 hl.window_rule({ name = "offhand-console", float = true, match = { class = "^(offhand-console)$" } })
 hl.layer_rule({ name = "offhand-overlay", blur = true, blur_popups = true, ignore_alpha = 0.1, animation = "fade", match = { namespace = "^(offhand-overlay)$" } })
 
