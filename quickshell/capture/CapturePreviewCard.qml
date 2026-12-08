@@ -121,7 +121,7 @@ GlassSurface {
     ClippingRectangle {
         anchors.fill: parent
         anchors.margins: StyleTokens.borderWidth
-        radius: root.radius - StyleTokens.borderWidth
+        radius: StyleTokens.innerRadius(root.radius, StyleTokens.borderWidth)
         color: StyleTokens.transparent
 
         Image {
