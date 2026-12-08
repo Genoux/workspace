@@ -171,6 +171,8 @@ Item {
             sourceItem: root.snapshotSource
             live: false
             textureSize: root.snapshotSize
+            // Shrunk as far as the captures it stands in for.
+            mipmap: true
         }
     }
 
@@ -190,11 +192,16 @@ Item {
         // behind the overview show through. The layer is blended like any
         // item. Sized to the buffer, not the item, or the zoom scales a
         // quarter-size texture up 4x at the very frame it meets the screen.
+        // Smooth and mipmapped, as the grid shows it at a quarter of that:
+        // a layer samples nearest by default, which aliases a texture shrunk
+        // so far, and the aliasing changes with every frame of the zoom.
         ScreencopyView {
             captureSource: root.toplevel.wayland
             live: root.live
             layer.enabled: true
             layer.textureSize: sourceSize
+            layer.smooth: true
+            layer.mipmap: true
         }
     }
 
