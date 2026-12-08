@@ -1,10 +1,8 @@
 """Write the shell's symbolic icons from Microsoft's Fluent UI System Icons (MIT).
 
-Every Fluent icon is drawn as a pair, Regular and Filled, on the same grid, so
-the shell can use both without the two reading as different sets: Regular goes
-to assets/icons, Filled to assets/icons/filled. Run with
-`python3 quickshell/assets/icons/generate.py`; it downloads from the pinned
-commit, so a rerun writes the same files.
+Every glyph is Fluent's Regular cut, written to assets/icons, except the few in
+ALWAYS_FILLED. Run with `python3 quickshell/assets/icons/generate.py`; it
+downloads from the pinned commit, so a rerun writes the same files.
 """
 
 import urllib.parse
@@ -16,7 +14,7 @@ SOURCE = f"https://raw.githubusercontent.com/microsoft/fluentui-system-icons/{CO
 # The 20px cut is drawn for the sizes the shell renders at (16 to 24).
 SIZE = 20
 # An outlined triangle or dot reads as hollow, not as a control, so transport
-# and the record mark take their filled form in both folders. So does the X:
+# and the record mark take their filled form. So does the X:
 # Regular's hairline cross read as too big and too faint for a close control.
 ALWAYS_FILLED = {"play", "pause", "stop", "previous", "next", "record", "dismiss"}
 
@@ -96,9 +94,9 @@ ICONS = {
 }
 
 
-def fetch(folder: str, style: str) -> str:
+def fetch(folder: str) -> str:
     name = folder.lower().replace(" ", "_")
-    style = "filled" if name in ALWAYS_FILLED else style
+    style = "filled" if name in ALWAYS_FILLED else "regular"
     url = f"{SOURCE}/{urllib.parse.quote(folder)}/SVG/ic_fluent_{name}_{SIZE}_{style}.svg"
     with urllib.request.urlopen(url) as response:
         return response.read().decode()
@@ -106,12 +104,9 @@ def fetch(folder: str, style: str) -> str:
 
 def main() -> None:
     target = Path(__file__).parent
-    filled = target / "filled"
-    filled.mkdir(exist_ok=True)
     for icon, folder in ICONS.items():
-        (target / f"{icon}-symbolic.svg").write_text(fetch(folder, "regular"))
-        (filled / f"{icon}-symbolic.svg").write_text(fetch(folder, "filled"))
-    print(f"{len(ICONS)} icon pairs in {target}")
+        (target / f"{icon}-symbolic.svg").write_text(fetch(folder))
+    print(f"{len(ICONS)} icons in {target}")
 
 
 if __name__ == "__main__":

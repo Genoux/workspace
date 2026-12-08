@@ -361,15 +361,13 @@ borders. Preserve full rounding on floating panels so all four edges read cleanl
 
 ## Icons
 
-One set, Microsoft's Fluent UI System Icons at their 20px cut, written by
-`assets/icons/generate.py` from a pinned commit. Fluent draws every glyph as a
-pair on one grid: Regular in `assets/icons/`, Filled in `assets/icons/filled/`.
-The dock wears Filled (`IconRegistry.filled`), everything else Regular, so the
-navigation reads as solid and the content as light without mixing two sets.
-Transport and the record mark are Filled everywhere, since an outlined triangle
-reads as hollow. Material Symbols, filled and then outlined, read too heavy and
-then too generic (2026-12-07). A
-theme icon is a fallback for an app's own artwork only; a shell glyph that
+One set, Microsoft's Fluent UI System Icons at their 20px cut, written to
+`assets/icons/` by `assets/icons/generate.py` from a pinned commit. Every glyph
+is Regular, the dock included (2026-12-08; a Filled dock was tried the day
+before). Transport, the record mark and the close X are Filled, since an
+outlined triangle reads as hollow and Regular's hairline X as faint. Material
+Symbols, filled and then outlined, read too heavy and then too generic
+(2026-12-07). A theme icon is a fallback for an app's own artwork only; a shell glyph that
 falls through to Adwaita draws on a 16-unit grid with padding and reads a size
 smaller than its neighbours (the wired-network tab did).
 
