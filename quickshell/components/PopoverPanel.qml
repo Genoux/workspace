@@ -18,6 +18,7 @@ Item {
     // edge to edge.
     property bool embedded: false
     property int radius: StyleTokens.radiusPanel
+    property real restOpacity: StyleOverlay.floatingOpacity
     // An embedded page that ends on its own bottom edge (a list that scrolls to
     // the island's footer, or a page with its own inset) opts out of the air the
     // island otherwise leaves beneath a page's last row.
@@ -96,7 +97,12 @@ Item {
 
     opacity: embedded || displaying ? 1 : 0
     enabled: active
-    transformOrigin: Item.Bottom
+
+    // Only the content scales. A blur region is measured from its item's
+    // geometry and not re-measured when an ancestor's scale animates, so a
+    // scaled glass kept the blur of its smallest frame, short of its edges,
+    // and the unblurred strip read as a border.
+    property real revealScale: 1
 
     // The pulse acknowledges the panel changing shape. A tab or month change
     // that leaves it exactly the same size has nothing to acknowledge, and a 1%
@@ -106,7 +112,7 @@ Item {
     function pulseOnResize() {
         if (embedded || !active || !displaying || panelMotion.running || panelExit.running)
             return;
-        scale = StylePopover.panelStartScale;
+        revealScale = StylePopover.panelStartScale;
         panelMotion.restart();
     }
 
@@ -126,7 +132,7 @@ Item {
             panelExit.stop();
             displaying = true;
             if (!reopening) {
-                scale = StylePopover.panelStartScale;
+                revealScale = StylePopover.panelStartScale;
             }
             panelMotion.restart();
         } else {
@@ -163,7 +169,7 @@ Item {
         id: panelMotion
 
         target: panel
-        property: "scale"
+        property: "revealScale"
         to: 1
         duration: StylePopover.panelMotionDuration
         easing.type: StylePopover.panelMotionEasing
@@ -173,7 +179,7 @@ Item {
         id: panelExit
 
         target: panel
-        property: "scale"
+        property: "revealScale"
         to: StylePopover.panelExitScale
         duration: StylePopover.panelExitDuration
         easing.type: StylePopover.panelExitEasing
@@ -197,6 +203,7 @@ Item {
     GlassSurface {
         id: surface
 
+        restOpacity: panel.restOpacity
         visible: !panel.embedded
         anchors.fill: parent
         radius: panel.radius
@@ -211,8 +218,8 @@ Item {
         y: chromePadding
         width: parent.width - chromePadding * 2
         height: parent.height - chromePadding * 2 - bottomInset
-
-
+        scale: panel.revealScale
+        transformOrigin: Item.Bottom
     }
 
 }

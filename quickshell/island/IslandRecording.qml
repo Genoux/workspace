@@ -11,8 +11,6 @@ import qs.services as Services
 GlassSurface {
     id: root
 
-    overWallpaper: true
-
     readonly property bool paused: Services.CaptureState.recordingPaused
     readonly property bool open: hover.containsMouse
     // The controls sit as far from the trailing end as from the top and bottom,

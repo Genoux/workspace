@@ -6,6 +6,7 @@ import qs
 import qs.config
 import qs.island
 import qs.lock
+import qs.services as Services
 
 // The lock's backdrop, keyboard and island face. It covers the whole screen
 // and draws the island itself: on the real island's live outline in the bar
@@ -152,7 +153,7 @@ Item {
 
                     anchors.fill: parent
                     anchors.margins: -StyleLock.wallpaperBlurMax
-                    source: StyleTokens.wallpaperPath
+                    source: Services.Wallpaper.source
                     sourceSize.width: StyleLock.wallpaperDecodeWidth
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -251,7 +252,7 @@ Item {
             ClippingRectangle {
                 anchors.fill: parent
                 radius: islandFace.shape ? islandFace.shape.radius : height / 2
-                color: StyleOverlay.surface
+                color: StyleOverlay.floating
 
                 // Unlocked, the face turns back into the island it covers - the
                 // same component, so the clock and media the sweep uncovers are

@@ -8,17 +8,37 @@ import qs
 Singleton {
     readonly property color backdrop: "#191818"
     readonly property real backdropOpacity: 0
-    // Two materials, after Pond's (Daylight.qml). The dense panel is for
-    // surfaces blurring the windows behind them, where only a dense fill keeps
-    // a white window from glowing through. The card is for the closed island
-    // over its xray blur; open, it deepens to cardOpen so the windows behind
-    // read as colour, not texture.
-    readonly property color surface: Qt.alpha("#202020", 0.8)
-    readonly property color card: Qt.rgba(0, 0, 0, 0.3)
-    readonly property color cardOpen: Qt.alpha("#121212", 0.7)
-    // A light rim, even all round: Pond's card outline colour (Daylight.qml,
-    // sidebarCardOutline), fainter than its 0.1, which read as a frame here.
-    readonly property color edge: Qt.alpha("#F9EFFF", 0.06)
+    // The glass, in one place: three materials, all the palette's own
+    // background (wallpaper-derived, Colors.qml) at one opacity each. A new
+    // wallpaper retints every surface; one number here moves every surface of
+    // that kind.
+    readonly property color glassTint: Colors.base00
+    // Anything floating over windows: panels, menus, the launcher, the OSD,
+    // the open island, the lock card. Its blur sees the windows, so it needs
+    // enough body that a white one cannot wash its text out.
+    readonly property real floatingOpacity: 0.6
+    // The closed island and its pills, on their own blurred wallpaper.
+    readonly property real islandOpacity: 0.3
+    // The rail's cards, standing on the rail's own strip of wallpaper.
+    readonly property real railOpacity: 0.15
+
+    readonly property color floating: Qt.alpha(glassTint, floatingOpacity)
+    readonly property color island: Qt.alpha(glassTint, islandOpacity)
+    // Island glass that a floating window slides under crosses over to the
+    // floating material in this long, as quick as its pills fade in.
+    readonly property int windowCoverDuration: 140
+    // Hyprland's specialWorkspace animation, which runs dim_special in and out
+    // (m_specialFade, Monitor.cpp, 0.57.2): speed 3 and md3_decel in
+    // defaults/hypr/animations.lua.
+    readonly property int specialDimDuration: 300
+    readonly property var specialDimCurve: StyleTokens.md3DecelCurve
+    // Glass that blurs the wallpaper itself (WallpaperBackdrop): about as soft
+    // as Hyprland's (size 6, 3 passes).
+    readonly property int wallpaperBlurMax: 48
+    // A light rim, even all round, on every glass surface: Pond's card outline
+    // colour (Daylight.qml, sidebarCardOutline), far fainter than its 0.1: at
+    // 0.04 it still read as a frame round every card.
+    readonly property color edge: Qt.alpha("#F9EFFF", 0.03)
     // Where a fading rim (the launcher's) is gone, as a fraction of the
     // surface's height from its top.
     readonly property real rimFadeEnd: 0.85
@@ -33,6 +53,9 @@ Singleton {
     readonly property int shadowBlur: 16
     // Odd and at least blur * 2 + 1, or DropShadow bands visibly.
     readonly property int shadowSamples: shadowBlur * 2 + 1
+    // Room a floating window leaves round its panel for the shadow; a window
+    // cut to the panel's own size clips it into a hard, dark edge.
+    readonly property int shadowRoom: shadowBlur + shadowOffset
     readonly property real hiddenScale: 0.98
     // The island's own opening: its easing and timing, so a panel that takes
     // over from the island moves the way the island does.

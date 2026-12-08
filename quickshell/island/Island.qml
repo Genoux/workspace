@@ -28,33 +28,11 @@ PanelWindow {
     // bound, so the motion is chosen before the shape starts moving.
     property var alertNotification: null
     readonly property bool alerting: alertNotification !== null
-    // Whether the island draws on the open layer's live blur instead of its own
-    // xray blur. Held until the shape is back inside the strip it reserves,
-    // where both blurs see only the wallpaper, so the swap never shows.
+    // Whether the island has grown out of its strip, over the windows: then it
+    // asks the compositor for a blur, of the windows behind it. Held until the
+    // shape is back inside, where its own wallpaper is opaque, unless a
+    // floating window sits there too (overWindow).
     readonly property bool openGlass: expanded || morph.height > StyleIsland.compactHeight + 1
-    // The two layers commit their frames independently, so switching both
-    // regions at once left a frame with no blur at all. The incoming blur goes
-    // on first and the outgoing one comes off a few frames later.
-    property bool islandBlurOn: true
-    property bool openBlurOn: false
-
-    onOpenGlassChanged: {
-        if (openGlass)
-            openBlurOn = true;
-        else
-            islandBlurOn = true;
-        blurHandover.restart();
-    }
-
-    Timer {
-        id: blurHandover
-
-        interval: StyleIsland.blurHandoverDelay
-        onTriggered: {
-            root.islandBlurOn = !root.openGlass;
-            root.openBlurOn = root.openGlass;
-        }
-    }
     // Trails SessionLock.active through setLocked, so the motion is chosen
     // before the shape starts moving.
     property bool locked: false
@@ -70,6 +48,12 @@ PanelWindow {
     // direction: the value updated before the duration, so a slide ran with
     // the other direction's duration.
     property real overviewSlide: 0
+    // Out past the window's edge. A blur region whose item is wholly off the
+    // surface blurred the whole layer instead of nothing (Quickshell 0.3.2,
+    // Hyprland 0.57.2): the island's blur covered the overview.
+    // The arrival and the swap with the rail slide it out of sight the same
+    // way, so they count too: missing them blurred the whole screen mid-swap.
+    readonly property bool slidOut: overviewSlide + arrivalOffset >= morph.height + StyleIsland.edgeMargin
 
     Connections {
         target: Services.Overview
@@ -96,6 +80,14 @@ PanelWindow {
     // Fullscreen only: Hyprland's maximize is fullscreen mode 1 and leaves the
     // island's strip uncovered. Never while locked: the lock draws through it.
     readonly property bool fullscreenBelow: !locked && (hyprMonitor?.activeWorkspace?.toplevels.values.some(toplevel => toplevel.lastIpcObject?.fullscreen === 2) ?? false)
+
+    // Whether a floating window is behind one of the island's surfaces, given
+    // the window-level item it fills: tiled windows keep out of the strip, but
+    // a floating one can be dragged anywhere. Not while locked: the lock
+    // covers the windows.
+    function overWindow(frame) {
+        return !root.locked && Services.FloatingWindows.covers(root.screen, frame.x, wallpaperBackdrop.screenY + frame.y, frame.width, frame.height)
+    }
 
 
     property real shakeOffset: 0
@@ -227,12 +219,42 @@ PanelWindow {
     // Below its edge until the session's wallpaper is in, then slides up: shown
     // at once it popped in empty over a bare screen and filled in on view. The
     // side pills ride along, anchored to the island.
-    property real arrivalOffset: StyleIsland.compactHeight + StyleIsland.edgeMargin + StyleIsland.shadowMargin
+    readonly property real stowedOffset: StyleIsland.compactHeight + StyleIsland.edgeMargin + StyleIsland.shadowMargin
+    property real arrivalOffset: stowedOffset
 
-    NumberAnimation on arrivalOffset {
-        to: 0
+    // Swapped for the rail, the island leaves the way it came, and hands over
+    // once it is out of sight; a toggle back on the way turns it around where
+    // it is. One animation both ways: an arrival and a departure running at
+    // once both wrote the offset every frame, and the island shook.
+    function slide(leaving) {
+        edgeSlide.stop();
+        edgeSlide.to = leaving ? stowedOffset : 0;
+        edgeSlide.easing.type = leaving ? StyleTokens.easeExit : StyleTokens.easeStandard;
+        edgeSlide.start();
+    }
+
+    Component.onCompleted: slide(false)
+
+    Connections {
+        target: Services.SideRail
+
+        function onVisibleChanged() {
+            if (Services.SideRail.visible)
+                root.collapse();
+            root.slide(Services.SideRail.visible);
+        }
+    }
+
+    NumberAnimation {
+        id: edgeSlide
+
+        target: root
+        property: "arrivalOffset"
         duration: StyleIsland.arrivalDuration
-        easing.type: StyleTokens.easeStandard
+        onFinished: {
+            if (Services.SideRail.visible)
+                Services.SideRail.departed("island");
+        }
     }
 
     Connections {
@@ -407,12 +429,14 @@ PanelWindow {
             id: surface
 
             anchors.fill: parent
-            overWallpaper: true
+            backdrop: wallpaperBackdrop
+            backdropFrame: morph
+            overWindow: root.overWindow(morph)
+            backdropOpacity: 1 - Math.max(windowCover, Math.min(1, Math.max(0, (height - StyleIsland.compactHeight) / StyleIsland.backdropFadeRange)))
             // The tint follows the height rather than the open state: a timed fade
             // only starts once the island is back to compact, so the dark glass
             // visibly lingers and then swaps.
-            readonly property real depth: Math.min(1, Math.max(0, (height - StyleIsland.compactHeight) / StyleIsland.openTintRange))
-            color: Qt.rgba(StyleOverlay.card.r + (StyleOverlay.cardOpen.r - StyleOverlay.card.r) * depth, StyleOverlay.card.g + (StyleOverlay.cardOpen.g - StyleOverlay.card.g) * depth, StyleOverlay.card.b + (StyleOverlay.cardOpen.b - StyleOverlay.card.b) * depth, StyleOverlay.card.a + (StyleOverlay.cardOpen.a - StyleOverlay.card.a) * depth)
+            depth: Math.min(1, Math.max(0, (height - StyleIsland.compactHeight) / StyleIsland.openTintRange))
             radius: Math.min(root.radiusCap, StyleIsland.compactRadius + Math.max(0, height - StyleIsland.compactHeight) / 2)
         }
 
@@ -697,7 +721,9 @@ PanelWindow {
         GlassSurface {
             id: trayPill
 
-            overWallpaper: true
+            backdrop: wallpaperBackdrop
+            backdropFrame: trayVeil
+            overWindow: root.overWindow(trayVeil)
 
             width: tray.width + height - tray.height
             height: StyleIsland.compactHeight
@@ -740,6 +766,10 @@ PanelWindow {
 
         IslandRecording {
             id: recordingPill
+
+            backdrop: wallpaperBackdrop
+            backdropFrame: recordingVeil
+            overWindow: root.overWindow(recordingVeil)
         }
     }
 
@@ -772,88 +802,37 @@ PanelWindow {
         IslandWorkspaces {
             id: workspacesPill
 
+            backdrop: wallpaperBackdrop
+            backdropFrame: workspacesVeil
+            overWindow: root.overWindow(workspacesVeil)
+
             hyprMonitor: root.hyprMonitor
         }
     }
 
-    // The mask's shapes, rounded like the glass drawn in them. The moving items
-    // carry the regions, not the glass inside them, because a region follows
-    // its own item's geometry and not its parents'.
     BackgroundEffect.blurRegion: Region {
-        item: root.islandBlurOn ? morphBlur : null
-        radius: (root.openGlass ? StyleIsland.compactRadius : surface.radius) - StyleTokens.borderWidth
+        item: (root.openGlass || surface.windowCover > 0) && !root.slidOut ? morphBlur : null
+        radius: surface.radius - StyleTokens.borderWidth
 
         Region {
-            item: trayVeil.visible ? trayBlur : null
+            item: trayPill.windowCover > 0 && trayVeil.visible && !root.slidOut ? trayBlur : null
             radius: trayPill.radius - StyleTokens.borderWidth
         }
 
         Region {
-            item: recordingVeil.visible ? recordingBlur : null
+            item: recordingPill.windowCover > 0 && recordingVeil.visible && !root.slidOut ? recordingBlur : null
             radius: recordingPill.radius - StyleTokens.borderWidth
         }
 
         Region {
-            item: workspacesVeil.visible ? workspacesBlur : null
+            item: workspacesPill.windowCover > 0 && workspacesVeil.visible && !root.slidOut ? workspacesBlur : null
             radius: workspacesPill.radius - StyleTokens.borderWidth
         }
     }
 
-    // While the open blur takes over, the xray region keeps to the pill's own
-    // strip, where it sees the same wallpaper the live blur does. Followed up
-    // the growing shape, it painted the wallpaper over the windows above for
-    // the length of the handover: a flash of wallpaper colour on every open.
-    Item {
-        id: restingShape
-
-        x: morph.x
-        width: morph.width
-        height: root.openGlass ? Math.min(morph.height, StyleIsland.compactHeight) : morph.height
-        y: StyleIsland.atTop ? morph.y : morph.y + morph.height - height
-    }
-
     BlurInset {
         id: morphBlur
-        target: restingShape
-    }
-
-    // The open island blurs the windows behind it, not only the wallpaper.
-    // Hyprland binds layer rules when a surface maps, so this layer's xray
-    // cannot be switched off on open; the open glass is drawn on a layer of its
-    // own beneath, with the island's fill cleared so it shows through.
-    PanelWindow {
-        screen: root.screen
-        visible: root.visible
-        color: StyleTokens.transparent
-        exclusionMode: ExclusionMode.Ignore
-        implicitHeight: root.implicitHeight
-        anchors.left: true
-        anchors.right: true
-        anchors.top: StyleIsland.atTop
-        anchors.bottom: !StyleIsland.atTop
-        WlrLayershell.namespace: "quickshell-island-open"
-        WlrLayershell.layer: WlrLayer.Top
-        mask: Region {}
-        BackgroundEffect.blurRegion: Region {
-            item: root.openBlurOn ? openBlur : null
-            radius: surface.radius - StyleTokens.borderWidth
-        }
-
-        // Only a shape for the region: the island's own fill, drawn above,
-        // tints the blur in both states, so the handover never changes it.
-        Item {
-            id: openShape
-
-            x: morph.x
-            y: morph.y
-            width: morph.width
-            height: morph.height
-        }
-
-        BlurInset {
-            id: openBlur
-            target: openShape
-        }
+        target: morph
     }
 
     BlurInset {
@@ -869,6 +848,16 @@ PanelWindow {
     BlurInset {
         id: workspacesBlur
         target: workspacesVeil
+    }
+
+    // Never drawn itself: each pill's glass samples its own slice of it.
+    WallpaperBackdrop {
+        id: wallpaperBackdrop
+
+        anchors.fill: parent
+        visible: false
+        screen: root.screen
+        screenY: StyleIsland.atTop ? 0 : root.screen.height - root.height
     }
 
     mask: Region {

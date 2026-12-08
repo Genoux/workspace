@@ -68,9 +68,7 @@ PanelWindow {
         anchors.centerIn: parent
         active: root.active
         radius: StyleLauncher.surfaceRadius
-        // The open island's glass: the launcher replaces the island on screen,
-        // so the two read as one material.
-        tint: StyleOverlay.cardOpen
+        tint: StyleOverlay.floating
         rimFades: true
         onHideFinished: root.finishHide()
 
