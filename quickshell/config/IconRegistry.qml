@@ -84,15 +84,7 @@ Singleton {
         showDirs: false
     }
 
-    // The Filled twin of each glyph, for the dock.
-    readonly property FolderListModel filledIconFiles: FolderListModel {
-        folder: Qt.resolvedUrl("../assets/icons/filled")
-        nameFilters: ["*-symbolic.svg"]
-        showDirs: false
-    }
-
     readonly property var ownIcons: iconsByName(ownIconFiles)
-    readonly property var filledIcons: iconsByName(filledIconFiles)
 
     function iconsByName(files) {
         return Array.from({ length: files.count }, (_, index) => index)
@@ -103,13 +95,6 @@ Singleton {
 
     function themeIcon(name) {
         return ownIcons[name] ?? Quickshell.iconPath(name, "image-missing")
-    }
-
-    // The Filled twin of a source this registry resolved; anything without one,
-    // a theme fallback or an app's artwork, comes back unchanged.
-    function filled(source) {
-        const name = String(source ?? "").split("/").pop().replace(/\.svg$/, "")
-        return filledIcons[name] ?? source
     }
 
     readonly property var barControlIcons: ({
