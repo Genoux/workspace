@@ -33,7 +33,10 @@ Singleton {
     // bin/system-wallpaper renders the palette while the shell decodes the
     // wallpaper it was made from, so the two fade in together. The colours
     // settle in half the image's time: easing as slowly made the shell look a
-    // step behind it.
+    // step behind it. A switch landing mid-fade is not followed: WallpaperLayers
+    // hurries the image, then decodes the next, while the palette eases at once
+    // and arrives with the image about a quarter in. Following it would hold
+    // the palette until the desktop's newest image starts fading.
     PaletteFade on base00 {}
     PaletteFade on base01 {}
     PaletteFade on base02 {}
