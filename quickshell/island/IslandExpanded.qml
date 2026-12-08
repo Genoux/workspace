@@ -106,7 +106,7 @@ Item {
         pageIn.restart();
     }
 
-    implicitWidth: shownPageId === "info" ? StyleIsland.wideWidth : StyleIsland.pageWidth
+    implicitWidth: StyleIsland.pageWidth
     implicitHeight: pageHeight + (pageUnderFooter ? 0 : footer.height)
     width: implicitWidth
 
@@ -431,7 +431,6 @@ Item {
 
         Widgets.SystemInfoPopover {
             embedded: true
-            popoverWidth: StyleIsland.wideWidth
         }
     }
 
