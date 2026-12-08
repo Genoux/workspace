@@ -21,7 +21,6 @@ Singleton {
     // Sized together with the chip: the widest time, 12:58 PM, still leaves a
     // cardPadding gap before it, so the card keeps its padding all round.
     readonly property int clockSize: 48
-    readonly property int meridiemGap: StyleTokens.space4
     readonly property int dateChipSize: 48
     readonly property int pageEndPadding: StyleTokens.space12
 

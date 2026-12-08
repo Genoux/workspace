@@ -323,6 +323,10 @@ Singleton {
     readonly property int wallpaperSwapTimeout: 15000
     readonly property real heroScrimStart: 0.35
     readonly property real heroDateOpacity: 0.8
+    // The rail's clock and date leaf at the rail's sizes, so the two read as
+    // one design.
+    readonly property int heroClockSize: StyleRail.clockSize
+    readonly property int heroDateSize: StyleRail.dateChipSize
     readonly property int clockLetterSpacing: -1
     readonly property int miniArtSize: 40
     readonly property int miniArtRadius: StyleTokens.innerRadius(fillRadius, fillInset)
