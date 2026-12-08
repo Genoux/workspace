@@ -49,6 +49,12 @@ PanelWindow {
         height: root.height
     }
 
+    // One region per card, which each delegate adds as it is made and takes
+    // with it when it goes.
+    BackgroundEffect.blurRegion: Region {
+        id: cardBlurs
+    }
+
     ListView {
         id: cardList
 
@@ -71,10 +77,29 @@ PanelWindow {
         // rather than the card: a delegate's own x is owned by the view, and a
         // drag written straight to it does not stick.
         delegate: Item {
+            id: cardSlot
+
             required property string modelData
+
+            // Placed by the list's content, the slot and the card: a Region
+            // given an item follows only that item's own x and y (Quickshell
+            // 0.3.2, core/region.cpp), and the list moves the slot, not the
+            // card. The blur cannot fade, so it stands only under a whole
+            // card: one fading in, out or away under a drag loses it first.
+            readonly property Region blurRegion: Region {
+                readonly property bool whole: cardSlot.opacity === 1 && card.opacity === 1
+
+                x: Math.round(cardList.x + cardList.contentItem.x + cardSlot.x + card.x)
+                y: Math.round(cardList.y + cardList.contentItem.y + cardSlot.y + card.y)
+                width: whole ? Math.ceil(card.width) : 0
+                height: whole ? Math.ceil(card.height) : 0
+                radius: card.radius + StyleTokens.borderWidth
+            }
 
             width: cardList.width
             height: card.height
+
+            Component.onCompleted: cardBlurs.regions.push(blurRegion)
 
             CapturePreviewCard {
                 id: card
