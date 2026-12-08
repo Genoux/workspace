@@ -98,6 +98,8 @@ Density is intentional. Most bar controls are roughly 24px tall and use small ty
 
 The palette is dynamic. `Colors.base00` through `Colors.base0F` are generated from the current wallpaper, so this document defines semantic use rather than fixed hex values.
 
+A new wallpaper fades in over 600ms and the palette eases to its colours in half that (`Colors.paletteFadeDuration`): as slow as the image, the shell looked a step behind it. On start and reload the palette snaps in rather than easing from the fallback. `Colors.wallpaperDarkness` (1 dark, 0 light, from the wallpaper's luminance) eases with it, for what sits on the wallpaper itself (`StyleTokens.toneColor`); the glass stays dark whatever the wallpaper.
+
 - **Surface ramp:** `base00`–`base03` for background, surface, selection, and structural lines.
 - **Content ramp:** `base04` for muted text; `base05` for normal text and icons; `base06`–`base07` for stronger emphasis.
 - **Accents:** `base08`–`base0F` for semantic state and small highlights. Do not use an accent as general panel chrome.
@@ -125,10 +127,13 @@ recording, privacy, data), never for selection.
 
 ## Typography
 
-**Display and Body Font:** Onest  
+**Body Font:** Onest  
+**Display Font:** Instrument Serif, the signature, kept for the few large moments (the rail's clock)  
 **Technical Font:** JetBrainsMono Nerd Font Mono  
 **Icon Font:** JetBrainsMono Nerd Font  
 **Emoji Font:** Noto Color Emoji
+
+Onest and Instrument Serif have no Arch package: both ship in `assets/fonts`, each beside its OFL licence, and reach fontconfig through `links.conf`.
 
 The type system is compact in rows and generous in heroes. Big values go Light
 — numerals carry by size, a heavy weight at 48px is a shout. Weight and colour
