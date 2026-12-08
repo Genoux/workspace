@@ -12,9 +12,11 @@ Item {
     // A host that outlives its own closing (a bar popover keeps its content)
     // drops the image while hidden.
     property bool shown: true
-    // Views of one screen keep the default, the screen's width, so they share
-    // one decode and fade on the same frames (Services.Wallpaper).
-    property int decodeWidth: width
+    // Both sides, so an image wider than the frame still covers it without
+    // being scaled up, and in device pixels, which Qt does not apply to a
+    // JPEG's sourceSize (6.12). Views of one screen keep the default, so they
+    // share one decode and fade on the same frames (Services.Wallpaper).
+    property size decodeSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
     // Which of the two layers is in front.
     property int front: 0
     property bool fading: false
@@ -92,7 +94,7 @@ Item {
 
             anchors.fill: parent
             z: index === root.front ? 1 : 0
-            sourceSize.width: root.decodeWidth
+            sourceSize: root.decodeSize
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             // While a fade runs, the layer behind still holds the outgoing image
