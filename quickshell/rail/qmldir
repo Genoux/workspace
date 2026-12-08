@@ -1,0 +1,4 @@
+module qs.rail
+SideRailWindow 1.0 SideRailWindow.qml
+RailPanel 1.0 RailPanel.qml
+RailCardBlur 1.0 RailCardBlur.qml

@@ -20,6 +20,10 @@ Item {
     // compositor places it centred instead. Anchoring nothing is what centres a
     // layer surface; the margins below go unused.
     property bool centered: false
+    // Opened from a vertical rail rather than a bottom bar: the panel stands
+    // beside the rail, edge-aligned with the anchor, growing away from the
+    // nearer screen edge so it never runs off the top.
+    property bool beside: false
     property bool open: false
     property bool exiting: false
     property bool presented: false
@@ -32,11 +36,16 @@ Item {
     // The button's top edge within the bar window, so the gap below can be
     // measured from the button rather than from the bar's outer edge.
     property real anchorTop: 0
+    property real anchorBottom: 0
 
     function resolveCenterX() {
         centerX = anchorItem.mapToItem(null, anchorItem.width / 2, 0).x;
         anchorTop = anchorItem.mapToItem(null, 0, 0).y;
+        anchorBottom = anchorItem.mapToItem(null, 0, anchorItem.height).y;
     }
+
+    readonly property bool besideFromTop: beside && root.barWindow
+        && (anchorTop + anchorBottom) / 2 < root.barWindow.height / 2
 
     function toggle() {
         open = !open;
@@ -109,8 +118,13 @@ Item {
         WlrLayershell.keyboardFocus: root.acceptsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         WlrLayershell.namespace: "quickshell-popover"
 
-        implicitWidth: slot.width
-        implicitHeight: slot.height
+        readonly property int shadowRoom: StyleOverlay.shadowRoom
+
+        implicitWidth: slot.width + shadowRoom * 2
+        implicitHeight: slot.height + shadowRoom * 2
+        mask: Region {
+            item: slot
+        }
 
         onVisibleChanged: {
             if (visible)
@@ -119,17 +133,21 @@ Item {
 
         anchors {
             left: !root.centered
-            bottom: !root.centered
+            top: root.besideFromTop
+            bottom: !root.centered && !root.besideFromTop
         }
 
         margins {
             left: {
+                if (root.beside)
+                    return root.barWindow.width - overlay.shadowRoom;
                 const centred = root.centerX - slot.width / 2;
                 const gap = StylePopover.screenEdgeGap;
                 const limit = root.screenWidth > 0 ? root.screenWidth - slot.width - gap : centred;
-                return Math.round(Math.max(gap, Math.min(centred, limit)));
+                return Math.round(Math.max(gap, Math.min(centred, limit))) - overlay.shadowRoom;
             }
-            bottom: root.panelBottomMargin
+            top: Math.round(root.anchorTop) - overlay.shadowRoom
+            bottom: (root.beside ? Math.round(root.barWindow.height - root.anchorBottom) : root.panelBottomMargin) - overlay.shadowRoom
         }
 
         Connections {
@@ -153,6 +171,8 @@ Item {
         Item {
             id: slot
 
+            x: overlay.shadowRoom
+            y: overlay.shadowRoom
             width: childrenRect.width
             height: childrenRect.height
         }
