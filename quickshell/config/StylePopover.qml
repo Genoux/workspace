@@ -1,12 +1,10 @@
 import QtQuick
 import Quickshell
+import qs
 pragma Singleton
 
 Singleton {
     readonly property int padding: StyleTokens.space4
-    // EXPERIMENTAL — was space4, then space2. One pixel: enough that the panel's
-    // own hairline border still reads as its edge rather than merging into the
-    // bar, and nothing more.
     readonly property int barGap: StyleTokens.space4
     // A panel pushed against a screen edge reads as clipped rather than placed.
     // Hold it off by the same inset the bar keeps from that edge.
@@ -83,6 +81,7 @@ Singleton {
     // Forecast range bar geometry
     readonly property int forecastBarHeight: 6
     readonly property int forecastBarRadius: forecastBarHeight / 2
+    readonly property color forecastTrackFill: Qt.alpha(Colors.base04, 0.15)
     // "Now" marker on today's range bar — a tick that crosses the bar rather
     // than a ringed dot. Qt Quick strokes small rounded rects badly (the inner
     // edge of border.width does not antialias), so the marker is drawn as a
