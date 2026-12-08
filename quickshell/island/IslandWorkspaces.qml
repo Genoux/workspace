@@ -14,8 +14,6 @@ GlassSurface {
 
     required property var hyprMonitor
 
-    overWallpaper: true
-
     // Hyprland lists workspaces in creation order, not by number.
     readonly property var workspaces: Hyprland.workspaces.values
         .filter((workspace) => workspace.id > 0 && workspace.monitor === hyprMonitor)

@@ -64,9 +64,6 @@ hl.layer_rule({ name = "osd", animation = "fade", match = { namespace = "osd" } 
 hl.layer_rule({ name = "layerrule-brightness-osd", blur = true, ignore_alpha = 0.0, blur_popups = true, animation = "fade", match = { namespace = "^(brightness-osd)$" } })
 hl.layer_rule({ name = "layerrule-quickshell", blur = true, blur_popups = true, ignore_alpha = 0.1, animation = "fade", match = { namespace = "^(quickshell)$" } })
 -- The shell asks for its own blur (ext-background-effect, GlassSurface.qml), shaped to its glass.
--- The island rests over the wallpaper strip it reserves: xray blurs only the
--- wallpaper, so a window sliding past during a workspace switch cannot bleed in.
-hl.layer_rule({ name = "layerrule-quickshell-island", xray = true, match = { namespace = "^(quickshell-island)$" } })
 hl.layer_rule({ name = "layerrule-quickshell-popover", no_anim = true, match = { namespace = "^(quickshell-popover)$" } })
 hl.layer_rule({ name = "gtk4-layer-shell", blur = true, blur_popups = true, ignore_alpha = 0.1, match = { namespace = "gtk4-layer-shell" } })
 
