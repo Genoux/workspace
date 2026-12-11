@@ -209,7 +209,7 @@ PanelWindow {
 
             pressable: true
             lit: root.isShown("calendar")
-            Layout.preferredHeight: StyleRail.dateChipSize + StyleRail.cardPadding * 2
+            Layout.preferredHeight: StyleRail.clockSize + StyleRail.cardPadding * 2
             onClicked: root.openPage("calendar")
 
             ClockFace {
@@ -224,8 +224,6 @@ PanelWindow {
                 anchors.rightMargin: StyleRail.cardPadding
                 anchors.verticalCenter: parent.verticalCenter
                 date: clock.date
-                size: StyleRail.dateChipSize
-                radius: StyleRail.innerRadius
                 color: StyleRail.wellFill
             }
         }
