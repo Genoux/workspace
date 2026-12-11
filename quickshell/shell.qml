@@ -130,6 +130,10 @@ ShellRoot {
             Services.ShellLayout.requestPage(pageId)
         }
 
+        function toggleIsland(pageId: string): void {
+            Services.ShellLayout.togglePage(pageId)
+        }
+
         function closeIsland(): void {
             Services.ShellLayout.closeRequested()
         }

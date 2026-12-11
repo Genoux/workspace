@@ -56,6 +56,7 @@ hl.bind(mainMod .. " + SHIFT + down", windows.groupAwareMove("down"))
 hl.bind(mainMod .. " + SHIFT + g", hl.dsp.group.lock({ action = "toggle" }))
 
 hl.bind(mainMod .. " + a", hl.dsp.exec_cmd(appLauncher))
+hl.bind(mainMod .. " + i", hl.dsp.exec_cmd("quickshell ipc call shell toggleIsland agent"))
 hl.bind(mainMod .. " + TAB", hl.dsp.focus({ last = true }))
 hl.bind(mainMod .. " + d", launchers.toggleUpdatesPanel)
 hl.bind(mainMod .. " + l", hl.dsp.exec_cmd("system-lock"))
