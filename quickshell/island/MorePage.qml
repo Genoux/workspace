@@ -122,33 +122,12 @@ Item {
                         size: StylePopover.moreIconSize
                     }
 
-                    // The calendar shows the day itself, as the rail's date
-                    // chip does, in place of a glyph.
-                    Column {
-                        visible: tile.dated
-                        x: StylePopover.moreLargePadding
-                        y: StylePopover.moreLargePadding
-
-                        EyebrowLabel {
-                            text: Qt.formatDateTime(clock.date, "ddd")
-                        }
-
-                        Text {
-                            text: Qt.formatDateTime(clock.date, "d")
-                            color: Colors.base07
-                            font.family: StyleTokens.fontSans
-                            font.pixelSize: StylePopover.moreDaySize
-                            font.weight: Font.Medium
-                            font.features: { "tnum": 1 }
-                        }
-                    }
-
                     // Wide: the well beside the label. Large: the well at the
                     // top, the label at the foot.
                     Rectangle {
                         id: well
 
-                        visible: !tile.small && !tile.dated
+                        visible: !tile.small
                         x: tile.large ? StylePopover.moreLargePadding : StylePopover.morePadding
                         y: tile.large ? StylePopover.moreLargePadding : StylePopover.morePadding
                         width: root.cell - StylePopover.morePadding * 2
@@ -172,7 +151,7 @@ Item {
                         anchors.verticalCenter: tile.large ? undefined : parent.verticalCenter
                         anchors.bottom: tile.large ? parent.bottom : undefined
                         anchors.bottomMargin: StylePopover.moreLargePadding
-                        text: tile.dated ? Qt.formatDateTime(clock.date, "MMMM") : tile.modelData.label
+                        text: tile.dated ? Qt.formatDateTime(clock.date, "ddd, MMM d") : tile.modelData.label
                         color: Colors.base05
                         font.family: StyleTokens.fontSans
                         font.pixelSize: StylePopover.rowTitleSize
