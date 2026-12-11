@@ -6,6 +6,7 @@ ClippingRectangle {
     id: card
 
     property alias shown: layers.shown
+    readonly property Item wallpaper: layers
 
     signal refreshed()
 

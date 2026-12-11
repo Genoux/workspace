@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import qs
@@ -46,6 +45,8 @@ Item {
         spacing: StyleIsland.tileGridGap
 
         WallpaperCard {
+            id: hero
+
             Layout.fillWidth: true
             Layout.preferredHeight: StyleIsland.heroHeight
             onRefreshed: root.swappingWallpaper = false
@@ -111,51 +112,52 @@ Item {
                 }
             }
 
-            // A soft shadow, not a dark chip or a second scrim: the scrim only
-            // darkens the lower half, and bare text up here was unreadable on a
-            // pale wallpaper.
+            // On glass rather than the rail's well fill: the well is light, and
+            // vanished on a pale sky. Inset and rounded like the wallpaper
+            // action across from it, so the two top corners match.
             Row {
                 anchors.left: parent.left
                 anchors.top: parent.top
-                anchors.margins: StyleIsland.heroPadding
-                spacing: StyleTokens.space12
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: StyleIsland.heroTextShadow
-                    blurMax: StyleIsland.heroTextShadowBlur
-                    shadowHorizontalOffset: 0
-                    shadowVerticalOffset: StyleIsland.heroTextShadowOffset
-                }
+                anchors.margins: StyleIsland.heroActionInset
+                spacing: StyleTokens.space6
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
-                    color: Colors.base07
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeMd
-                    font.weight: Font.Medium
-                }
+                GlassChip {
+                    backdrop: hero.wallpaper
+                    radius: StyleIsland.heroActionRadius
+                    horizontalPadding: 0
+                    verticalPadding: 0
 
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Services.BatteryState.present
-                    spacing: StyleTokens.space6
-
-                    BatteryGlyph {
-                        anchors.verticalCenter: parent.verticalCenter
-                        level: Services.BatteryState.percentage / 100
-                        charging: Services.BatteryState.charging
-                        tint: Services.BatteryState.low ? Colors.base08 : Colors.base07
+                    DateLeaf {
+                        date: clock.date
+                        radius: StyleIsland.heroActionRadius
+                        color: StyleTokens.transparent
                     }
+                }
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: `${Services.BatteryState.percentage}%`
-                        color: Services.BatteryState.low ? Colors.base08 : Colors.base07
-                        font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
-                        font.weight: Font.Medium
+                GlassChip {
+                    anchors.top: parent.top
+                    visible: Services.BatteryState.present
+                    backdrop: hero.wallpaper
+                    radius: StyleIsland.heroActionRadius
+
+                    Row {
+                        spacing: StyleTokens.space6
+
+                        BatteryGlyph {
+                            anchors.verticalCenter: parent.verticalCenter
+                            level: Services.BatteryState.percentage / 100
+                            charging: Services.BatteryState.charging
+                            tint: Services.BatteryState.low ? Colors.base08 : Colors.base07
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: `${Services.BatteryState.percentage}%`
+                            color: Services.BatteryState.low ? Colors.base08 : Colors.base07
+                            font.family: StyleTokens.fontSans
+                            font.pixelSize: StyleTokens.fontSizeSm
+                            font.weight: Font.Medium
+                        }
                     }
                 }
             }
