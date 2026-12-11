@@ -86,8 +86,11 @@ Item {
             }
         }
 
+        // Against the clock rather than the pill's end: the bars are narrower
+        // than the art, and at the end their spare width widened the gap to
+        // the clock past the art's.
         Widgets.CavaVisualizer {
-            anchors.right: parent.right
+            anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             active: root.player ? root.player.isPlaying : false
         }
