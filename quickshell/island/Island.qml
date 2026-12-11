@@ -765,6 +765,38 @@ PanelWindow {
         }
     }
 
+    // Last on the right flank, after the tray and the recording.
+    Veil {
+        id: agentVeil
+
+        z: -1
+
+        LayoutMirroring.enabled: StyleIsland.companionsSpread || StyleIsland.align === "right"
+        anchors.left: recordingVeil.visible ? recordingVeil.right : trayVeil.visible ? trayVeil.right : StyleIsland.companionsSpread ? parent.left : morph.right
+        anchors.leftMargin: StyleIsland.companionsSpread && !recordingVeil.visible && !trayVeil.visible ? StyleIsland.edgeMargin : StyleIsland.companionGap
+        anchors.top: StyleIsland.atTop ? morph.top : undefined
+        anchors.bottom: StyleIsland.atTop ? undefined : morph.bottom
+        width: agentPill.width
+        height: agentPill.height
+        veil: Services.MachineAgent.working && !Services.MachineAgent.watched && !root.companionsHidden ? 0 : 1
+
+        Behavior on veil {
+            NumberAnimation {
+                duration: StyleIsland.companionFadeDuration
+                easing.type: StyleIsland.veilEasing
+            }
+        }
+
+        IslandAgent {
+            id: agentPill
+
+            backdrop: wallpaperBackdrop
+            backdropFrame: agentVeil
+            overWindow: root.overWindow(agentVeil)
+            onOpenRequested: root.open("agent")
+        }
+    }
+
     // The recording's mirror on the other flank, or at the screen's left edge
     // when spread. Only its placement mirrors: the dots inside must keep
     // counting up from the left.
@@ -817,6 +849,11 @@ PanelWindow {
         }
 
         Region {
+            item: agentPill.windowCover > 0 && agentVeil.visible && !root.slidOut ? agentBlur : null
+            radius: StyleTokens.innerRadius(agentPill.radius, StyleTokens.borderWidth)
+        }
+
+        Region {
             item: workspacesPill.windowCover > 0 && workspacesVeil.visible && !root.slidOut ? workspacesBlur : null
             radius: StyleTokens.innerRadius(workspacesPill.radius, StyleTokens.borderWidth)
         }
@@ -835,6 +872,11 @@ PanelWindow {
     BlurInset {
         id: recordingBlur
         target: recordingVeil
+    }
+
+    BlurInset {
+        id: agentBlur
+        target: agentVeil
     }
 
     BlurInset {
@@ -861,6 +903,10 @@ PanelWindow {
 
         Region {
             item: recordingVeil.visible ? recordingVeil : null
+        }
+
+        Region {
+            item: agentVeil.visible ? agentVeil : null
         }
 
         Region {
