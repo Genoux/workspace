@@ -33,13 +33,23 @@ Item {
     // Connections retargeted, and the island stayed at the stale height.
     readonly property real livePageHeight: pageLoader.item ? pageLoader.item.implicitHeight : 0
     property bool pageUnderFooter: false
+    // Set with `pageHeight`, so the island resizes once for the page and the
+    // dock together.
+    property bool dockComposes: false
+    // True through a page change that turns the dock between tabs and the
+    // composer, so its content clears and arrives with the page's.
+    property bool dockTurning: false
+    readonly property real dockVeil: dockTurning ? pageVeil : 0
+    readonly property int dockHeight: dockComposes ? StyleIsland.dockComposerFooterHeight : StyleIsland.footerHeight
+    // Where the agent's back arrow goes: the page the agent was opened from.
+    property string returnPageId: "home"
     signal pageSelected(string selectedPage)
     signal collapseRequested()
     signal collapseNowRequested()
 
     // The footer holds the pages used most; the rest are one step further, on
     // the More page.
-    readonly property var tabs: ["home", "launcher", "media", "sound", "network", "bluetooth", "capture", "notifications", "more"]
+    readonly property var tabs: ["home", "media", "sound", "network", "bluetooth", "capture", "notifications", "agent", "more"]
     readonly property var morePages: ["clipboard", "calendar", "weather", "system", "updates", "info", "power"]
     // A page reached from inside another keeps that page's tab lit.
     readonly property var subPages: ({
@@ -61,14 +71,16 @@ Item {
         "system": systemPage,
         "updates": updatesPage,
         "info": infoPage,
-        "power": powerPage
+        "power": powerPage,
+        "agent": agentPage
     })
-    readonly property string shownTab: morePages.includes(shownPageId) ? "more" : subPages[shownPageId] ?? shownPageId
+    readonly property string shownTab: tabFor(shownPageId)
     readonly property int tabIndex: tabs.indexOf(shownTab)
     readonly property bool pageLive: active && !switching
     readonly property bool wantsKeyboard: {
         switch (shownPageId) {
         case "clipboard":
+        case "agent":
             return true;
         case "network":
             return Services.WifiState.passphrasePath.length > 0;
@@ -79,6 +91,10 @@ Item {
         }
     }
 
+    function tabFor(page) {
+        return morePages.includes(page) ? "more" : subPages[page] ?? page;
+    }
+
     function syncPageSize() {
         const page = pageLoader.item;
         if (!page)
@@ -86,6 +102,7 @@ Item {
 
         pageHeight = page.implicitHeight;
         pageUnderFooter = page.underFooter === true;
+        dockComposes = shownPageId === "agent";
     }
 
     function pageSizeChanged() {
@@ -107,7 +124,7 @@ Item {
     }
 
     implicitWidth: StyleIsland.pageWidth
-    implicitHeight: pageHeight + (pageUnderFooter ? 0 : footer.height)
+    implicitHeight: pageHeight + (pageUnderFooter ? 0 : dockHeight)
     width: implicitWidth
 
     Component.onCompleted: shownPageId = pageId
@@ -117,6 +134,9 @@ Item {
         if (shownPageId === "")
             return;
 
+        if (pageId === "agent" && shownPageId !== "agent")
+            returnPageId = shownPageId;
+
         // Opening on another page than the last one: nothing is on screen to
         // fade out, so it swaps at once rather than playing a page change
         // inside the opening.
@@ -125,6 +145,7 @@ Item {
             pageIn.stop();
             switching = false;
             arriving = false;
+            dockTurning = false;
             pageVeil = 0;
             shownPageId = pageId;
             syncPageSize();
@@ -133,6 +154,7 @@ Item {
 
         pageIn.stop();
         arriving = false;
+        dockTurning = dockTurning || (pageId === "agent") !== dockComposes;
         pageOut.restart();
     }
 
@@ -185,6 +207,10 @@ Item {
             duration: StyleIsland.pageInDuration
             easing.type: StyleIsland.veilEasing
         }
+
+        ScriptAction {
+            script: root.dockTurning = false
+        }
     }
 
     Timer {
@@ -212,7 +238,7 @@ Item {
     Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.implicitWidth
-        height: Math.max(0, root.height - StyleIsland.footerHeight + StyleIsland.footerInset)
+        height: Math.max(0, root.height - footer.height + StyleIsland.footerInset)
         clip: true
 
         Veil {
@@ -284,7 +310,17 @@ Item {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: StyleIsland.pageWidth
-        height: StyleIsland.footerHeight
+        height: root.dockHeight
+
+        // The shape's own resize, so the track grows with the glass around it.
+        Behavior on height {
+            enabled: root.active
+
+            NumberAnimation {
+                duration: StyleIsland.resizeDuration
+                easing.type: StyleIsland.plainEasing
+            }
+        }
 
         Rectangle {
             id: track
@@ -294,19 +330,34 @@ Item {
             radius: StyleIsland.footerTrackRadius
             color: StyleIsland.cardFill
 
-            DockTabs {
-                anchors.centerIn: parent
-                tabs: root.tabs
-                currentTab: root.shownTab
-                onTabSelected: (tab) => {
-                    if (tab !== "launcher") {
-                        root.pageSelected(tab);
-                        return;
-                    }
-                    // Search floats on its own, centred on the screen, so the
-                    // island steps back to its pill to make room.
-                    root.collapseRequested();
-                    Services.Launcher.toggle();
+            Veil {
+                anchors.fill: parent
+                veil: root.dockComposes ? 1 : root.dockVeil
+                blurMax: StyleIsland.dockBlurMax
+
+                DockTabs {
+                    anchors.centerIn: parent
+                    enabled: !root.dockComposes
+                    tabs: root.tabs
+                    currentTab: root.shownTab
+                    onTabSelected: (tab) => root.pageSelected(tab)
+                }
+            }
+
+            // Laid out while hidden so the field can take focus the moment the
+            // page goes live, before its veil has lifted.
+            Veil {
+                anchors.fill: parent
+                veil: root.dockComposes ? root.dockVeil : 1
+                blurMax: StyleIsland.dockBlurMax
+                keepLaidOut: true
+
+                AgentComposer {
+                    anchors.fill: parent
+                    enabled: root.dockComposes
+                    active: root.pageLive && root.dockComposes
+                    onBack: root.pageSelected(root.returnPageId)
+                    onCollapseRequested: root.collapseRequested()
                 }
             }
         }
@@ -449,6 +500,14 @@ Item {
 
         PowerPage {
             onActionChosen: root.collapseRequested()
+        }
+    }
+
+    Component {
+        id: agentPage
+
+        AgentPage {
+            onCollapseRequested: root.collapseRequested()
         }
     }
 }

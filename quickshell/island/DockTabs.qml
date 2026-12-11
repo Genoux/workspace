@@ -26,8 +26,6 @@ Item {
         switch (id) {
         case "home":
             return IconRegistry.themeIcon("user-home-symbolic");
-        case "launcher":
-            return IconRegistry.barControlIcon("launcher");
         case "media":
             return IconRegistry.themeIcon("audio-x-generic-symbolic");
         case "sound":
@@ -40,6 +38,8 @@ Item {
             return IconRegistry.captureIcon("idle");
         case "notifications":
             return IconRegistry.themeIcon("notification-symbolic");
+        case "agent":
+            return IconRegistry.themeIcon("sparkle-symbolic");
         case "more":
             return IconRegistry.themeIcon("view-more-symbolic");
         default:

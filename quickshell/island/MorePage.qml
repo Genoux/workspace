@@ -58,6 +58,16 @@ Item {
                 spacing: StyleTokens.space4
 
                 FilledButton {
+                    iconSource: IconRegistry.barControlIcon("launcher")
+                    active: Services.Launcher.visible
+                    Accessible.name: "Search"
+                    onClicked: {
+                        root.collapseRequested()
+                        Services.Launcher.toggle()
+                    }
+                }
+
+                FilledButton {
                     iconSource: IconRegistry.barControlIcon("components")
                     active: Services.ComponentGallery.visible
                     Accessible.name: "Design"

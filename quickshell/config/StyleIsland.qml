@@ -105,9 +105,8 @@ Singleton {
     // all four sides. Only one tab is ever lit, so the gap between tabs is never
     // seen; it is whatever makes the width divide. The tab size is
     // what the width leaves over, and the values are picked so nothing is left
-    // over: 320 - 2 * 8 - 2 * 4 - 8 * 1 is nine 32px tabs exactly. Spare width
-    // would go to the track's ends and make its sides wider than its top and
-    // bottom.
+    // over (see `footerTrackPadding`). Spare width would go to the track's ends
+    // and make its sides wider than its top and bottom.
     // Content running under the footer fades out over this stretch, measured up
     // from the island's bottom edge: it is gone by the time it reaches the track.
     // As long as the gap above the track, so a list scrolled to its end rests
@@ -119,8 +118,10 @@ Singleton {
     readonly property int footerInset: edgeInset
     // The gap between tabs equals the track's padding, and 7 is the value at
     // which nine even-sized tabs fill the 304px track exactly (9 × 26 + 10 × 7),
-    // so no spare width piles up at the ends. Recheck it if the tab count or
-    // the page width changes.
+    // so no spare width piles up at the ends. Ten tabs only fit at 4, and the
+    // dock read as cramped (tried 2026-12-11); search moved to the More page's
+    // header to keep nine. Recheck it if the tab count or the page width
+    // changes.
     readonly property int footerTrackPadding: 7
     readonly property int footerTabSpacing: footerTrackPadding
     // Rounded down to even, like the glyph inside it, so the glyph sits on whole
@@ -357,6 +358,71 @@ Singleton {
     readonly property int tileGridGap: edgeInset
     readonly property int moreColumns: 4
     readonly property int moreRows: 3
+    // The agent page is one height whatever it shows, like the media page: a
+    // turn streaming in scrolls the conversation instead of resizing the
+    // island under the reader.
+    readonly property int agentConversationHeight: 420
+    // Replies are read at length, so they take the row-title size rather than
+    // the 12px detail size.
+    readonly property int agentReplySize: StylePopover.rowTitleSize
+    readonly property int agentTurnGap: StyleTokens.space20
+    readonly property int agentPartGap: StyleTokens.space8
+    // The conversation reads like a messenger: the owner's messages on the
+    // right in the selected chip's colours, the agent's on the left on the
+    // card fill. The corner nearest the sender is tucked in, so each bubble
+    // points at its side.
+    readonly property int agentBubbleRadius: StyleTokens.radiusLg
+    readonly property int agentBubbleTail: StyleTokens.radiusXs
+    readonly property int agentBubblePaddingH: StyleTokens.space12
+    readonly property int agentBubblePaddingV: StyleTokens.space8
+    // The owner's bubble stops short of the far edge so the side it sits on
+    // still shows when it wraps; the agent's answers take the whole column.
+    readonly property real agentPromptReach: 0.82
+    readonly property color agentPromptFill: StyleControl.chipFill
+    readonly property color agentPromptText: StyleControl.chipContent
+    readonly property color agentReplyFill: cardFill
+    readonly property int agentToolHeight: StyleTokens.space16 * 2
+    readonly property int agentToolRadius: StyleTokens.radiusSm
+    readonly property int agentToolIconSize: StyleControl.iconSizeSm
+    readonly property int agentToolGap: StyleTokens.space8
+    // An opened call shows this much of what came back; the daemon already
+    // cuts it to 2000 characters.
+    readonly property int agentToolOutputLines: 12
+    // The rule beside the thinking marks it as the agent's own notes rather
+    // than its answer.
+    readonly property int agentThoughtRule: StyleTokens.space2
+    readonly property int agentStatusDotSize: StyleRecording.dotSize
+    // Work in progress breathes at the recording dot's pace, so the shell has
+    // one rhythm for "this is running".
+    readonly property int agentPulseDuration: StyleRecording.pulseDuration
+    readonly property real agentBreatheLow: StyleRecording.breatheLow
+    readonly property int agentDotSize: StyleTokens.space6
+    readonly property int agentDotGap: StyleTokens.space4
+    readonly property int agentDotStagger: agentPulseDuration / 6
+    // The empty page is read before the first question, so its text takes
+    // the reply size and room between lines.
+    readonly property int agentEmptyIconSize: 24
+    // Between the ramp's steps: 14 read too small and 18 too big for a line
+    // under the page header (owner, 2026-12-11).
+    readonly property int agentEmptyTitleSize: 16
+    readonly property real agentEmptyLineHeight: 1.3
+    // Pills sized to their words: full-width rows read as a menu rather than
+    // ideas to try (owner, 2026-12-11).
+    readonly property int agentSuggestionHeight: StyleTokens.space16 * 2
+    readonly property int agentSuggestionPaddingH: StyleTokens.space16
+    readonly property int agentSuggestionGap: StyleTokens.space6
+    // On the agent page the dock becomes its composer as part of the page
+    // change: its tabs clear with the old page, the track grows with the shape
+    // on the same curve, and the field arrives with the new page. The lit tab
+    // sliding over to become the back arrow, with the track growing after it,
+    // read as two motions (tried 2026-12-11).
+    readonly property int dockComposerHeight: footerTrackHeight + StyleTokens.space8
+    readonly property int dockComposerFooterHeight: dockComposerHeight + footerInset * 2
+    // A page's blur spreads further than this row is tall, smearing its glyphs\n    // over the page above.
+    readonly property int dockBlurMax: StyleTokens.space8
+    // The arrow and the stop chip keep the tab's size, centred, so their
+    // inset is the same on every side.
+    readonly property int dockComposerInset: (dockComposerHeight - footerTabSize) / 2
 
     FileView {
         id: spacingFile
