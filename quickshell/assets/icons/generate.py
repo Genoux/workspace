@@ -91,6 +91,7 @@ ICONS = {
     "audio-headphones": "Headphones",
     "audio-speakers": "Speaker 2",
     "sidebar-show": "Panel Left",
+    "sparkle": "Sparkle",
 }
 
 
