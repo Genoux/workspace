@@ -31,13 +31,13 @@ Singleton {
     // every page: the track's own inset already supplies `footerInset` of it.
     readonly property int dockGap: edgeInset
     // Compact pill
-    readonly property int compactHeight: 34
+    readonly property int compactHeight: 38
     // A fill, not a capsule: the island, its companions and the tray take the
     // fill radius, so the controls 4px inside land on the control radius.
     readonly property int compactRadius: StyleTokens.radiusMd
-    readonly property int compactPaddingH: StyleTokens.space12
+    readonly property int compactPaddingH: StyleTokens.space16
     readonly property int compactSpacing: StyleTokens.space6
-    readonly property int activityArtSize: 18
+    readonly property int activityArtSize: 22
     readonly property int activityArtInset: (compactHeight - activityArtSize) / 2
     readonly property int activityArtRadius: StyleTokens.innerRadius(compactRadius, activityArtInset)
     // The recording island floats this far off the main one's flank: close

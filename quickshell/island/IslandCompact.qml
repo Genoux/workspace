@@ -32,13 +32,14 @@ Item {
         id: clockMeasure
 
         text: "88:88"
-        font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeMd
-        font.weight: Font.Medium
+        font.family: StyleTokens.fontDisplay
+        font.pixelSize: StyleTokens.fontSizeLg + StyleTokens.space2
+        font.features: ({ "lnum": 1, "tnum": 1 })
     }
 
     Text {
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round(parent.height / 2 - baselineOffset - clockMeasure.tightBoundingRect.y - clockMeasure.tightBoundingRect.height / 2)
         text: Qt.formatDateTime(clock.date, "HH:mm")
         color: Colors.base05
         font: clockMeasure.font
