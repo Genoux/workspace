@@ -307,12 +307,13 @@ Singleton {
     readonly property int heroRadius: fillRadius
     readonly property int heroPadding: padding
     readonly property color heroScrim: Qt.rgba(0, 0, 0, 0.5)
-    // The hero's corner chips (wallpaper action, battery): dark, since they sit
-    // on the bright upper half the scrim leaves alone.
+    // The wallpaper action: dark, since it sits on the bright upper half the
+    // scrim leaves alone.
     readonly property int heroActionInset: StyleTokens.space6
     readonly property int heroActionRadius: StyleTokens.innerRadius(heroRadius, heroActionInset)
-    // The battery chip pads its content the same on all four sides.
-    readonly property int heroChipPadding: StyleTokens.space6
+    readonly property color heroTextShadow: Qt.rgba(0, 0, 0, 0.55)
+    readonly property int heroTextShadowBlur: 8
+    readonly property int heroTextShadowOffset: 1
     // The open island's cards (media, dock track): the resting well, the same
     // tone as a level bar's empty track beside them.
     readonly property color cardFill: StyleTokens.alphaLight
@@ -323,10 +324,8 @@ Singleton {
     readonly property int wallpaperSwapTimeout: 15000
     readonly property real heroScrimStart: 0.35
     readonly property real heroDateOpacity: 0.8
-    // The rail's clock and date leaf at the rail's sizes, so the two read as
-    // one design.
+    // The rail's clock at the rail's size, so the two read as one design.
     readonly property int heroClockSize: StyleRail.clockSize
-    readonly property int heroDateSize: StyleRail.dateChipSize
     readonly property int clockLetterSpacing: -1
     readonly property int miniArtSize: 40
     readonly property int miniArtRadius: StyleTokens.innerRadius(fillRadius, fillInset)
