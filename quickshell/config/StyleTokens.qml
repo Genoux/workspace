@@ -26,6 +26,11 @@ Singleton {
     readonly property string fontMono: "JetBrainsMono Nerd Font Mono"
 
     readonly property int fontSizeDisplay: 48
+    // DateLeaf: as tall as the clock's 48px beside it on the rail. Its serif
+    // number reads smaller than the sans at one size, hence 26.
+    readonly property int dateLeafSize: 48
+    readonly property int dateLeafNumberSize: 26
+    readonly property int dateLeafGap: 4
     readonly property int fontSizeXl: 32
     readonly property int fontSizeLg: 18
     readonly property int fontSizeMd: 14
