@@ -311,9 +311,6 @@ Singleton {
     // scrim leaves alone.
     readonly property int heroActionInset: StyleTokens.space6
     readonly property int heroActionRadius: StyleTokens.innerRadius(heroRadius, heroActionInset)
-    readonly property color heroTextShadow: Qt.rgba(0, 0, 0, 0.55)
-    readonly property int heroTextShadowBlur: 8
-    readonly property int heroTextShadowOffset: 1
     // The open island's cards (media, dock track): the resting well, the same
     // tone as a level bar's empty track beside them.
     readonly property color cardFill: StyleTokens.alphaLight

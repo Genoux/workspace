@@ -40,6 +40,10 @@ Singleton {
     // Glass that blurs the wallpaper itself (WallpaperBackdrop): about as soft
     // as Hyprland's (size 6, 3 passes).
     readonly property int wallpaperBlurMax: 48
+    // GlassChip: text on a picture. Dark whatever the picture, since the text
+    // on it is light.
+    readonly property int glassChipBlurMax: 16
+    readonly property color glassChipTint: Qt.rgba(0, 0, 0, 0.25)
     // A light rim, even all round, on every glass surface: Pond's card outline
     // colour (Daylight.qml, sidebarCardOutline), far fainter than its 0.1: at
     // 0.04 it still read as a frame round every card.
