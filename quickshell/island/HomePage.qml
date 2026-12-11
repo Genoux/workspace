@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import qs
@@ -110,23 +111,35 @@ Item {
                 }
             }
 
-            // Mirrors the wallpaper button in the opposite corner: the scrim only
-            // darkens the lower half, so on a pale wallpaper bare text up here
-            // was unreadable.
-            Rectangle {
+            // A soft shadow, not a dark chip or a second scrim: the scrim only
+            // darkens the lower half, and bare text up here was unreadable on a
+            // pale wallpaper.
+            Row {
                 anchors.left: parent.left
                 anchors.top: parent.top
-                anchors.margins: StyleIsland.heroActionInset
-                visible: Services.BatteryState.present
-                width: batteryRow.implicitWidth + StyleIsland.heroChipPadding * 2
-                height: batteryRow.implicitHeight + StyleIsland.heroChipPadding * 2
-                radius: StyleIsland.heroActionRadius
-                color: StyleIsland.heroActionFill
+                anchors.margins: StyleIsland.heroPadding
+                spacing: StyleTokens.space12
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: StyleIsland.heroTextShadow
+                    blurMax: StyleIsland.heroTextShadowBlur
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: StyleIsland.heroTextShadowOffset
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
+                    color: Colors.base07
+                    font.family: StyleTokens.fontSans
+                    font.pixelSize: StyleTokens.fontSizeMd
+                    font.weight: Font.Medium
+                }
 
                 Row {
-                    id: batteryRow
-
-                    anchors.centerIn: parent
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Services.BatteryState.present
                     spacing: StyleTokens.space6
 
                     BatteryGlyph {
@@ -147,25 +160,13 @@ Item {
                 }
             }
 
-            Row {
+            ClockFace {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 anchors.margins: StyleIsland.heroPadding
-                spacing: StyleTokens.space12
-
-                ClockFace {
-                    anchors.verticalCenter: parent.verticalCenter
-                    date: clock.date
-                    size: StyleIsland.heroClockSize
-                    meridiemColor: Qt.alpha(Colors.base07, StyleIsland.heroDateOpacity)
-                }
-
-                DateLeaf {
-                    date: clock.date
-                    size: StyleIsland.heroDateSize
-                    radius: StyleIsland.heroActionRadius
-                    color: StyleIsland.heroActionFill
-                }
+                date: clock.date
+                size: StyleIsland.heroClockSize
+                meridiemColor: Qt.alpha(Colors.base07, StyleIsland.heroDateOpacity)
             }
 
             Column {
