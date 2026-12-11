@@ -22,6 +22,9 @@ Item {
     // is fitted, never cropped: cropped as a photo, wide glyphs like the
     // battery lost their ends.
     readonly property bool hasImageIcon: image.startsWith("image://icon/")
+    // A name the shell draws itself shows its own glyph, as everywhere else,
+    // rather than the theme's.
+    readonly property string ownGlyph: IconRegistry.ownIcons[hasImageIcon ? image.slice("image://icon/".length).split("?")[0] : iconName] ?? ""
     readonly property bool hasPhoto: image.length > 0 && !hasImageIcon
     readonly property bool hasPicture: hasPhoto || hasImageIcon
     // A name that is an app's desktop entry shows that entry's Icon=, not the
@@ -60,17 +63,17 @@ Item {
         anchors.centerIn: parent
         width: root.bare ? root.width : StyleControl.iconSizeMd
         height: width
-        visible: root.hasImageIcon
-        source: root.hasImageIcon ? root.image : ""
+        visible: root.hasImageIcon && !root.ownGlyph
+        source: root.hasImageIcon && !root.ownGlyph ? root.image : ""
         fillMode: Image.PreserveAspectFit
         sourceSize: Qt.size(width, height)
     }
 
     ThemedIcon {
         anchors.centerIn: parent
-        visible: !root.hasPicture
+        visible: !root.hasPicture || root.ownGlyph.length > 0
         size: root.bare ? root.width : StyleControl.iconSizeMd
-        source: root.iconSource
+        source: root.ownGlyph || root.iconSource
         tint: root.bare ? Colors.base06 : Colors.base05
     }
 }
