@@ -37,7 +37,6 @@ hl.window_rule({ name = "dotfiles-update", float = true, center = true, size = "
 hl.window_rule({ name = "telegram", float = true, center = true, size = "420 640", match = { class = "^(org.telegram.desktop)$" } })
 hl.window_rule({ name = "gnome-calculator", float = true, center = true, size = "628 400", match = { class = "^(org.gnome.Calculator)$" } })
 hl.window_rule({ name = "gnome-calendar", float = true, center = true, size = "1280 750", match = { class = "^(org.gnome.Calendar)$" } })
-hl.window_rule({ name = "llm-usage", float = true, center = true, size = "1200 627", match = { class = "^(llm-usage)$" } })
 
 hl.window_rule({
   name = "picture-in-picture",
