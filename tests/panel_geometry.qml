@@ -11,6 +11,7 @@ import qs.services as Services
 ShellRoot {
     Component { RailPanel {} }
     Component { IslandExpanded {} }
+    SystemInfoPopover { id: about; embedded: true }
     VolumePopover {
         id: sound
         active: true
@@ -154,6 +155,16 @@ ShellRoot {
             }
             switch (step++) {
             case 0:
+                Services.Updates.lastUpdate = { version: "2026.12.05.4" }
+                for (const version of ["2026.12.11.2-1-gabcdef0", "2026.12.13.1", "unknown"]) {
+                    Services.Updates.status = { version }
+                    const workspace = about.groups[1][0]
+                    if (workspace.label !== "Workspace" || workspace.value !== (version === "unknown" ? "Unavailable" : version)) {
+                        console.error("Incorrect workspace version", workspace.value)
+                        Qt.quit()
+                        return
+                    }
+                }
                 const answer = reply.getText(0, reply.length)
                 if (!answer.includes("Home") || answer.includes("Checking.-") || answer.includes("**")
                         || !reply.text.includes("font-weight:500;") || reply.text.includes("font-weight:700;")

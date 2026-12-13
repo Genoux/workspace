@@ -173,6 +173,7 @@ Singleton {
 
     readonly property int systemInfoWidth: panelWidth
     readonly property int systemInfoHeroHeight: 152
+    readonly property int systemInfoTitleSize: 40
     readonly property int systemInfoLabelWidth: 84
     readonly property int systemInfoLabelGap: StyleTokens.space16
     readonly property int systemInfoRowPadding: StyleTokens.space6

@@ -46,14 +46,15 @@ PopoverPanel {
     // Two cards of rows; the hero already names the OS and the uptime.
     readonly property var groups: [
         SystemInfo.hardware.filter(row => !usageLabels.includes(row.label) && row.label !== "Display").concat(displays),
-        SystemInfo.software.filter(row => row.label !== "OS")
+        [{ label: "Workspace", value: Updates.workspaceVersion }]
+            .concat(SystemInfo.software.filter(row => row.label !== "OS"))
     ]
 
-    // Monitor details are read when asked for, not pushed, so a refresh rate
-    // changed since the last look shows on the next open.
     onActiveChanged: {
-        if (active)
+        if (active) {
             Hyprland.refreshMonitors()
+            Updates.refreshStatus()
+        }
     }
 
     Item {
@@ -72,6 +73,8 @@ PopoverPanel {
 
             WallpaperCard {
                 shown: root.displaying
+                scrimStart: 0
+                scrimEnd: 0.6
                 Layout.fillWidth: true
                 Layout.preferredHeight: StylePopover.systemInfoHeroHeight
 
@@ -86,10 +89,8 @@ PopoverPanel {
                         width: parent.width
                         text: SystemInfo.hostname || "Reading system…"
                         color: Colors.base07
-                        font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeXl
-                        font.weight: Font.Light
-                        font.letterSpacing: StyleIsland.clockLetterSpacing
+                        font.family: StyleTokens.fontDisplay
+                        font.pixelSize: StylePopover.systemInfoTitleSize
                         elide: Text.ElideRight
                     }
 
