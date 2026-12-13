@@ -8,6 +8,7 @@ Row {
     id: root
 
     property bool running: true
+    property bool bouncing: false
     property int dotSize: StyleIsland.agentDotSize
     property color color: Colors.base05
 
@@ -25,11 +26,15 @@ Row {
             height: width
             radius: width / 2
             color: root.color
-            opacity: StyleIsland.agentBreatheLow
+            property real progress: 0
+            opacity: StyleIsland.agentBreatheLow + (1 - StyleIsland.agentBreatheLow) * progress
+            transform: Translate {
+                y: root.bouncing ? (0.5 - dot.progress) * root.dotSize : 0
+            }
 
             // Every dot runs the same length of cycle; only where it pauses
             // differs, so the three stay in step loop after loop.
-            SequentialAnimation on opacity {
+            SequentialAnimation on progress {
                 running: root.running && root.visible
                 loops: Animation.Infinite
 
@@ -39,13 +44,13 @@ Row {
 
                 NumberAnimation {
                     to: 1
-                    duration: StyleIsland.agentPulseDuration / 2
+                    duration: StyleIsland.agentPulseDuration / (root.bouncing ? 3 : 2)
                     easing.type: StyleTokens.easePulse
                 }
 
                 NumberAnimation {
-                    to: StyleIsland.agentBreatheLow
-                    duration: StyleIsland.agentPulseDuration / 2
+                    to: 0
+                    duration: StyleIsland.agentPulseDuration / (root.bouncing ? 3 : 2)
                     easing.type: StyleTokens.easePulse
                 }
 

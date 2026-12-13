@@ -76,7 +76,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: root.tabRadius
-                    color: StyleControl.chipFill
+                    color: StyleControl.selectionFill
                     opacity: tab.selected ? 1 : 0
 
                     Behavior on opacity {
@@ -91,8 +91,9 @@ Item {
                     id: icon
 
                     anchors.fill: parent
+                    iconSize: tab.modelData === "agent" ? StyleIsland.agentIconSize : StyleControl.iconSizeMd
                     iconSource: root.iconFor(tab.modelData)
-                    foreground: tab.selected ? StyleControl.chipContent : Colors.base04
+                    foreground: tab.selected ? StyleControl.selectionContent : Colors.base04
                     hoverBackground: StyleTokens.transparent
                     minimumWidth: 0
                     minimumHeight: 0

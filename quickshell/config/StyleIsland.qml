@@ -383,18 +383,10 @@ Singleton {
     readonly property int agentDotSize: StyleTokens.space6
     readonly property int agentDotGap: StyleTokens.space4
     readonly property int agentDotStagger: agentPulseDuration / 6
-    // The empty page is read before the first question, so its text takes
-    // the reply size and room between lines.
-    readonly property int agentEmptyIconSize: 24
-    // Between the ramp's steps: 14 read too small and 18 too big for a line
-    // under the page header (owner, 2026-12-11).
-    readonly property int agentEmptyTitleSize: 16
-    readonly property real agentEmptyLineHeight: 1.3
-    // Pills sized to their words: full-width rows read as a menu rather than
-    // ideas to try (owner, 2026-12-11).
-    readonly property int agentSuggestionHeight: StyleTokens.space16 * 2
+    readonly property int agentIconSize: 26
+    readonly property int agentWelcomeIconSize: 48
+    readonly property int agentSuggestionGap: StyleTokens.space8
     readonly property int agentSuggestionPaddingH: StyleTokens.space16
-    readonly property int agentSuggestionGap: StyleTokens.space6
     // On the agent page the dock becomes its composer as part of the page
     // change: its tabs clear with the old page, the track grows with the shape
     // on the same curve, and the field arrives with the new page. The lit tab

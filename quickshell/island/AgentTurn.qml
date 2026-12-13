@@ -30,8 +30,6 @@ Column {
     readonly property int toolCount: parts.filter(part => part.kind === "step").length
 
     function workLabel() {
-        if (working)
-            return toolCount > 0 ? "Working" : "Thinking"
         const seconds = Math.round(workMs / 1000)
         const verb = toolCount > 0 ? "Worked" : "Thought"
         const span = seconds > 0 ? `${verb} for ${seconds}s` : verb
@@ -43,13 +41,6 @@ Column {
     }
 
     spacing: StyleIsland.agentPartGap
-
-    FontMetrics {
-        id: replyMetrics
-
-        font.family: StyleTokens.fontSans
-        font.pixelSize: StyleIsland.agentReplySize
-    }
 
     AgentBubble {
         id: question
@@ -63,7 +54,8 @@ Column {
             text: root.prompt
             textFormat: Text.PlainText
             color: StyleIsland.agentPromptText
-            font: replyMetrics.font
+            font.family: StyleTokens.fontSans
+            font.pixelSize: StyleIsland.agentReplySize
             wrapMode: Text.Wrap
         }
     }
@@ -73,11 +65,11 @@ Column {
         spacing: StyleIsland.agentPartGap
         visible: root.shownParts.length > 0
 
-        // The glyph sits on the text edge; the hover fill reaches past it.
         Button {
             x: -paddingHorizontal
-            interactive: !root.working
-            iconSource: IconRegistry.themeIcon(root.workShown ? "pan-down-symbolic" : "pan-end-symbolic")
+            visible: !root.working
+            interactive: true
+            iconSource: IconRegistry.shellIcon(root.workOpen ? "chevron-left" : "chevron-right")
             iconSize: StyleIsland.agentToolIconSize
             text: root.workLabel()
             foreground: Colors.base04
@@ -131,7 +123,7 @@ Column {
                             text: part.step ? "" : part.modelData.text.trim()
                             color: Colors.base04
                             font.family: StyleTokens.fontSans
-                            font.pixelSize: StyleTokens.fontSizeSm
+                            font.pixelSize: StylePopover.rowDetailSize
                             wrapMode: Text.Wrap
                         }
 
@@ -151,37 +143,13 @@ Column {
     }
 
     AgentBubble {
-        visible: root.working
-
-        Item {
-            width: dots.width
-            height: replyMetrics.height
-
-            AgentDots {
-                id: dots
-
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
-    }
-
-    AgentBubble {
         id: answer
 
         visible: root.reply.length > 0
 
-        TextEdit {
-            width: Math.min(implicitWidth, answer.textReach)
-            text: root.reply
-            textFormat: TextEdit.MarkdownText
-            readOnly: true
-            selectByMouse: true
-            wrapMode: TextEdit.Wrap
-            color: Colors.base05
-            selectionColor: StyleTokens.alphaLight
-            selectedTextColor: Colors.base07
-            font: replyMetrics.font
-            onLinkActivated: link => Qt.openUrlExternally(link)
+        AgentReply {
+            maximumWidth: answer.textReach
+            markdown: root.reply
         }
     }
 
@@ -191,7 +159,7 @@ Column {
         text: root.outcome === "stopped" ? "Stopped" : root.error || "The agent could not answer."
         color: root.outcome === "failed" ? Colors.base08 : Colors.base04
         font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeSm
+        font.pixelSize: StylePopover.rowDetailSize
         wrapMode: Text.Wrap
     }
 }
