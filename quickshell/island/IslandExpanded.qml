@@ -51,7 +51,7 @@ Item {
     // The footer holds the pages used most; the rest are one step further, on
     // the More page.
     readonly property var tabs: ["home", "media", "sound", "network", "bluetooth", "capture", "notifications", "agent", "more"]
-    readonly property var morePages: ["clipboard", "calendar", "weather", "system", "updates", "info", "power"]
+    readonly property var morePages: ["clipboard", "calendar", "weather", "system", "updates", "chezmoi", "info", "power"]
     // A page reached from inside another keeps that page's tab lit.
     readonly property var subPages: ({
         "sources": "media"
@@ -71,6 +71,7 @@ Item {
         "weather": weatherPage,
         "system": systemPage,
         "updates": updatesPage,
+        "chezmoi": chezmoiPage,
         "info": infoPage,
         "power": powerPage,
         "agent": agentPage
@@ -485,6 +486,15 @@ Item {
 
         Widgets.SystemInfoPopover {
             embedded: true
+        }
+    }
+
+    Component {
+        id: chezmoiPage
+
+        ChezmoiPage {
+            onPageRequested: (requestedPage) => root.pageSelected(requestedPage)
+            onCollapseRequested: root.collapseRequested()
         }
     }
 

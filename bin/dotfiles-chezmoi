@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# summary: Inspect an existing Chezmoi source or review file changes in a terminal
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+HOME = Path.home()
+WORKSPACE = Path(__file__).resolve().parents[1]
+FLAGS = ["--refresh-externals=never", "--no-pager", "--color=false"]
+FILES = ["--include=files,symlinks"]
+
+
+def read(*args):
+    return subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True,
+                          text=True, check=True, timeout=30).stdout
+
+
+def chez(*args):
+    return read("chezmoi", *FLAGS, "--no-tty", *args)
+
+
+def protected_paths(source):
+    installed = HOME / ".local/share/dotfiles"
+    roots = [WORKSPACE, source, source.resolve(), installed, installed.resolve()]
+    for line in (WORKSPACE / "links.conf").read_text().splitlines():
+        if entry := line.partition("#")[0].split():
+            roots.append(HOME / entry[0])
+    return roots
+
+
+def blocked(path, roots):
+    target = HOME / path
+    if target == HOME or ".." in Path(path).parts or not target.is_relative_to(HOME):
+        return True
+    resolved = target.parent.resolve() / target.name
+    if not resolved.is_relative_to(HOME.resolve()):
+        return True
+    return any(candidate.is_relative_to(root) or root.is_relative_to(candidate)
+               for candidate in (target, resolved) for root in roots)
+
+
+def repository(source):
+    try:
+        lines = read("git", "--no-optional-locks", "-C", source, "status",
+                     "--porcelain=v2", "--branch", "--ignore-submodules=all").splitlines()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return None
+    result = {"changes": sum(not line.startswith("# ") for line in lines)}
+    for line in lines:
+        if line.startswith("# branch.head "):
+            result["branch"] = line.removeprefix("# branch.head ")
+        elif line.startswith("# branch.ab "):
+            ahead, behind = line.split()[-2:]
+            result.update(ahead=int(ahead[1:]), behind=int(behind[1:]))
+    return result
+
+
+def safe_text(value):
+    return "".join(c if c in "\n\t" or c.isprintable() else repr(c)[1:-1] for c in value)
+
+
+def managed_files():
+    return chez("managed", *FILES, "--path-style=relative").splitlines()
+
+
+def file_diff():
+    return chez("diff", "--use-builtin-diff", "--recursive", "--include=files,symlinks,remove,scripts")
+
+
+def source_diff():
+    source = Path(chez("source-path").strip())
+    git = ["git", "--no-optional-locks", "--no-pager", "-C", source]
+    summary = read(*git, "status", "--short", "--ignore-submodules=all", "--", ".")
+    args = [*git, "diff", "--relative", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all"]
+    staged = read(*args, "--cached", "--", ".")
+    unstaged = read(*args, "--", ".")
+    names = {"??": "Untracked", "M": "Modified", "A": "Added", "D": "Deleted", "R": "Renamed"}
+    listing = "".join(f"{names.get(row[:2].strip(), 'Changed')}  {row[3:]}\n" for row in summary.splitlines())
+    return listing + ("\nStaged\n" + staged if staged else "") + ("\nUnstaged\n" + unstaged if unstaged else "")
+
+
+def compact_diff(text, proposed=False):
+    header = False
+    for line in text.splitlines():
+        if line.startswith("diff --git "):
+            header = True
+            yield re.sub(r"^diff --git a/(.+) b/\1$", r"File  \1", line)
+        elif line.startswith("@@ "):
+            header = False
+            yield re.sub(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@.*$", r"Line \1", line)
+        elif header and line.startswith(("index ", "--- ", "+++ ")):
+            continue
+        elif header and line.startswith(("new file mode ", "deleted file mode ")):
+            if proposed:
+                yield "Would create" if line.startswith("new") else "Would delete"
+            else:
+                yield "New file" if line.startswith("new") else "Deleted file"
+        else:
+            yield line
+
+
+def inline_diff(action):
+    try:
+        text = file_diff() if action == "file-diff" else source_diff()
+        lines = list(compact_diff(safe_text(text[:65536]), proposed=action == "file-diff"))
+        return {"lines": lines[:500], "truncated": len(text) > 65536 or len(lines) > 500}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {"error": "Couldn’t load changes. Go back and try again."}
+
+
+def inspect(summary=False, online=False):
+    if not shutil.which("chezmoi"):
+        return {"state": "missing"}
+    source = Path(chez("source-path").strip())
+    if not source.is_absolute() or not source.is_dir():
+        return {"state": "unconfigured"}
+    config = json.loads(chez("dump-config", "--format=json"))
+    if Path(config["destDir"]).resolve() != HOME.resolve():
+        return {"state": "customDestination"}
+    if summary and not any(source.iterdir()):
+        return {"state": "unconfigured", "existing": True}
+    roots = protected_paths(source)
+    changes = []
+    for line in chez("status", "--exclude=dirs", "--path-style=relative").splitlines():
+        if len(line) < 4 or line[2] != " ":
+            raise ValueError("Unexpected status format")
+        name = line[3:]
+        changes.append({"path": name, "local": line[0], "action": line[1],
+                        "protected": blocked(name, roots)})
+    files = managed_files()
+    repo = repository(source)
+    if summary:
+        sys.path.insert(0, str(WORKSPACE / "lib"))
+        from chezmoi_summary import comparison_target, compare_online, source_label, summarize
+        target = comparison_target(source) if repo else None
+        reason = ""
+        if any(c["protected"] for c in changes):
+            reason = "protected"
+        elif any(c["action"] == "R" for c in changes):
+            reason = "script"
+        elif any(c["action"] == "D" for c in changes):
+            reason = "removal"
+        elif any(c["action"] not in ("A", "M") for c in changes):
+            reason = "manual"
+        return {"state": "ready", "managed": len(files), "groups": summarize(files, changes),
+                "changed": len(changes), "reason": reason,
+                "sourceName": source_label(source, target),
+                "localEdits": bool(repo and repo["changes"]),
+                "remote": ("default" if target[1] == "HEAD" else "tracked") if target else None,
+                "online": compare_online(source, target, repo["changes"]) if online and target else None}
+    return {"state": "ready", "source": str(source), "name": source.resolve().name,
+            "repo": repo, "managed": len(files), "changes": changes}
+
+
+def missing_parents(targets):
+    folders = set()
+    for target in targets:
+        for parent in target.parents:
+            if parent == HOME or os.path.lexists(parent):
+                break
+            folders.add(parent)
+    return sorted(folders)
+
+
+def review():
+    state = inspect()
+    if state["state"] != "ready":
+        raise ValueError("No source")
+    if any(c["protected"] or c["action"] in ("D", "R") for c in state["changes"]):
+        print("Protected paths, removals or scripts need manual review. No changes applied.")
+        return 1
+    args = ["chezmoi", *FLAGS, "--use-builtin-diff"]
+    diff = chez("diff", "--use-builtin-diff", "--recursive", *FILES)
+    if not diff:
+        print("No file changes to apply.")
+        return 0
+    targets = [HOME / c["path"] for c in state["changes"] if c["action"] in ("A", "M")]
+    if not targets:
+        print("No eligible file changes. Use chezmoi status for details.")
+        return 1
+    folders = missing_parents(targets)
+    for folder in folders:
+        print("New folder:", safe_text(str(folder.relative_to(HOME))))
+    print(safe_text(diff))
+    if input("Continue to approve changes on this device? [y/N] ").lower() != "y":
+        return 0
+    if (inspect() != state or missing_parents(targets) != folders
+            or chez("diff", "--use-builtin-diff", "--recursive", *FILES) != diff):
+        print("The preview changed. Review again.")
+        return 1
+    return subprocess.call([*args, "apply", "--interactive", "--recursive=false",
+                            "--include=dirs,files,symlinks", "--", *folders, *targets])
+
+
+def main():
+    action = sys.argv[1:]
+    if os.environ.get("QS_CHEZMOI_PREVIEW_HELPER"):
+        if action not in (["summary"], ["status"], ["managed"], ["verify"], ["diff"], ["file-diff"], ["source-diff"]):
+            raise ValueError("This Chezmoi preview is read-only.")
+        # Chezmoi infers target permissions from the process mask, even for status.
+        os.umask(int(os.environ.get("QS_CHEZMOI_PREVIEW_UMASK", "0022"), 8))
+    if action == ["folder"]:
+        source = Path(chez("source-path").strip())
+        if not source.is_absolute() or not source.is_dir():
+            raise ValueError("The saved settings folder is unavailable.")
+        return subprocess.call(["xdg-open", str(source)])
+    if action == ["configure"]:
+        return subprocess.call(["chezmoi", *FLAGS, "edit-config"])
+    if len(action) == 1 and action[0] in ("switch-local", "switch-github", "switch-url"):
+        sys.path.insert(0, str(WORKSPACE / "lib"))
+        from chezmoi_source import switch_source
+        config = Path(chez("execute-template", "{{ .chezmoi.configFile }}").strip())
+        switch_source(action[0].removeprefix("switch-"), Path(chez("source-path").strip()), config)
+        return 0
+    if action in (["local"], ["github"], ["url"], ["incoming"]):
+        sys.path.insert(0, str(WORKSPACE / "lib"))
+        from chezmoi_source import connect, incoming
+        source = Path(chez("source-path").strip())
+        if action == ["incoming"]:
+            incoming(source)
+        else:
+            connect(action[0], source)
+        return 0
+    if action in (["status"], ["summary"], ["compare-online"]):
+        try:
+            result = inspect(summary=action != ["status"], online=action == ["compare-online"])
+        except (OSError, ValueError, subprocess.SubprocessError):
+            result = {"state": "error"}
+        print(json.dumps(result))
+        return 0
+    if action == ["managed"]:
+        print(json.dumps({"lines": [safe_text(name) for name in managed_files()]}))
+        return 0
+    if action == ["review"]:
+        return review()
+    if action in (["file-diff"], ["source-diff"]):
+        print(json.dumps(inline_diff(action[0])))
+        return 0
+    if action == ["diff"]:
+        print(safe_text(file_diff()) or "No file differences.")
+        return 0
+    if action == ["verify"]:
+        code = subprocess.call(["chezmoi", *FLAGS, "verify", "--include=files,symlinks,remove"])
+        print("Files match the source." if not code else "Verification failed. Review the diff.")
+        return code
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except ValueError as error:
+        sys.exit(str(error))
+    except (EOFError, KeyboardInterrupt, OSError, subprocess.SubprocessError):
+        sys.exit("Chezmoi stopped. Check the source and run chezmoi status in a terminal.")

@@ -22,7 +22,8 @@ Item {
         { id: "weather", label: "Weather", icon: IconRegistry.weatherIcon(Services.WeatherState.icon), column: 2, row: 0, span: "wide" },
         { id: "system", label: "System", icon: IconRegistry.themeIcon("utilities-system-monitor-symbolic"), column: 2, row: 1, span: "small" },
         { id: "updates", label: "Updates", icon: IconRegistry.barControlIcon("dotfiles"), column: 3, row: 1, span: "small" },
-        { id: "clipboard", label: "Clipboard", icon: IconRegistry.themeIcon("edit-paste-symbolic"), column: 0, row: 2, span: "wide" },
+        { id: "clipboard", label: "Clipboard", icon: IconRegistry.themeIcon("edit-paste-symbolic"), column: 0, row: 2, span: "small" },
+        { id: "chezmoi", label: "Chezmoi", icon: IconRegistry.themeIcon("chezmoi-symbolic"), column: 1, row: 2, span: "small" },
         { id: "info", label: "About", icon: IconRegistry.barControlIcon("info"), column: 2, row: 2, span: "small" },
         { id: "power", label: "Power", icon: IconRegistry.barControlIcon("power"), column: 3, row: 2, span: "small" }
     ]

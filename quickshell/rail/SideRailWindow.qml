@@ -461,7 +461,7 @@ PanelWindow {
 
                 StatusButton {
                     pageId: "more"
-                    active: ["more", "clipboard", "weather", "system", "updates", "info", "power"].some(page => root.isShown(page))
+                    active: ["more", "chezmoi", "clipboard", "weather", "system", "updates", "info", "power"].some(page => root.isShown(page))
                     iconSource: IconRegistry.themeIcon("view-more-symbolic")
                 }
             }
