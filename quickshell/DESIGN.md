@@ -11,23 +11,26 @@ typography:
     fontSize: "32px"
     fontWeight: 300
   title:
-    fontFamily: "Onest"
-    fontSize: "18px"
-    fontWeight: 500
+    fontFamily: "Instrument Serif"
+    fontSize: "28px"
+    fontWeight: 400
   body:
     fontFamily: "Onest"
-    fontSize: "12px"
+    fontSize: "15px"
+  detail:
+    fontFamily: "Onest"
+    fontSize: "14px"
   label:
     fontFamily: "Onest"
-    fontSize: "11px"
+    fontSize: "13px"
   mono:
     fontFamily: "JetBrainsMono Nerd Font Mono"
 rounded:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "20px"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "20px"
+  xl: "24px"
 spacing:
   space1: "1px"
   space2: "2px"
@@ -41,10 +44,12 @@ spacing:
   space20: "20px"
 components:
   bar-button:
-    typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "4px"
-    height: "24px"
+    height: "26px"
+  panel-button:
+    typography: "{typography.detail}"
+    height: "36px"
   glass-surface:
     rounded: "{rounded.xl}"
     padding: "4px"
@@ -54,7 +59,7 @@ components:
     rounded: "{rounded.sm}"
   level-bar:
     typography: "{typography.body}"
-    height: "44px"
+    height: "52px"
     rounded: "{rounded.md}"
   popover-pill:
     typography: "{typography.body}"
@@ -69,19 +74,19 @@ components:
 
 The shell is a frosted instrument panel, softened. Every floating thing is cut
 from one sheet of wallpaper-tinted glass; inside it, controls are lighter glass
-*wells*, and whatever is current is a solid light *chip*. It stays quiet over
+*wells*, and a tinted fill marks the current view. It stays quiet over
 the wallpaper, reveals detail only when requested, and gives each recurring
 action the same geometry and feedback. Matugen supplies the atmosphere; one
 material, concentric radii and consistent motion supply the structure.
 
-Density is intentional. Most bar controls are roughly 24px tall and use small type, so one- to three-pixel decisions are meaningful. Reuse the existing scales and components instead of rounding values to generic web or touch-interface defaults.
+Keep the resting bar compact. Expanded panels have their own type and control sizes so a user can read and act at arm’s length.
 
 **Key Characteristics:**
 
 - One wallpaper-tinted glass material for every floating surface.
-- Concentric, mostly rounded-rect geometry: 20px surfaces, 12px wells, 8px
+- Concentric, mostly rounded-rect geometry: 24px surfaces, 16px wells, 12px
   chips. Circles are the exception, not the vocabulary.
-- Three states, three treatments: resting well, hovered well, selected chip.
+- Three states, three treatments: resting well, hovered well, selected control.
 - Dense but legible typography and spacing.
 - Fast, reversible feedback without decorative motion.
 - Shared primitives for every repeated interaction pattern.
@@ -110,25 +115,20 @@ A new wallpaper fades in over 600ms and the palette eases to its colours in half
   stacks a second `alphaLight` on its track, so the filled part reads one clear
   step deeper. Nothing brighter: a 20% level fill read as a lit slab. Nothing below the surface either: a recessed black
   track read as an opaque block on the translucent island.
-- **Selected chip:** `StyleControl.chipFill` (`base07`) with
-  `StyleControl.chipContent` (`base00`) for its glyph and text.
+- Use `StyleControl.selectionFill` and `selectionContent` on dock tabs, calendar days and selected device wells.
+- Reserve `chipFill` with `chipContent` for solid buttons and toggles.
 - **Structural hairline:** `StyleTokens.alphaHairline` and `StyleOverlay.borderSubtle` define faint internal edges.
 - **Transparency:** use `StyleTokens.transparent`, not repeated transparent string or hex literals.
 
 **The Wallpaper Leads Rule.** Never hardcode a foreground colour when a `Colors` role expresses the same intent. Literal black, white, and alpha values are reserved for masks or a documented material effect.
 
-**The One Chip Rule.** Exactly one thing per control reads as *current*: the
-selected segment, the open dock page, today's date, the connected device's
-glyph, a switched-on toggle or tile, the primary transport button. It is a
-solid `chipFill` shape with `chipContent` inside. Everything else is a well.
-Hover never becomes a chip — it is the travelling `alphaLight` fill — so a
-glance can tell "here" from "pointed at". Accents stay for semantics (error,
-recording, privacy, data), never for selection.
+Each set has one current item. Hover uses the quieter `alphaLight` fill.
+Keep tab labels legible even while their selection indicator is moving.
 
 ## Typography
 
 **Body Font:** Onest  
-**Display Font:** Instrument Serif, the signature, kept for the few large moments (the rail's clock)  
+**Display Font:** Instrument Serif for panel headings and the rail clock<br>
 **Technical Font:** JetBrainsMono Nerd Font Mono  
 **Icon Font:** JetBrainsMono Nerd Font  
 **Emoji Font:** Noto Color Emoji
@@ -141,34 +141,24 @@ create hierarchy everywhere else.
 
 ### Hierarchy
 
-- **Display** (`fontSizeDisplay`, 48px, Light): the island's hero clock.
-- **Headline** (`fontSizeXl`, 32px, Light): hero values such as the weather temperature.
-- **Title** (`fontSizeLg`, 18px, Medium): popover and page headers.
-- **Supporting title** (`fontSizeMd`, 14px): calendar and compact secondary headings.
-- **Row title** (`StylePopover.rowTitleSize`, 14px): every list and menu row's
-  first line — Wi-Fi, Bluetooth, sound, power, notifications, clipboard. 12px
-  titles read cramped at arm's length; system right-click menus alone stay at
-  12 (`contextMenuFontSize`).
-- **Body** (`fontSizeSm`, 12px): a row's detail line, controls, and ordinary content.
-- **Section label** (`EyebrowLabel`, `fontSizeSm`, Medium, `base04`): sentence
-  case — "Connected", "Available". Never uppercase, never tracked; a kicker
-  shouting over its own list is noise.
-- **Caption** (`fontSizeXs`, 11px): tile captions and metadata.
+| Role | Token | Size |
+| --- | --- | --- |
+| Clock and current temperature | `StyleTokens.fontSizeDisplay` | 48 px |
+| Large value | `StyleTokens.fontSizeXl` | 32 px |
+| Page title | `StylePopover.headingSize` | 28 px, Instrument Serif |
+| Content heading | `StylePopover.titleSize` | 20 px, Onest |
+| Row title, search, main text | `StylePopover.rowTitleSize` | 15 px |
+| Detail, section label, button | `StylePopover.rowDetailSize` | 14 px |
+| Short metadata, playback time | `StylePopover.captionSize` | 13 px |
 
-**The 11px Floor Rule.** No text renders below `fontSizeXs`. Every surface here
-sits over a wallpaper, and at 10px Onest loses the stem contrast that separates
-a word from a smudge — the shell can spend a pixel on legibility without
-spending one on every other size. The old 11px media microcopy size folded into
-this step; do not reintroduce a per-surface type size.
-
-**The Smallest Useful Type Rule.** New text starts at `fontSizeSm`. Use `fontSizeXs` only for short metadata or structural labels, never for primary actions or long prose.
+Keep 11–12 px text for compact bar chrome and system context menus. Use sentence case. Let value size, spacing and colour carry the hierarchy.
 
 ## Layout
 
 The base spacing unit is 4px, with a numeric scale in `StyleTokens`: 1, 2, 3, 4, 6, 8, 10, 12, 16, and 20px. The sub-four steps exist for this shell's dense bar geometry; larger panel rhythm favors multiples of four.
 
 - Ordinary controls use 4px horizontal and vertical padding from `StyleControl`.
-- Popover content aligns to the 16px horizontal inset from `StylePopover`.
+- Panel titles align to `StylePopover.headerInset` at 24 px.
 
 **The Spacing Role Rule.** The scale says which values exist; the role says
 which one a gap gets. A page never picks a step by eye:
@@ -181,12 +171,8 @@ which one a gap gets. A page never picks a step by eye:
 | inset | 8 | a glass edge to the fills on it (`StyleIsland.fillInset`) |
 | padding | 12 | a fill's edge to its content |
 
-A container's padding is the same on all four sides; a header band, centred in
-its own height, is the only exception. Between two items the gap is one role,
-never the sum of two margins. Measured on 2026-12-06 with `rg` over
-`quickshell/`: 116 direct `StyleTokens.spaceN` uses in pages and components,
-the same role landing on 6 in one page and 12 in the next. This rule is what
-those uses migrate to.
+Give each gap one owner. Use the shared bands before adding local margins.
+Measure optical exceptions in context, including the dock and the last row.
 
 **The Heading Rule.** A section heading sits a group gap below what is above it
 and an item gap above what it heads, so it reads as belonging to what follows.
@@ -197,25 +183,49 @@ sections takes the group gap on both sides, centred between them.
 its content, and every band picks the right one.
 
 - **Header band** — the title and its trailing control — sits on
-  `contentPaddingH`.
+  `headerInset` (24 px).
 - **Content band** — anything that carries a fill: list rows, action tiles, and
   the segment track — sits on `listRowInset`, so the fill floats inside the
   panel rather than reaching its border.
 - **Text inside a fill** offsets by `contentPaddingH - listRowInset` from the
   fill's own edge, which lands it back on `contentPaddingH` from the panel and
-  under the header title.
+  4 px outside the title’s edge.
 
-**In the island** the two insets are one: `StyleIsland.padding`, which is
-`contentPaddingH`. Rows, tiles and segment tracks sit on it like the header does,
-so a list is inset exactly like a grid; text inside a fill is still offset by
-`contentPaddingH - listRowInset`. That single value drives every page, list and
-grid; `edgeInset` (half of it) is the margin of what hugs the island's edge, the
-dock and the launcher. To loosen or tighten the whole island, change
-`StylePopover.contentPaddingH`.
+The island shares both insets. Start fills at `StyleIsland.fillInset` (8 px),
+place text at `StyleIsland.pagePaddingH` (20 px) and use `StylePopover.rowInset`
+inside fills (12 px). Adjacent fills and the dock share an 8 px gap.
 
-Fills share one edge, text shares another. Insetting a segment track on
-`contentPaddingH` is the easy mistake: it is content, not chrome, so it belongs
-on the fill edge with the rows beneath it.
+### Building a widget page
+
+1. Start with the task. Show the current state in everyday language, what
+   needs attention and the action that helps. Keep diagnostics in the tools
+   that need them. Chezmoi groups settings by app and distinguishes the device,
+   the locally saved copy and an optional online comparison.
+2. Register the page and its parent in `IslandExpanded.qml`. Reuse a
+   `PopoverPanel` for pages shared with the bar. Register destinations
+   available from More in `RailPanel.qml` too. Give keyboard pages focus
+   only while active and return to the originating view on Back.
+3. Use `StylePopover.panelWidth` (376 px), a `PopoverHeader` (68 px plus
+   its full-width hairline) and the 8 px fill gap. Use `PanelTabs` for peer views
+   beneath the header and `SegmentedControl` within a section. Use `PanelSearchField` for filtering,
+   `FilledButton` for actions and `PopoverAction` for single-line rows (44 px).
+4. Keep one height across loading, filtering and related detail views.
+   Reserve at least `emptyStateHeight` for empty lists. Explain what is missing
+   and expose the next useful action. Use `PanelFlickable` for long lists.
+   Start the viewport at the divider. Put `listStartPadding` and
+   `listEndPadding` on the content column so the insets scroll with the rows.
+   For a list under the dock, set `underDock: root.embedded && root.underFooter`
+   and size it with `listViewportHeight(column)`. The dock supplies the fade.
+   Above a fixed control the list supplies its own bottom fade. For a virtual
+   list use `PanelEdgeFade` on the `ListView` layer.
+5. Derive optical exceptions from tokens and limit them to the affected area.
+   Weather shares the serif header and the full-width rule. Its location,
+   temperature and forecast share the 24 px header inset. Colour emoji
+   convey conditions on this page. Keep compact bar glyphs monochrome.
+6. Check empty, busy, error, long text, selected, hover and keyboard states.
+   Verify the last item, Back and Escape in the running island. Check the
+   Theme, Components and Widgets tabs in More → Design system for shared changes.
+
 - Popover sections use named bands: header, section, row, list row, and empty state. Do not reproduce their heights in a feature.
 - Use `RowLayout`/`ColumnLayout` when siblings negotiate space; use `Row`/`Column` for fixed implicit geometry.
 - Optical corrections may be off-scale only when the value is local, necessary, and commented.
@@ -311,17 +321,16 @@ other.
 
 **Wells, not cards.** Inside a surface, structure is a lighter fill —
 `alphaLight` at `radiusMd` — never another elevated surface. A well has no
-shadow and no border: the now-playing card, segmented tracks, the dock track,
+shadow and no border: the now-playing card, the dock track,
 the search field and glyph wells are all the same fill at different sizes.
-Tiles in a grid have no fill at rest — the travelling hover is their only
-background, so a page of them reads as one surface, not a tray of boxes. The
-exception is a welled tile (`PopoverTile.welled`), for destinations and
-primary actions — the More grid and the capture modes: each glyph stands in its
-own 56px `radiusMd` well like an app icon, and hover lights that well. A
-short row of them (the capture modes) sets `wellSpans`, so each well fills its
-column and the row reads as one set of buttons rather than glyphs adrift in
-blank space. If something inside a panel needs a shadow to read,
-the panel's hierarchy is wrong.
+Capture uses three landscape `PopoverTile` actions with a centred icon and label.
+The entire tile responds to hover. Keep the size consistent through
+screenshot, recording and active session states.
+
+Use `PanelStatus` for an empty inbox or a completed check. Centre the icon,
+heading, and optional detail as a group within the available area. Give
+action rows fixed heights so any extra space stays around the group.
+Use `PopoverSeparator` only at a full-width boundary.
 
 ## Shapes
 
@@ -380,7 +389,7 @@ smaller than its neighbours (the wired-network tab did).
 | large | 24 | tiles, app icons in the launcher |
 
 A larger glyph is a named exception in its Style file with its reason (a
-welled tile's 28 in its 56px well, a notification's app icon). The X is one size
+capture tile’s 28 px glyph, a notification's app icon). The X is one size
 everywhere: a 14px cross in a 24px square (`StyleControl.dismiss*`). On 2026-12-06 the
 Style files held 14 distinct icon sizes.
 
@@ -396,13 +405,9 @@ weight, swap it for a better-matched Fluent glyph instead.
 - Use `Button` for bar controls and ordinary icon/text actions. Set `interactive: true`; use `active` while its popover is open.
 - Use `FilledButton` for text actions inside panels; `active` turns it into the
   chip.
-- Icon buttons come in two sizes, so any two of them sit level: regular,
-  `StyleControl.buttonWidth` × `buttonHeight` (26) with the base 18px glyph —
-  bar, tray, dock, headers, calendar arrows, row and card actions — and large,
-  `StyleControl.iconButtonLargeSize` (44), for the media page's transport only.
-  A filled one (`FilledButton`) is the same box with a resting fill, and a
-  filled text button is the same height, so a glyph and a word in a header line
-  up. The X is the one smaller exception. Never size an icon button by hand.
+- Keep compact bar icons in the 26 px bar box. Use `StylePopover.actionHeight`
+  (36 px) for panel buttons and the matching dock target. Calendar arrows
+  and media transport use 44 px targets.
 - One hover for every small control: bare at rest, `alphaLight` under the
   pointer, in the control radius. A row of peers lets `SlidingHighlight` paint
   it; it takes the peer's radius, so the travelling fill is the same shape.
@@ -410,16 +415,12 @@ weight, swap it for a better-matched Fluent glyph instead.
   over an image (the hero, the capture preview) keeps its own scrim.
 - An unread badge is a plain `StyleControl.badgeFill` dot, a fixed system
   blue that reads on any wallpaper.
-- Use `PopoverTile` for a panel's primary actions (More, capture, the bar's
-  power row): a glyph over a caption with no fill at rest, `active` as a chip.
+- Use `PopoverTile` for capture actions. Tint the active state.
 - Use `PopoverAction` for text menu rows.
-- A list row is 52px: a 36px glyph well (`StylePopover.rowGlyphWellSize`,
-  rounded by the thumbnail floor), a 14px title over a 12px detail. The
-  connected or current row's well is the chip, so no row needs a trailing
-  check. Wi-Fi, Bluetooth, sound devices, notifications and the power list
-  share this row.
+- Two-line rows use `listRowHeight` (60 px) with a 40 px glyph well,
+  15 px title and 14 px detail. Tint the current device’s well.
 - Use `ThemedIcon` for rendered icons. Let `IconRegistry` decide between bundled SVG and Freedesktop sources.
-- Hover and selection use `StyleTokens.alphaLight`, `motionFeedbackDuration`, and `easeFade`. A lone control fades that fill in place; a control standing in a run of peers does not — see The Travelling Fill.
+- Hover uses `StyleTokens.alphaLight`, `motionFeedbackDuration`, and `easeFade`. A lone control fades that fill in place; a control standing in a run of peers does not — see The Travelling Fill.
 - Disabled content uses `StyleTokens.opacityDisabled`, not a hardcoded grey.
 
 ### The Travelling Fill
@@ -483,7 +484,7 @@ wrap — the same shape `HoverRow` already uses.
 
 ### Levels and continuous values
 
-- `LevelBar` is the signature control, for volume and brightness: a 44px
+- `LevelBar` is the signature control, for volume and brightness, a 52px
   rounded slab whose fill grows over a faint track from the left — together
   they stack to the dock's tone
   edge, the label
@@ -492,8 +493,9 @@ wrap — the same shape `HoverRow` already uses.
   rather than cross the label or the value. No glyph — right-click is the
   level's own toggle (mute). Text never inverts: the fill is translucent, so
   one colour reads over both halves.
-- `Slider` is the thin line for seek and per-app levels, where a pill would
-  shout; its handle appears only on hover or scrub.
+- Use `Slider` for seeking and per-app levels. For a mixer, show the handle
+  and percentage at rest. Give the track a 32 px hit area and disable wheel
+  adjustments so scrolling through the list leaves volume alone.
 - `Button`, `FilledButton`, and `PopoverAction` are all discrete and own no scrub interaction.
 - A slider's shown position is local while the pointer is down and re-syncs from its bound value only when nobody is dragging. Do not bind the handle straight to a value that round-trips through a service — the handle stutters under the cursor and snaps back on release.
 - The volume OSD shows a display-only `LevelBar`.
@@ -501,9 +503,9 @@ wrap — the same shape `HoverRow` already uses.
 
 ### Segmented views
 
-- Use `SegmentedControl` when one popover covers several subjects that would otherwise stack into a single long scroll.
-- It is not a row of `FilledButton`s: the segments share one pill track so they read as one control with a current position, and only the selected segment is the chip, travelling between positions.
-- Sound device and application lists fit their current rows up to `StylePopover.soundBodyMaxHeight`; longer lists scroll. Do not reserve blank rows below a short list.
+- `PanelTabs` places a 48 px track between full-width rules. The hover fill has equal insets above and below.
+- A short wallpaper-accented underline moves with the selected label. Keep the track clear.
+- Sound fits four device rows or three app rows above the pinned level control. Keep the first and last rows clear at rest and allow continuous scrolling between them.
 - Where a list can run past the fold, scroll the current item into view when the segment opens. A selection the reader has to hunt for is not a selection.
 
 ### Row actions
@@ -519,6 +521,9 @@ wrap — the same shape `HoverRow` already uses.
 - `BarPopover` owns bar-panel positioning and lifecycle.
 - `ContextMenuPopup` owns immediate, edge-aligned system menus. Its distinct interaction contract is intentional.
 - `PopoverPanel` owns surface chrome and reveal/dismiss animation.
+- Use `HeaderIconButton` for the active media app and Agent provider. Both
+  use a 20 px icon in a 36 px square. Hover highlights the control without
+  adding a label. Keep the app or provider name in the accessible name.
 - Compose content from `PopoverHeader`, `PopoverSection`, `EyebrowLabel`, `PopoverSeparator`, `PopoverMessage`, `FilledButton`, and `PopoverAction`.
 - Coordinate exclusivity through `PopoverCoordinator`; do not invent feature-local click-away logic.
 
@@ -530,34 +535,34 @@ wrap — the same shape `HoverRow` already uses.
 - Notifications reuse the shared material at `radiusLg`, put a symbolic app glyph in a rounded-square well (real images keep `radiusMd`), and pause expiry on hover rather than pretending the whole card is a button.
 - The volume OSD is a glass card around a display-only `LevelBar`; the capture countdown is a rounded glass square with a Display numeral.
 
+### Island Agent
+
+- Use regular body text for replies and medium weight for Markdown emphasis.
+  Keep lists compact, with a 16 px indent per level and 10 px between blocks.
+  Replies stay selectable and links use the island accent.
+- Keep the header still. The compose icon beside the provider starts a new
+  chat. Confirm inline below the conversation, keeping the messages visible.
+  Show progress until the agent replies. On failure, leave the chat intact
+  with a retry action. On success, acknowledge the new chat on the welcome
+  screen. Cancel preserves the conversation and draft.
+- Show one activity line at the end of the live turn. Keep the animated dots
+  and the current task together. Stop them when work ends or the page leaves
+  view.
+- The welcome screen, conversation and confirmation share the same overall
+  height. Confirmation uses the navigation dock in place of the composer.
+
 ### Island media
 
-- Laid out like the iPhone's expanded Now Playing: 56px art in the island's
-  corner, so its radius is the island's minus the page padding (6px),
-  title and artist at the same 14px (DemiBold `base07` over regular `base04`),
-  the waveform beside the track, faded out when paused, a seek bar with a solid `base07` fill on an `alphaActive` track and
-  times in the shell's sans with tabular figures, then the theme's transport
-  glyphs bare. Play/pause stands out by size alone (32 against 20) on 44px hit
-  targets; no pill track, no solid disc.
-- The waveform is a full 16-bar `CavaVisualizer` beside the track, in the
-  palette accent; the compact pill keeps its own four small bars. Each instance
-  runs cava at exactly its bar count.
-- A source with no timeline (a live stream, a browser that reports no length)
-  keeps its seek row, dimmed, with `--:--` times. The page's height never
-  depends on which player it shows, so switching sources never resizes the
-  island.
-- With more than one player, hovering the art darkens it under a list glyph;
-  clicking it opens the sources page: every source as a row (art, track,
-  artist, app icon), sized to its rows, with the media tab still lit. Picking
-  one makes it the player and returns. Moving between them is an ordinary page
-  change, out, resize, in, so nothing draws over the dock. Not page dots (a
-  band of the page for nothing), not a badge on the art's corner (it stepped
-  through sources a click at a time), not a segmented bar (too heavy), not a
-  list inside the media page (it either grew the page under the dock or left
-  empty space), not a button at the end of the transport row (a stray control).
-- Every page owns the air above it: header pages centre their title in the
-  header band, home and the launcher start on the 8px fill inset, the media
-  page on its 16px side padding.
+- The header carries playback state and eight 4 px waveform bars. When another
+  source is available, hovering or focusing the artwork reveals a list icon.
+  Activating the artwork opens the source list and keeps the Media tab selected.
+  If only unselected streams are available, the icon stays visible on the
+  placeholder. With no sources, Sound opens audio settings.
+- The app icon beside the waveform brings the player forward and closes the
+  island when the player supports focus. Keep the app name in its accessible
+  label. Center 88 px artwork beside the title and artist in a 104 px row.
+  Keep elapsed and remaining times beside the transport controls. Disable
+  seeking for streams without a timeline.
 
 ### Island home
 

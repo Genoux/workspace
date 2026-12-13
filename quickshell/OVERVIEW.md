@@ -102,7 +102,7 @@ flowchart TB
 
 **Strengths**
 
-- Adding a panel: create its page in `island/`, register it in `IslandExpanded.qml`'s `pages`, optionally add a service singleton.
+- Follow [Building a widget page](DESIGN.md#building-a-widget-page) for page registration, spacing, controls and testing.
 - Hyprland behavior changes stay in one Lua codebase (`actions/*`), shared conceptually with any future shell.
 - Polling tiers in `Style.qml` (1s / 5s / 30s / 10min) prevent runaway subprocess churn.
 
@@ -378,6 +378,22 @@ sequenceDiagram
 ```
 
 ---
+
+## User Interaction Flows
+
+### Agent
+
+Press **Super+I** to open Agent. Choose the provider icon in the header to switch providers or models. Claude, Codex and Gemini use the provider default when the model ID is blank. Ollama lists local models.
+
+Each provider and model has a separate conversation. Switching back restores the chat while the agent is running. Use the compose icon and confirm **Start new chat** to reset that conversation for all connected clients. Restarting the agent clears the visible transcripts.
+
+### Chezmoi
+
+Open **More → Chezmoi** using the house with a keyhole. First-time users choose GitHub, an HTTPS URL or a local folder. Sign-in, source review and confirmation happen in a terminal. Only connect a source you trust. Its templates can run commands during a check.
+
+**Connection settings** shows the current source. From there, open the saved folder, edit Chezmoi’s configuration or change sources. The switch wizard preserves the previous folder, backs up an existing TOML configuration and changes only its source location. Linked and other configuration formats require a manual edit.
+
+**Review changes** compares device files with saved settings. **Check online** compares the saved repository with its upstream or the single remote’s default branch. An unfamiliar revision needs a history review before its direction can be determined. In the terminal, fetch to review, then type `UPDATE` only if you want to advance a clean saved copy to the reviewed revision. Local edits and diverged histories require separate review. Reopen Chezmoi to approve individual device changes. The widget never pushes to the remote.
 
 ## External Integrations
 
