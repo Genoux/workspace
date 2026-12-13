@@ -4,19 +4,43 @@ import qs.components
 import qs.config
 import qs.services as Services
 
-// The machine's resident Claude session in the island: the conversation so
-// far, whichever client asked each turn. The header names what the agent is
-// doing right now; the dock below turns into its composer.
 Item {
     id: root
 
     property bool active: false
+    property bool picking: false
+    property bool confirmingClear: false
+    readonly property bool showPicker: agent.online && agent.selectable && (picking || agent.needsSetup)
+    Connections {
+        target: root.agent
+        function onClearingChanged() {
+            if (!root.agent.clearing && root.agent.online && !root.agent.clearProblem && root.empty && root.active)
+                newChatNotice.restart()
+        }
+        function onCanClearChanged() {
+            if (!root.agent.canClear)
+                root.confirmingClear = false
+        }
+        function onSwitchingChanged() {
+            if (!root.agent.switching && !root.agent.problem)
+                root.picking = false
+        }
+    }
+
+    Timer {
+        id: newChatNotice
+        interval: 2600
+    }
+
+    onEmptyChanged: if (!empty) newChatNotice.stop()
+    onShowPickerChanged: if (showPicker) newChatNotice.stop()
 
     signal collapseRequested()
+    signal suggested(string prompt)
 
     readonly property var agent: Services.MachineAgent
     readonly property bool empty: agent.turns.count === 0 && !agent.live
-    readonly property var suggestions: ["What's using my CPU?", "Any failed services?", "How much disk is free?"]
+    readonly property string providerName: agent.providers[agent.provider] ?? "Provider"
 
     implicitWidth: StyleIsland.pageWidth
     implicitHeight: content.implicitHeight
@@ -24,11 +48,21 @@ Item {
     height: implicitHeight
 
     onActiveChanged: {
-        if (!active)
+        if (!active) {
+            confirmingClear = false
+            newChatNotice.stop()
             return
+        }
 
         agent.connect()
         conversation.follow()
+    }
+
+    Binding {
+        target: root.agent
+        property: "choosing"
+        value: true
+        when: root.active && (root.showPicker || root.confirmingClear)
     }
 
     Binding {
@@ -46,51 +80,81 @@ Item {
 
         PopoverHeader {
             width: parent.width
-            title: "Agent"
+            title: !root.showPicker ? "Agent"
+                : providers.editing ? root.agent.providers[providers.editing] + " model" : "Providers"
 
             Row {
-                spacing: StyleTokens.space6
+                spacing: StyleTokens.space8
 
-                Rectangle {
-                    id: statusDot
+                FilledButton {
+                    visible: root.showPicker && !providers.editing && root.agent.needsSetup
+                    enabled: !root.agent.checking
+                    text: root.agent.checking ? "Checking…" : "Refresh"
+                    onClicked: root.agent.refresh()
+                }
 
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: StyleIsland.agentStatusDotSize
-                    height: width
-                    radius: width / 2
-                    color: !root.agent.online ? Colors.base08 : root.agent.working ? Colors.base07 : Colors.base0B
-
-                    AgentBreath on opacity {
-                        running: root.agent.working && statusDot.visible
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: StyleTokens.motionFeedbackDuration
-                            easing.type: StyleTokens.easeFade
-                        }
+                FilledButton {
+                    visible: root.showPicker && (!!providers.editing || !root.agent.needsSetup)
+                    text: providers.editing ? "Cancel" : "Done"
+                    onClicked: {
+                        if (providers.editing)
+                            providers.editing = ""
+                        else
+                            root.picking = false
                     }
                 }
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.agent.phase
-                    color: Colors.base04
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeSm
+                HeaderIconButton {
+                    visible: !root.showPicker && root.agent.canClear
+                    active: root.confirmingClear || activeFocus
+                    enabled: !root.agent.clearing
+                    iconSource: IconRegistry.themeIcon("chat-compose-symbolic")
+                    Accessible.name: "New chat"
+                    onClicked: {
+                        root.agent.clearProblem = ""
+                        root.confirmingClear = !root.confirmingClear
+                    }
+                }
+
+                HeaderIconButton {
+                    visible: !root.showPicker && root.agent.selectable
+                    enabled: !root.agent.working && !root.agent.switching && !root.confirmingClear
+                    iconSource: Qt.resolvedUrl("../assets/providers/" + root.agent.provider + ".svg")
+                    Accessible.name: root.providerName + ", change provider or model"
+                    onClicked: {
+                        root.picking = true
+                        root.agent.refresh()
+                    }
                 }
             }
         }
 
-        PopoverSeparator {
+        AgentProviders {
+            id: providers
             width: parent.width
+            visible: root.showPicker
+            onCollapseRequested: root.collapseRequested()
+            onCloseRequested: root.picking = false
         }
 
         Item {
             width: parent.width
+            visible: !root.showPicker && (!root.empty || root.confirmingClear)
             height: StyleIsland.agentConversationHeight
+                + (root.confirmingClear ? StyleIsland.dockComposerFooterHeight - StyleIsland.footerHeight : 0)
 
-            Flickable {
+            AgentClearSession {
+                id: confirmation
+
+                anchors.bottom: parent.bottom
+                x: StyleIsland.fillInset
+                width: parent.width - x * 2
+                visible: root.confirmingClear
+                provider: root.providerName
+                onCancelled: root.confirmingClear = false
+            }
+
+            PanelFlickable {
                 id: conversation
 
                 // Follows the end while it is in view; scrolling up to read
@@ -102,11 +166,10 @@ Item {
                     contentY = Math.max(0, contentHeight - height)
                 }
 
-                anchors.fill: parent
-                contentWidth: width
+                width: parent.width
+                height: parent.height - (confirmation.visible ? confirmation.height : 0)
+                onHeightChanged: if (pinned) follow()
                 contentHeight: turns.implicitHeight + StyleIsland.padding * 2
-                boundsBehavior: Flickable.StopAtBounds
-                clip: true
 
                 onMovementEnded: pinned = contentY >= contentHeight - height - 1
                 onContentHeightChanged: {
@@ -148,103 +211,24 @@ Item {
                         reply: root.agent.liveReply
                         outcome: "working"
                     }
-                }
-            }
 
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - StyleIsland.padding * 2
-                spacing: StyleTokens.space8
-                visible: root.empty
-
-                ThemedIcon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    source: IconRegistry.themeIcon("sparkle-symbolic")
-                    size: StyleIsland.agentEmptyIconSize
-                    tint: Colors.base05
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: root.agent.online ? "Ask about this desktop" : "machine-agent isn't running"
-                    color: Colors.base07
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleIsland.agentEmptyTitleSize
-                    font.weight: Font.Medium
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: root.agent.online
-                        ? "It reads the live system with tools and can change settings, files and services. It never wipes disks or discards your work."
-                        : "Start the daemon, then send your question again."
-                    color: Colors.base05
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleIsland.agentReplySize
-                    lineHeight: StyleIsland.agentEmptyLineHeight
-                    wrapMode: Text.Wrap
-                }
-
-                Item {
-                    width: parent.width
-                    height: StyleIsland.agentTurnGap - StyleTokens.space8
-                    visible: root.agent.online
-                }
-
-                Column {
-                    width: parent.width
-                    spacing: StyleIsland.agentSuggestionGap
-
-                    Repeater {
-                        model: root.agent.online ? root.suggestions : []
-
-                        Rectangle {
-                            id: suggestion
-
-                            required property string modelData
-
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: suggestionText.implicitWidth + StyleIsland.agentSuggestionPaddingH * 2
-                            height: StyleIsland.agentSuggestionHeight
-                            radius: height / 2
-                            color: suggestionArea.containsMouse ? StyleTokens.alphaActive : StyleIsland.cardFill
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: StyleTokens.motionFeedbackDuration
-                                    easing.type: StyleTokens.easeFade
-                                }
-                            }
-
-                            Text {
-                                id: suggestionText
-
-                                anchors.centerIn: parent
-                                text: suggestion.modelData
-                                color: Colors.base06
-                                font.family: StyleTokens.fontSans
-                                font.pixelSize: StyleIsland.agentReplySize
-                            }
-
-                            MouseArea {
-                                id: suggestionArea
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.agent.ask(suggestion.modelData)
-                            }
-                        }
+                    AgentActivity {
+                        width: turns.width
+                        visible: root.agent.working
+                        active: root.active
+                        label: root.agent.phase
                     }
                 }
             }
         }
 
-        Item {
+        AgentWelcome {
+            visible: root.empty && !root.showPicker && !root.confirmingClear
             width: parent.width
-            height: StyleIsland.pagePaddingBottom
+            agent: root.agent
+            fresh: newChatNotice.running
+            onSuggested: prompt => root.suggested(prompt)
+            onSignInRequested: providers.signIn(root.agent.provider)
         }
     }
 }

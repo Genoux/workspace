@@ -40,7 +40,8 @@ Item {
     // composer, so its content clears and arrives with the page's.
     property bool dockTurning: false
     readonly property real dockVeil: dockTurning ? pageVeil : 0
-    readonly property int dockHeight: dockComposes ? StyleIsland.dockComposerFooterHeight : StyleIsland.footerHeight
+    readonly property bool showComposer: dockComposes && !Services.MachineAgent.choosing
+    readonly property int dockHeight: showComposer ? StyleIsland.dockComposerFooterHeight : StyleIsland.footerHeight
     // Where the agent's back arrow goes: the page the agent was opened from.
     property string returnPageId: "home"
     signal pageSelected(string selectedPage)
@@ -332,12 +333,12 @@ Item {
 
             Veil {
                 anchors.fill: parent
-                veil: root.dockComposes ? 1 : root.dockVeil
+                veil: root.showComposer ? 1 : root.dockVeil
                 blurMax: StyleIsland.dockBlurMax
 
                 DockTabs {
                     anchors.centerIn: parent
-                    enabled: !root.dockComposes
+                    enabled: !root.showComposer
                     tabs: root.tabs
                     currentTab: root.shownTab
                     onTabSelected: (tab) => root.pageSelected(tab)
@@ -348,14 +349,15 @@ Item {
             // page goes live, before its veil has lifted.
             Veil {
                 anchors.fill: parent
-                veil: root.dockComposes ? root.dockVeil : 1
+                veil: root.showComposer ? root.dockVeil : 1
                 blurMax: StyleIsland.dockBlurMax
                 keepLaidOut: true
 
                 AgentComposer {
+                    id: composer
                     anchors.fill: parent
-                    enabled: root.dockComposes
-                    active: root.pageLive && root.dockComposes
+                    enabled: root.showComposer
+                    active: root.pageLive && root.showComposer
                     onBack: root.pageSelected(root.returnPageId)
                     onCollapseRequested: root.collapseRequested()
                 }
@@ -376,10 +378,10 @@ Item {
         id: mediaPage
 
         MediaPage {
+            onCollapseRequested: root.collapseRequested()
             onPageRequested: (requestedPage) => root.pageSelected(requestedPage)
         }
     }
-            onCollapseRequested: root.collapseRequested()
 
     Component {
         id: sourcesPage
@@ -508,6 +510,7 @@ Item {
         id: agentPage
 
         AgentPage {
+            onSuggested: prompt => composer.suggest(prompt)
             onCollapseRequested: root.collapseRequested()
         }
     }

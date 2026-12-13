@@ -62,7 +62,7 @@ Rectangle {
 
         ThemedIcon {
             anchors.verticalCenter: parent.verticalCenter
-            source: IconRegistry.themeIcon(root.glyphs[root.step.name] ?? "applications-system-symbolic")
+            source: IconRegistry.themeIcon(root.glyphs[root.step.name] ?? "utilities-terminal-symbolic")
             size: StyleIsland.agentToolIconSize
             tint: root.failed ? Colors.base08 : Colors.base05
         }
@@ -74,7 +74,7 @@ Rectangle {
             text: root.step.name ?? ""
             color: Colors.base05
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowDetailSize
             font.weight: Font.DemiBold
         }
 
@@ -84,7 +84,7 @@ Rectangle {
             text: root.step.detail ?? ""
             color: Colors.base04
             font.family: StyleTokens.fontMono
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowDetailSize
             elide: Text.ElideRight
         }
 
@@ -113,7 +113,8 @@ Rectangle {
         ThemedIcon {
             anchors.verticalCenter: parent.verticalCenter
             opacity: root.hasDetail ? 1 : 0
-            source: IconRegistry.themeIcon(root.open ? "pan-down-symbolic" : "pan-end-symbolic")
+            source: IconRegistry.shellIcon("chevron-right")
+            rotation: root.open ? 90 : 0
             size: StyleIsland.agentToolIconSize
             tint: Colors.base04
         }
@@ -148,7 +149,7 @@ Rectangle {
                 text: root.extraInput
                 color: Colors.base05
                 font.family: StyleTokens.fontMono
-                font.pixelSize: StyleTokens.fontSizeXs
+                font.pixelSize: StylePopover.captionSize
                 wrapMode: Text.WrapAnywhere
             }
 
@@ -167,7 +168,7 @@ Rectangle {
                 text: root.step.output ?? ""
                 color: root.failed ? Colors.base08 : Colors.base04
                 font.family: StyleTokens.fontMono
-                font.pixelSize: StyleTokens.fontSizeXs
+                font.pixelSize: StylePopover.captionSize
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: StyleIsland.agentToolOutputLines
                 elide: Text.ElideRight

@@ -18,6 +18,29 @@ Item {
     // Enter sends; the only action that needs a button is stopping a turn.
     readonly property bool stops: agent.working && input.text.length === 0
 
+    property var drafts: ({})
+    property string draftKey: "claude:"
+
+    Connections {
+        target: root.agent
+        function onConversationKeyChanged() {
+            root.drafts[root.draftKey] = input.text
+            root.draftKey = root.agent.conversationKey
+            input.text = root.drafts[root.draftKey] ?? ""
+        }
+        function onChoosingChanged() {
+            if (!root.agent.choosing && root.active)
+                Qt.callLater(() => input.forceActiveFocus())
+        }
+    }
+
+    function suggest(prompt) {
+        if (!input.text.trim())
+            input.text = prompt
+        input.forceActiveFocus()
+        input.cursorPosition = input.text.length
+    }
+
     function submit() {
         if (!agent.online)
             agent.connect()
@@ -58,6 +81,7 @@ Item {
         font.family: StyleTokens.fontSans
         font.pixelSize: StyleIsland.agentReplySize
         selectByMouse: true
+        readOnly: root.agent.choosing || root.agent.switching
         selectionColor: StyleTokens.alphaLight
         selectedTextColor: Colors.base07
         clip: true
@@ -72,7 +96,9 @@ Item {
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
             visible: input.text.length === 0
-            text: root.agent.working ? "Add to the queue" : "Ask this desktop"
+            text: root.agent.needsSetup || root.agent.choosing ? "Choose a provider"
+                : root.agent.working ? (root.agent.provider === "claude" ? "Add to the queue" : "Wait for reply")
+                : "Ask " + root.agent.providers[root.agent.provider]
             color: Colors.base04
             font: input.font
             elide: Text.ElideRight

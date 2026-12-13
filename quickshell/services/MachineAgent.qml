@@ -4,12 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The island's end of machine-agent, the desktop's resident Claude session
-// (~/Projects/john/machine-agent): one Unix socket, one JSON event per line,
-// types in its src/protocol.ts. The daemon owns the conversation and sends
-// every client every turn, and `history` on connect, so this mirrors it
-// whether the island or a terminal asked.
-//
+// A socket follows one provider and model. A switch replaces the entire
+// transcript with the history of that conversation.
 // Events fold into turns as the daemon's src/transcript.ts folds them: change
 // one and the other with it. Finished turns sit in `turns`; the one in
 // progress lives in the `live*` properties, so streaming a reply updates one
@@ -22,6 +18,49 @@ Singleton {
 
     readonly property bool online: socket.connected
     property bool working: false
+    property string provider: "claude"
+    property string modelName: ""
+    readonly property string conversationKey: provider + ":" + modelName
+    property var access: null
+    property var localModels: []
+    property bool selectable: false
+    property bool switching: false
+    property bool choosing: false
+    property bool checking: false
+    property bool supportsClear: false
+    property bool resumable: false
+    property bool clearing: false
+    property string clearProblem: ""
+    readonly property bool canClear: online && supportsClear && !working && !live && !switching && !checking
+        && !needsSetup && (turns.count > 0 || resumable)
+    property string problem: ""
+    readonly property bool needsSetup: ["signedOut", "mismatch", "unavailable"].includes(access?.[provider])
+        || (provider === "ollama" && !!access && !localModels.includes(modelName))
+    readonly property bool canSend: online && !switching && !clearing && !choosing && !needsSetup && !checking && (!working || provider === "claude")
+    readonly property var providers: ({ claude: "Claude", codex: "Codex", gemini: "Gemini", ollama: "Ollama" })
+
+    function clearSession() {
+        if (!canClear || clearing)
+            return
+        clearing = true
+        clearProblem = ""
+        send({ type: "clear", provider, model: modelName })
+    }
+
+    function refresh() {
+        if (selectable && online && !checking) {
+            checking = true
+            send({type: "providers"})
+        }
+    }
+
+    function selectProvider(name, model) {
+        if (!selectable || !online || working || clearing || switching || checking || (name === "ollama" && !localModels.includes(model)))
+            return
+        switching = true
+        problem = ""
+        send({type: "select", provider: name, model: model})
+    }
     // Set by an agent page while it is on screen. A turn that ends while none
     // is gets a notification, and while one runs unseen the island shows it
     // working beside the pill.
@@ -40,6 +79,10 @@ Singleton {
     readonly property string phase: {
         if (!online)
             return "Offline"
+        if (switching || checking)
+            return "Checking…"
+        if (needsSetup)
+            return provider === "ollama" || access[provider] === "unavailable" ? "Unavailable" : "Sign in"
         if (!working)
             return "Ready"
         if (runningStep)
@@ -54,11 +97,13 @@ Singleton {
     function connect() {
         if (!socket.connected)
             socket.connected = true
+        else
+            refresh()
     }
 
     function ask(text) {
         const trimmed = text.trim()
-        if (!trimmed || !socket.connected)
+        if (!trimmed || !canSend)
             return false
 
         send({ type: "prompt", id: uuid(), text: trimmed })
@@ -154,8 +199,15 @@ Singleton {
     function replay(history, now) {
         turns.clear()
         live = false
+        liveParts = []
+        livePrompt = ""
+        liveReply = ""
+        liveWorkMs = 0
         queued = null
         for (const turn of history) {
+            // Older Codex agents joined the progress sentence to the first bold label or list.
+            if (provider === "codex")
+                turn.reply = turn.reply.replace(/^([^~*\n`]*?[.!?])(?=(?:[-*+] )?\*\*\S[^\n]*?\*\*)/, "$1\n\n")
             if (turn.state !== "working") {
                 keep(turn)
                 continue
@@ -170,6 +222,38 @@ Singleton {
     function take(event) {
         const now = Date.now()
         switch (event.type) {
+        case "selected":
+            provider = event.provider
+            modelName = event.model
+            supportsClear = !!event.supportsClear
+            resumable = !!event.resumable
+            selectable = true
+            switching = false
+            problem = ""
+            if (!access)
+                refresh()
+            break
+        case "cleared":
+            replay([], now)
+            resumable = false
+            problem = ""
+            clearProblem = ""
+            clearing = false
+            break
+        case "clearFailed":
+            clearProblem = event.message
+            clearing = false
+            break
+        case "providers":
+            localModels = event.localModels ?? []
+            access = event.access
+            checking = false
+            break
+        case "error":
+        case "selectFailed":
+            problem = event.message
+            switching = false
+            break
         case "status":
             working = event.working
             break
@@ -196,6 +280,9 @@ Singleton {
             if (!live)
                 break
             endWork(now)
+            // Older Codex agents send whole messages without the paragraph break.
+            if (provider === "codex" && liveReply && event.delta && !liveReply.endsWith("\n") && !event.delta.startsWith("\n"))
+                liveReply += "\n\n"
             liveReply += event.delta
             break
         case "tool":
@@ -244,8 +331,22 @@ Singleton {
             }
         }
         onConnectedChanged: {
-            if (!connected)
+            if (!connected) {
                 root.working = false
+                root.checking = false
+                root.selectable = false
+                root.supportsClear = false
+                root.resumable = false
+                root.clearing = false
+                root.clearProblem = ""
+                root.switching = false
+                root.access = null
+                root.localModels = []
+                root.provider = "claude"
+                root.modelName = ""
+                root.problem = ""
+                root.replay([], Date.now())
+            }
         }
     }
 }
