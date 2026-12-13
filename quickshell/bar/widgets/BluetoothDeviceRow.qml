@@ -105,7 +105,7 @@ Rectangle {
         width: StylePopover.rowGlyphWellSize
         height: width
         radius: StylePopover.rowGlyphWellRadius
-        color: row.device.connected ? StyleControl.chipFill : StyleTokens.alphaLight
+        color: row.device.connected ? StyleControl.selectionFill : StyleTokens.alphaLight
 
         Behavior on color {
             ColorAnimation {
@@ -117,7 +117,7 @@ Rectangle {
         ThemedIcon {
             anchors.centerIn: parent
             source: row.deviceIconSource
-            tint: row.device.connected ? StyleControl.chipContent : Colors.base05
+            tint: row.device.connected ? StyleControl.selectionContent : Colors.base05
         }
     }
 
@@ -136,7 +136,7 @@ Rectangle {
             color: Colors.base05
             font.family: StyleTokens.fontSans
             font.pixelSize: StylePopover.rowTitleSize
-            font.weight: row.device.connected ? Font.DemiBold : Font.Normal
+            font.weight: row.device.connected ? Font.Medium : Font.Normal
             elide: Text.ElideRight
         }
 
@@ -173,7 +173,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             visible: row.pairingHere
             text: "Cancel"
-            fontSize: StyleTokens.fontSizeXs
+            fontSize: StylePopover.captionSize
             paddingHorizontal: StylePopover.ghostPaddingH
             paddingVertical: StylePopover.ghostPaddingV
             interactive: true
@@ -185,7 +185,7 @@ Rectangle {
             visible: row.prompt.kind === "confirm" || row.prompt.kind === "authorize"
             text: "Pair"
             active: true
-            fontSize: StyleTokens.fontSizeXs
+            fontSize: StylePopover.captionSize
             paddingHorizontal: StylePopover.ghostPaddingH
             paddingVertical: StyleTokens.space2
             onClicked: BluetoothState.answerPairing(true)
@@ -261,7 +261,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             color: Colors.base05
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowDetailSize
             maximumLength: row.prompt.kind === "pin" ? 16 : 6
             selectByMouse: true
             selectionColor: StyleTokens.alphaLight
@@ -290,7 +290,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "Pair"
             active: true
-            fontSize: StyleTokens.fontSizeXs
+            fontSize: StylePopover.captionSize
             paddingHorizontal: StylePopover.ghostPaddingH
             paddingVertical: StyleTokens.space2
             interactive: input.valid

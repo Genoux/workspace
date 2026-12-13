@@ -10,12 +10,25 @@ PopoverPanel {
     underFooter: true
 
     signal dismiss()
-    readonly property var recentEntries: ClipboardHistory.entries.slice(0, 15)
+    readonly property int limit: 15
+    readonly property var recentEntries: ClipboardHistory.entries.slice(0, limit)
+    readonly property int historyHeight: {
+        const pitch = StylePopover.rowHeight + StylePopover.listRowSpacing
+        const count = Math.min(ClipboardHistory.entries.length, limit, Math.floor(StylePopover.listMaxHeight / pitch))
+        const rowsHeight = count * pitch - StylePopover.listRowSpacing
+        return Math.max(StylePopover.emptyStateHeight, rowsHeight) + listStartPadding + listEndPadding
+    }
     property int selectedIndex: -1
 
     onSelectedIndexChanged: {
         if (selectedIndex >= 0)
             highlight.target = entries.itemAt(selectedIndex)
+    }
+
+    onRecentEntriesChanged: {
+        selectedIndex = -1
+        highlight.target = null
+        historyList.contentY = 0
     }
 
     onActiveChanged: {
@@ -24,7 +37,7 @@ PopoverPanel {
             highlight.target = null
             historyList.contentY = 0
             ClipboardHistory.refresh()
-            Qt.callLater(() => root.forceActiveFocus())
+            Qt.callLater(() => { if (root.active) root.forceActiveFocus() })
         }
     }
 
@@ -35,8 +48,8 @@ PopoverPanel {
         const row = entries.itemAt(selectedIndex)
         if (row.y < historyList.contentY)
             historyList.contentY = row.y
-        else if (row.y + row.height > historyList.contentY + historyList.height)
-            historyList.contentY = row.y + row.height - historyList.height
+        else if (row.y + row.height > historyList.contentY + historyList.height - listEndPadding)
+            historyList.contentY = row.y + row.height - historyList.height + listEndPadding
     }
 
     Keys.onEscapePressed: dismiss()
@@ -61,22 +74,16 @@ PopoverPanel {
                 title: "Clipboard"
             }
 
-            PopoverSeparator {
-                width: parent.width
-            }
-
-            Flickable {
+            PanelFlickable {
                 id: historyList
+                underDock: root.embedded && root.underFooter
                 width: parent.width
-                height: Math.min(rows.implicitHeight, StylePopover.listMaxHeight + root.listReach)
-                contentWidth: width
+                height: root.historyHeight
                 contentHeight: rows.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
 
                 SlidingHighlight {
                     id: highlight
+                    radius: StylePopover.listRowRadius
                     run: rows
                 }
 

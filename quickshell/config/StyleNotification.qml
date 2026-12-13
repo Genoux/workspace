@@ -15,6 +15,7 @@ Singleton {
     // between them than the shared list row.
     readonly property int listRowHeight: 60
     readonly property int listRowSpacing: StyleTokens.space4
+    readonly property int inboxMinHeight: StylePopover.contentPaddingV + 4 * listRowHeight + 3 * listRowSpacing
     readonly property int stackCountPaddingH: StyleTokens.space4
     readonly property int stackCountPaddingV: StyleTokens.space1
     readonly property int timeout: 5000

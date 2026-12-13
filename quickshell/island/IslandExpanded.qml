@@ -379,6 +379,7 @@ Item {
             onPageRequested: (requestedPage) => root.pageSelected(requestedPage)
         }
     }
+            onCollapseRequested: root.collapseRequested()
 
     Component {
         id: sourcesPage

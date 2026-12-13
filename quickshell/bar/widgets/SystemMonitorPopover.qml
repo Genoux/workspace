@@ -68,7 +68,7 @@ PopoverPanel {
                         text: SystemMonitor.loaded ? "up " + SystemMonitor.uptime : "Unavailable"
                         color: Colors.base04
                         font.family: StyleTokens.fontMono
-                        font.pixelSize: StyleTokens.fontSizeXs
+                        font.pixelSize: StylePopover.captionSize
                     }
 
                     Button {
@@ -78,10 +78,6 @@ PopoverPanel {
                         onClicked: root.btopRequested()
                     }
                 }
-            }
-
-            PopoverSeparator {
-                width: parent.width
             }
 
             Item {
@@ -138,7 +134,7 @@ PopoverPanel {
                         width: StylePopover.systemProcessValueWidth
                         minimumWidth: 0
                         text: root.sortLabel("cpu", "CPU")
-                        fontSize: StyleTokens.fontSizeXs
+                        fontSize: StylePopover.captionSize
                         paddingHorizontal: 0
                         paddingVertical: StyleControl.buttonPaddingVertical
                         interactive: true
@@ -152,7 +148,7 @@ PopoverPanel {
                         width: StylePopover.systemProcessValueWidth
                         minimumWidth: 0
                         text: root.sortLabel("memory", "RAM")
-                        fontSize: StyleTokens.fontSizeXs
+                        fontSize: StylePopover.captionSize
                         paddingHorizontal: 0
                         paddingVertical: StyleControl.buttonPaddingVertical
                         interactive: true
@@ -224,7 +220,7 @@ PopoverPanel {
                                 text: modelData.name
                                 color: Colors.base05
                                 font.family: StyleTokens.fontSans
-                                font.pixelSize: StyleTokens.fontSizeSm
+                                font.pixelSize: StylePopover.rowDetailSize
                                 elide: Text.ElideRight
                             }
 
@@ -241,7 +237,7 @@ PopoverPanel {
                                     text: modelData.cpu.toFixed(1) + "%"
                                     color: Colors.base05
                                     font.family: StyleTokens.fontMono
-                                    font.pixelSize: StyleTokens.fontSizeXs
+                                    font.pixelSize: StylePopover.captionSize
                                     horizontalAlignment: Text.AlignRight
                                 }
 
@@ -250,7 +246,7 @@ PopoverPanel {
                                     text: modelData.memory.toFixed(1) + "%"
                                     color: Colors.base04
                                     font.family: StyleTokens.fontMono
-                                    font.pixelSize: StyleTokens.fontSizeXs
+                                    font.pixelSize: StylePopover.captionSize
                                     horizontalAlignment: Text.AlignRight
                                 }
                             }

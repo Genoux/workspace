@@ -21,7 +21,7 @@ Item {
         rightPadding: StylePopover.contentPaddingH
         color: Colors.base04
         font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeSm
+        font.pixelSize: StylePopover.rowDetailSize
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

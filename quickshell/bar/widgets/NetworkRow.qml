@@ -81,7 +81,7 @@ Rectangle {
         width: StylePopover.rowGlyphWellSize
         height: width
         radius: StylePopover.rowGlyphWellRadius
-        color: row.isConnected ? StyleControl.chipFill : StyleTokens.alphaLight
+        color: row.isConnected ? StyleControl.selectionFill : StyleTokens.alphaLight
 
         Behavior on color {
             ColorAnimation {
@@ -93,8 +93,8 @@ Rectangle {
         SignalBars {
             anchors.centerIn: parent
             filled: row.network.strength
-            activeColor: row.isConnected ? StyleControl.chipContent : Colors.base05
-            idleColor: row.isConnected ? StyleControl.chipContent : Colors.base04
+            activeColor: row.isConnected ? StyleControl.selectionContent : Colors.base05
+            idleColor: row.isConnected ? StyleControl.selectionContent : Colors.base04
         }
     }
 
@@ -115,7 +115,7 @@ Rectangle {
             color: Colors.base05
             font.family: StyleTokens.fontSans
             font.pixelSize: StylePopover.rowTitleSize
-            font.weight: row.isConnected ? Font.DemiBold : Font.Normal
+            font.weight: row.isConnected ? Font.Medium : Font.Normal
             elide: Text.ElideRight
         }
 
@@ -224,7 +224,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             color: Colors.base05
             font.family: StyleTokens.fontSans
-            font.pixelSize: StyleTokens.fontSizeSm
+            font.pixelSize: StylePopover.rowDetailSize
             echoMode: TextInput.Password
             selectByMouse: true
             selectionColor: StyleTokens.alphaLight
@@ -252,7 +252,7 @@ Rectangle {
             anchors.rightMargin: StyleTokens.space2
             anchors.verticalCenter: parent.verticalCenter
             text: "Join"
-            fontSize: StyleTokens.fontSizeXs
+            fontSize: StylePopover.captionSize
             paddingHorizontal: StylePopover.ghostPaddingH
             paddingVertical: StyleTokens.space2
             interactive: input.text.length > 0

@@ -62,6 +62,9 @@ Rectangle {
     readonly property int labelLineHeight: iconSize
 
     signal clicked(var mouse)
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.onPressAction: if (interactive && enabled) clicked({button: Qt.LeftButton, modifiers: Qt.NoModifier})
 
     implicitWidth: iconOnly ? Math.max(minimumWidth, iconBoxSize + Math.max(0, paddingRight - paddingHorizontal)) : Math.max(minimumWidth, contentRow.implicitWidth + paddingHorizontal + paddingRight)
     implicitHeight: Math.max(minimumHeight, iconOnly ? iconBoxSize : effectiveButtonHeight)

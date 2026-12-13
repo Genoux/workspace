@@ -8,7 +8,7 @@ PopoverPanel {
     id: root
 
     flushBottom: true
-    underFooter: true
+    underFooter: BluetoothState.enabled
 
     readonly property int popoverWidth: StylePopover.panelWidth
 
@@ -40,10 +40,6 @@ PopoverPanel {
                 }
             }
 
-            PopoverSeparator {
-                width: parent.width
-            }
-
             PopoverMessage {
                 visible: !BluetoothState.enabled
                 width: parent.width
@@ -55,17 +51,14 @@ PopoverPanel {
 
             // Scrolls as one list so the section eyebrows travel with their
             // rows; the panel keeps a fixed header above it.
-            Flickable {
+            PanelFlickable {
                 id: deviceList
+                underDock: root.embedded && root.underFooter
 
                 visible: BluetoothState.enabled
                 width: parent.width
-                height: visible ? Math.min(deviceColumn.implicitHeight, StylePopover.listMaxHeight + root.listReach) : 0
-                contentWidth: width
+                height: visible ? root.listViewportHeight(deviceColumn) : 0
                 contentHeight: deviceColumn.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
 
                 SlidingHighlight {
                     run: deviceColumn
@@ -130,7 +123,7 @@ PopoverPanel {
 
                         Button {
                             text: BluetoothState.discovering ? "Stop" : "Scan"
-                            fontSize: StyleTokens.fontSizeXs
+                            fontSize: StylePopover.captionSize
                             paddingHorizontal: StylePopover.ghostPaddingH
                             paddingVertical: StylePopover.ghostPaddingV
                             interactive: true

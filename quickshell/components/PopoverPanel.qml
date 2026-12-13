@@ -27,9 +27,8 @@ Item {
     property bool flushBottom: false
     // A list that carries on beneath the island's footer menu instead of ending
     // above it. The page's height then includes the footer's, which is drawn
-    // over its tail, and `listReach` is how far the list runs past its fold.
+    // over its tail.
     property bool underFooter: false
-    readonly property int listReach: embedded && underFooter ? StyleIsland.footerHeight : 0
     // The air above a list's first row and under its last, the same as a static
     // page keeps under its header and above the dock.
     readonly property int listStartPadding: embedded ? StyleIsland.fillPaddingTop : StylePopover.contentPaddingV
@@ -45,8 +44,24 @@ Item {
     readonly property int fillInset: embedded ? StyleIsland.fillInset : StylePopover.listRowInset
     // The gap inside a band of tiles, and under the control that selects them.
     readonly property int bandGap: embedded ? StyleIsland.tileGridGap : StyleTokens.space4
-    readonly property int bandPaddingTop: embedded ? StyleIsland.fillPaddingTop : StylePopover.segmentBandPaddingTop
-    readonly property int bandPaddingBottom: embedded ? bandGap : StylePopover.segmentBandPaddingBottom
+
+    // End the first screen after a complete row. A section label alone
+    // would hide the fact that its first device sits behind the dock.
+    function listViewportHeight(column) {
+        const limit = StylePopover.listMaxHeight + listEndPadding
+        if (column.implicitHeight <= limit)
+            return column.implicitHeight
+        let edge = 0
+        for (const row of column.children) {
+            if (!row.visible || row.height <= 0 || row instanceof PopoverSection)
+                continue
+            const bottom = row.y + row.height
+            if (bottom > StylePopover.listMaxHeight)
+                break
+            edge = bottom
+        }
+        return edge ? edge + listEndPadding : limit
+    }
 
     default property alias content: contentLayer.data
     readonly property int chromePadding: embedded ? 0 : StylePopover.padding

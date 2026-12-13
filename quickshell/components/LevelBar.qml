@@ -144,7 +144,7 @@ Item {
         elide: Text.ElideRight
         color: Colors.base07
         font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeMd
+        font.pixelSize: StylePopover.rowTitleSize
     }
 
     Text {
@@ -155,7 +155,7 @@ Item {
         text: bar.valueText
         color: Colors.base07
         font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeMd
+        font.pixelSize: StylePopover.rowTitleSize
         font.features: ({ "tnum": 1 })
     }
 

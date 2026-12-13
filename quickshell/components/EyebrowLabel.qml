@@ -8,7 +8,7 @@ import qs.config
 Text {
     color: Colors.base04
     font.family: StyleTokens.fontSans
-    font.pixelSize: StyleTokens.fontSizeSm
+    font.pixelSize: StylePopover.captionSize
     font.weight: Font.Medium
     verticalAlignment: Text.AlignVCenter
 }

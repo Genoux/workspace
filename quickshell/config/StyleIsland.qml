@@ -10,13 +10,6 @@ pragma Singleton
 Singleton {
     id: root
 
-    // Spacing. One value sets the air of the whole island: the page sides, the
-    // gap above a page's first fill and under its last, a list's inset and a
-    // grid's. It is the popovers' own `contentPaddingH`, so a bar popover and an
-    // island page can never drift apart; raise that and everything here follows.
-    // Anything that hugs the island's edge sits `edgeInset` in, the bar
-    // popovers' own row inset. Every fill inside is concentric with the island,
-    // its radius the island's less this inset: 20 - 8 = 12, Pond's row radius.
     readonly property int padding: StylePopover.contentPaddingH
     readonly property int edgeInset: StylePopover.listRowInset
     readonly property int fillRadius: expandedRadius - edgeInset
@@ -116,14 +109,8 @@ Singleton {
     readonly property int footerFadeStart: footerFadeEnd + footerFadeLength
     readonly property int footerTabCount: 9
     readonly property int footerInset: edgeInset
-    // The gap between tabs equals the track's padding, and 7 is the value at
-    // which nine even-sized tabs fill the 304px track exactly (9 × 26 + 10 × 7),
-    // so no spare width piles up at the ends. Ten tabs only fit at 4, and the
-    // dock read as cramped (tried 2026-12-11); search moved to the More page's
-    // header to keep nine. Recheck it if the tab count or the page width
-    // changes.
-    readonly property int footerTrackPadding: 7
-    readonly property int footerTabSpacing: footerTrackPadding
+    readonly property int footerTrackPadding: StyleTokens.space6
+    readonly property int footerTabSpacing: StyleTokens.space3
     // Rounded down to even, like the glyph inside it, so the glyph sits on whole
     // pixels.
     readonly property int footerTabSize: Math.floor((pageWidth - footerInset * 2 - footerTrackPadding * 2 - (footerTabCount - 1) * footerTabSpacing) / footerTabCount / 2) * 2
@@ -325,30 +312,25 @@ Singleton {
     // The rail's clock at the rail's size, so the two read as one design.
     readonly property int heroClockSize: StyleRail.clockSize
     readonly property int clockLetterSpacing: -1
-    readonly property int miniArtSize: 40
+    readonly property int miniArtSize: 48
     readonly property int miniArtRadius: StyleTokens.innerRadius(fillRadius, fillInset)
-    readonly property int heroWeatherIconSize: StyleControl.iconSize
+    readonly property int heroWeatherIconSize: StyleControl.iconSizeMd
     // Media page
-    // Laid out like the iPhone's expanded Now Playing: art and two lines of
-    // text, a quiet scrubber, then bare transport glyphs where play/pause
-    // stands out by size alone.
-    readonly property int artSize: 56
-    // As many bars as leave the title room to breathe at 320px.
-    readonly property int waveformBars: 6
-    readonly property int waveformBarWidth: StyleTokens.space2
-    readonly property int waveformBarSpacing: StyleTokens.space2
-    readonly property int waveformHeight: 12
-    // The media page's art sits in the island's top-left corner.
-    readonly property int artRadius: StyleTokens.innerRadius(expandedRadius, pagePaddingH)
-    readonly property int mediaScrubberGap: StyleTokens.space20
-    readonly property int mediaTransportGap: StyleTokens.space8
+    readonly property int mediaInfoHeight: 104
+    readonly property int artSize: 88
+    readonly property int waveformBars: 8
+    readonly property int waveformBarWidth: StyleTokens.space4
+    readonly property int waveformBarSpacing: StyleTokens.space3
+    readonly property int waveformHeight: 28
+    readonly property int artRadius: StyleTokens.radiusMd
+    readonly property int mediaScrubberGap: StyleTokens.space12
+    readonly property int mediaTransportGap: StyleTokens.space4
     readonly property int transportIconSize: StyleControl.iconSizeSm
-    // Fluent draws on a 20px grid; scaled to 32 the pause bars' edges fell
-    // between pixels and blurred. Play/pause stays at its native size.
+    readonly property int transportButtonSize: 44
     readonly property int transportPrimaryIconSize: StyleControl.iconSizeMd
-    readonly property int transportSpacing: StyleTokens.space20
+    readonly property int transportSpacing: StyleTokens.space16
     readonly property color artScrim: heroScrim
-    readonly property int sourceArtSize: 32
+    readonly property int sourceArtSize: 40
     readonly property int sourceRowHeight: sourceArtSize + fillInset * 2
     readonly property int sourceRowSpacing: StyleTokens.space4
     // Position is published by the player only on request, so a playing track
@@ -358,6 +340,8 @@ Singleton {
     readonly property int tileGridGap: edgeInset
     readonly property int moreColumns: 4
     readonly property int moreRows: 3
+    readonly property real moreCell: (pageWidth - fillInset * 2 - tileGridGap * (moreColumns - 1)) / moreColumns
+    readonly property real moreGridHeight: fillInset + moreCell * moreRows + tileGridGap * (moreRows - 1)
     // The agent page is one height whatever it shows, like the media page: a
     // turn streaming in scrolls the conversation instead of resizing the
     // island under the reader.

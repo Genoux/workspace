@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs
@@ -13,60 +15,53 @@ Item {
 
     readonly property var players: Services.MediaPlayers.activePlayers
     readonly property var player: Services.MediaPlayers.player
-    readonly property string title: player ? Services.MediaPlayers.cleanField(player.trackTitle) : ""
-    readonly property string artist: player ? Services.MediaPlayers.cleanField(player.trackArtist) : ""
-    readonly property real length: player && player.lengthSupported ? player.length : 0
-    readonly property real position: player && player.positionSupported ? player.position : 0
-    readonly property bool seekable: length > 0 && !Services.MediaPlayers.isLiveStream(player)
-    readonly property bool canChoose: players.length > 1
+    readonly property bool playing: !!player && player.isPlaying
+    readonly property string title: Services.MediaPlayers.cleanField(player?.trackTitle)
+    readonly property string artist: Services.MediaPlayers.cleanField(player?.trackArtist)
+    readonly property real length: player?.lengthSupported ? player.length : 0
+    readonly property real position: player?.positionSupported ? player.position : 0
+    readonly property bool live: Services.MediaPlayers.isLiveStream(player)
+    readonly property bool hasTimeline: length > 0 && !live
+    readonly property real elapsed: timeline.scrubbing ? timeline.shownValue * length : Math.max(0, Math.min(position, length))
+    // Live streams are selectable even when the automatic picker skips every source.
+    readonly property bool canChoose: players.length > (player ? 1 : 0)
+
+    signal collapseRequested()
     signal pageRequested(string requestedPage)
 
     implicitWidth: StyleIsland.pageWidth
-    implicitHeight: column.implicitHeight + StyleIsland.pagePaddingTop + StyleIsland.pagePaddingBottom
+    implicitHeight: content.implicitHeight + StyleIsland.pagePaddingBottom
     width: implicitWidth
     height: implicitHeight
-
-    function formatTime(seconds) {
-        const total = Math.max(0, Math.floor(seconds));
-        const hours = Math.floor(total / 3600);
-        const minutes = Math.floor(total % 3600 / 60);
-        const pad = (value) => String(value).padStart(2, "0");
-        return hours > 0 ? `${hours}:${pad(minutes)}:${pad(total % 60)}` : `${minutes}:${pad(total % 60)}`;
-    }
 
     Timer {
         interval: StyleIsland.positionPollInterval
         repeat: true
-        running: root.active && !!root.player && root.player.isPlaying && root.player.positionSupported
+        running: root.active && root.playing && root.player.positionSupported
         onTriggered: root.player.positionChanged()
     }
 
-    ColumnLayout {
-        id: column
+    Column {
+        id: content
 
-        x: StyleIsland.pagePaddingH
-        y: StyleIsland.pagePaddingTop
-        width: parent.width - StyleIsland.pagePaddingH * 2
-        spacing: 0
+        width: parent.width
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: StyleTokens.space12
+        PopoverHeader {
+            width: parent.width
+            title: !root.player ? "Media" : !root.playing ? "Paused" : root.live ? "Live" : "Now playing"
 
-            ArtImage {
-                Layout.preferredWidth: StyleIsland.artSize
-                Layout.preferredHeight: StyleIsland.artSize
-                radius: StyleIsland.artRadius
-                source: Services.MediaPlayers.artUrl(root.player)
-                isIcon: Services.MediaPlayers.isSiteIcon(root.player)
+            RowLayout {
+                spacing: StyleTokens.space12
 
-                // The way to the other sources, shown on hover rather than
-                // standing on the page as chrome.
-                Rectangle {
-                    anchors.fill: parent
-                    radius: StyleIsland.artRadius
-                    color: StyleIsland.artScrim
-                    opacity: artArea.containsMouse ? 1 : 0
+                Widgets.CavaVisualizer {
+                    barCount: StyleIsland.waveformBars
+                    barWidth: StyleIsland.waveformBarWidth
+                    barSpacing: StyleIsland.waveformBarSpacing
+                    barHeight: StyleIsland.waveformHeight
+                    enabled: root.active
+                    active: root.playing
+                    barColor: Colors.base0D
+                    opacity: active ? 1 : 0
 
                     Behavior on opacity {
                         NumberAnimation {
@@ -74,150 +69,195 @@ Item {
                             easing.type: StyleTokens.easeFade
                         }
                     }
+                }
 
-                    ThemedIcon {
-                        anchors.centerIn: parent
-                        size: StyleControl.iconSizeMd
-                        source: IconRegistry.themeIcon("view-list-symbolic")
-                        tint: Colors.base07
+                MediaSourceLink {
+                    visible: !!root.player
+                    player: root.player
+                    onClicked: {
+                        Services.MediaPlayers.focusSource(root.player)
+                        root.collapseRequested()
                     }
                 }
 
-                MouseArea {
-                    id: artArea
-
-                    anchors.fill: parent
-                    enabled: root.canChoose
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pageRequested("sources")
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: StyleTokens.space2
-
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: root.title.length > 0 ? root.title : "Not playing"
-                    color: root.title.length > 0 ? Colors.base07 : Colors.base04
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeMd
-                    font.weight: Font.DemiBold
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    visible: root.artist.length > 0
-                    elide: Text.ElideRight
-                    text: root.artist
-                    color: Colors.base04
-                    font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeMd
-                }
-            }
-
-            // A full waveform beside the track, as the iPhone draws it, and gone
-            // when paused rather than left as a row of dots.
-            Widgets.CavaVisualizer {
-                Layout.alignment: Qt.AlignVCenter
-                barCount: StyleIsland.waveformBars
-                barWidth: StyleIsland.waveformBarWidth
-                barSpacing: StyleIsland.waveformBarSpacing
-                barHeight: StyleIsland.waveformHeight
-                enabled: root.active
-                active: !!root.player && root.player.isPlaying
-                barColor: Colors.base0D
-                opacity: active ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: StyleTokens.motionFeedbackDuration
-                        easing.type: StyleTokens.easeFade
-                    }
+                FilledButton {
+                    visible: !root.player && !root.canChoose
+                    iconSource: IconRegistry.themeIcon("audio-speakers-symbolic")
+                    text: "Sound"
+                    Accessible.name: "Open sound settings"
+                    onClicked: root.pageRequested("sound")
                 }
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: StyleIsland.mediaScrubberGap
-            spacing: StyleTokens.space8
-            // Kept, dimmed, for a source with no timeline: hiding it made the
-            // page's height depend on the player, so every source switch
-            // resized the island under the dock.
-            opacity: root.seekable && root.player.canSeek ? 1 : StyleTokens.opacityDisabled
+        Column {
+            x: StyleIsland.pagePaddingH
+            width: parent.width - x * 2
+            topPadding: StyleTokens.space16
+            bottomPadding: root.player ? 0 : StyleTokens.space16
 
-            Text {
-                text: root.seekable ? root.formatTime(root.position) : "--:--"
-                color: Colors.base04
-                font.family: StyleTokens.fontSans
-                font.pixelSize: StyleTokens.fontSizeXs
-                font.features: ({ "tnum": 1 })
-            }
+            Item {
+                width: parent.width
+                height: StyleIsland.mediaInfoHeight
 
-            Slider {
-                Layout.fillWidth: true
-                enabled: root.seekable && root.player.canSeek
-                value: root.seekable ? root.position / root.length : 0
-                onMoved: (fraction) => root.player.position = fraction * root.length
-            }
+                ArtImage {
+                    id: cover
 
-            Text {
-                text: root.seekable ? "-" + root.formatTime(root.length - root.position) : "--:--"
-                color: Colors.base04
-                font.family: StyleTokens.fontSans
-                font.pixelSize: StyleTokens.fontSizeXs
-                font.features: ({ "tnum": 1 })
-            }
-        }
-
-        Item {
-            Layout.fillWidth: true
-            Layout.topMargin: StyleIsland.mediaTransportGap
-            Layout.preferredHeight: StyleControl.iconButtonLargeSize
-
-            Row {
-                anchors.centerIn: parent
-                spacing: StyleIsland.transportSpacing
-
-                Button {
-                    width: StyleControl.iconButtonLargeSize
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: StyleIsland.artSize
                     height: width
-                    iconSource: IconRegistry.mediaIcon("skip-backward")
-                    iconSize: StyleIsland.transportIconSize
-                    foreground: Colors.base07
-                    interactive: !!root.player && root.player.canGoPrevious
-                    opacity: interactive ? 1 : StyleTokens.opacityDisabled
-                    onClicked: Services.MediaPlayers.previous(root.player)
+                    radius: StyleIsland.artRadius
+                    source: Services.MediaPlayers.artUrl(root.player)
+                    isIcon: Services.MediaPlayers.isSiteIcon(root.player)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: StyleIsland.artRadius
+                        color: root.player ? StyleIsland.artScrim : Colors.base01
+                        opacity: root.canChoose && (!root.player || artArea.containsMouse || artArea.activeFocus) ? 1 : 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: StyleTokens.motionFeedbackDuration
+                                easing.type: StyleTokens.easeFade
+                            }
+                        }
+
+                        ThemedIcon {
+                            anchors.centerIn: parent
+                            size: StyleControl.iconSizeMd
+                            source: IconRegistry.themeIcon("view-list-symbolic")
+                            tint: Colors.base07
+                        }
+                    }
+
+                    MouseArea {
+                        id: artArea
+
+                        anchors.fill: parent
+                        enabled: root.canChoose
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: enabled
+                        Accessible.ignored: !enabled
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Choose media source"
+                        Accessible.onPressAction: openSources()
+                        Keys.onReturnPressed: openSources()
+                        Keys.onSpacePressed: openSources()
+                        onClicked: openSources()
+
+                        function openSources() {
+                            if (enabled)
+                                root.pageRequested("sources")
+                        }
+                    }
                 }
 
-                Button {
-                    width: StyleControl.iconButtonLargeSize
-                    height: width
-                    iconSource: IconRegistry.mediaIcon(root.player && root.player.isPlaying ? "pause" : "play")
-                    iconSize: StyleIsland.transportPrimaryIconSize
-                    foreground: Colors.base07
-                    interactive: !!root.player && (root.player.isPlaying ? root.player.canPause : root.player.canPlay)
-                    opacity: interactive ? 1 : StyleTokens.opacityDisabled
-                    onClicked: Services.MediaPlayers.togglePlayback(root.player)
+                Column {
+                    anchors.left: cover.right
+                    anchors.leftMargin: StyleTokens.space16
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: StyleTokens.space4
+
+                    Text {
+                        width: parent.width
+                        text: {
+                            if (!root.player)
+                                return root.canChoose ? "Choose a source" : "Nothing playing";
+                            return root.title || (root.live ? "Live stream" : "Untitled track");
+                        }
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        color: Colors.base07
+                        font.family: StyleTokens.fontSans
+                        font.pixelSize: StyleTokens.fontSizeLg
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        width: parent.width
+                        visible: text.length > 0
+                        text: {
+                            if (root.player)
+                                return root.artist;
+                            return root.canChoose ? "Select a stream to control playback." : "Play music or a video in an app or browser to see it here.";
+                        }
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        maximumLineCount: root.player ? 1 : 3
+                        elide: Text.ElideRight
+                        color: Colors.base05
+                        font.family: StyleTokens.fontSans
+                        font.pixelSize: root.player ? StylePopover.rowTitleSize : StylePopover.rowDetailSize
+                    }
+                }
+            }
+
+            Item {
+                visible: !!root.player
+                width: parent.width
+                height: StyleIsland.mediaScrubberGap + timeline.height + StyleIsland.mediaTransportGap + controls.height
+
+                Slider {
+                    id: timeline
+
+                    y: StyleIsland.mediaScrubberGap
+                    width: parent.width
+                    enabled: root.hasTimeline && root.player.canSeek
+                    opacity: enabled ? 1 : StyleTokens.opacityDisabled
+                    value: root.hasTimeline ? root.position / root.length : 0
+                    Accessible.name: "Playback position"
+                    onMoved: (fraction) => root.player.position = fraction * root.length
                 }
 
-                Button {
-                    width: StyleControl.iconButtonLargeSize
-                    height: width
-                    iconSource: IconRegistry.mediaIcon("skip-forward")
-                    iconSize: StyleIsland.transportIconSize
-                    foreground: Colors.base07
-                    interactive: !!root.player && root.player.canGoNext
-                    opacity: interactive ? 1 : StyleTokens.opacityDisabled
-                    onClicked: Services.MediaPlayers.next(root.player)
+                MediaTimeLabel {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: controls.verticalCenter
+                    seconds: root.hasTimeline ? root.elapsed : -1
+                }
+
+                HoverRow {
+                    id: controls
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: timeline.bottom
+                    anchors.topMargin: StyleIsland.mediaTransportGap
+                    spacing: StyleIsland.transportSpacing
+
+                    MediaTransportButton {
+                        iconSource: IconRegistry.mediaIcon("skip-backward")
+                        interactive: Services.MediaPlayers.canGoPrevious
+                        Accessible.name: "Previous track"
+                        onClicked: Services.MediaPlayers.previous(root.player)
+                    }
+
+                    MediaTransportButton {
+                        iconSource: IconRegistry.mediaIcon(root.playing ? "pause" : "play")
+                        iconSize: StyleIsland.transportPrimaryIconSize
+                        interactive: Services.MediaPlayers.canTogglePlayback
+                        Accessible.name: root.playing ? "Pause" : "Play"
+                        onClicked: Services.MediaPlayers.togglePlayback(root.player)
+                    }
+
+                    MediaTransportButton {
+                        iconSource: IconRegistry.mediaIcon("skip-forward")
+                        interactive: Services.MediaPlayers.canGoNext
+                        Accessible.name: "Next track"
+                        onClicked: Services.MediaPlayers.next(root.player)
+                    }
+                }
+
+                MediaTimeLabel {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: controls.verticalCenter
+                    seconds: root.hasTimeline ? Math.max(0, root.length - root.elapsed) : -1
+                    remaining: true
                 }
             }
         }
     }
-
 }

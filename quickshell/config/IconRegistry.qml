@@ -182,8 +182,6 @@ Singleton {
         return themeIcon("temperature-symbolic")
     }
 
-    // Use the theme's dedicated weather family so the bar, header, and forecast
-    // rows share the same small-size optical treatment.
     function weatherIcon(condition) {
         const icons = {
             "clear": "weather-clear-symbolic",

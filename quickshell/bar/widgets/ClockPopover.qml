@@ -6,8 +6,8 @@ import qs.config
 PopoverPanel {
     id: root
 
-    property int displayYear: 0
-    property int displayMonth: 0  // 1-12
+    property int displayYear: todayYear
+    property int displayMonth: todayMonth
 
     // Debounces scroll-to-navigate so one trackpad swipe (many wheel deltas)
     // moves a single month instead of flying through several.
@@ -17,7 +17,6 @@ PopoverPanel {
     readonly property int calendarWidth: StylePopover.calendarWidth
     readonly property int padH: StylePopover.calendarPaddingH
 
-    // Reset display to current month and refresh today snapshot on open
     onActiveChanged: {
         if (active) {
             today = new Date()
@@ -109,21 +108,16 @@ PopoverPanel {
             implicitWidth: root.calendarWidth
             title: {
                 const loc = Qt.locale()
-                return loc.dayName(root.today.getDay(), Locale.LongFormat) + ", " + loc.monthName(root.today.getMonth(), Locale.LongFormat) + " " + root.todayDay
+                return root.today.toLocaleDateString(loc, root.viewingCurrentMonth ? "dddd, MMMM d" : "ddd, MMM d")
             }
 
-            // Explicit jump-back control — only meaningful while browsing away
             FilledButton {
                 visible: !root.viewingCurrentMonth
+                width: visible ? implicitWidth : 0
                 text: "Today"
                 onClicked: root.jumpToToday()
             }
 
-        }
-
-        PopoverSeparator {
-            width: root.calendarWidth
-            implicitWidth: root.calendarWidth
         }
 
         // The month and its grid sit as far below the separator as they sit
@@ -135,22 +129,17 @@ PopoverPanel {
             bottomPadding: root.padH - (root.embedded ? StyleIsland.dockGap : 0)
             spacing: 0
 
-            // Month nav: prev far left, title centered, next far right — the layout
-            // every desktop calendar converges on.
             Item {
                 width: root.calendarWidth
                 height: StylePopover.calendarNavHeight
 
-                // Centers the nav button on the outermost grid column below it
-                readonly property int navMargin: root.padH + (root.cellSize - StyleControl.buttonWidth) / 2
+                readonly property int navMargin: root.padH + (root.cellSize - StyleControl.iconButtonLargeSize) / 2
 
-                Button {
+                CalendarNavButton {
+                    Accessible.name: "Previous month"
                     anchors.left: parent.left
                     anchors.leftMargin: parent.navMargin
-                    anchors.verticalCenter: parent.verticalCenter
                     iconSource: IconRegistry.shellIcon("chevron-left")
-                    foreground: Colors.base05
-                    interactive: true
                     onClicked: root.navigatePrev()
                 }
 
@@ -159,35 +148,26 @@ PopoverPanel {
                     text: Qt.locale().standaloneMonthName(root.displayMonth - 1) + " " + root.displayYear
                     color: Colors.base05
                     font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeMd
+                    font.pixelSize: StyleTokens.fontSizeLg
                     font.weight: Font.DemiBold
                 }
 
-                Button {
+                CalendarNavButton {
+                    Accessible.name: "Next month"
                     anchors.right: parent.right
                     anchors.rightMargin: parent.navMargin
-                    anchors.verticalCenter: parent.verticalCenter
                     iconSource: IconRegistry.shellIcon("chevron-right")
-                    foreground: Colors.base05
-                    interactive: true
                     onClicked: root.navigateNext()
                 }
 
             }
 
-            // Grid container — clips the slide animation
             Item {
-                id: gridContainer
-
                 width: root.calendarWidth
                 height: StylePopover.calendarWeekdayRowHeight + root.cellSize * 6
                 clip: true
 
-                // Grid column: weekday headers + 6 week rows.
-                // This entire block slides + fades on month change.
                 Column {
-                    id: gridColumn
-
                     width: parent.width
                     spacing: 0
 
@@ -203,7 +183,7 @@ PopoverPanel {
                                 width: root.cellSize
                                 height: StylePopover.calendarWeekdayRowHeight
                                 text: modelData
-                                font.pixelSize: StyleTokens.fontSizeSm
+                                font.pixelSize: StylePopover.rowDetailSize
                                 horizontalAlignment: Text.AlignHCenter
                             }
 
@@ -211,7 +191,6 @@ PopoverPanel {
 
                     }
 
-                    // Day grid — 6 rows × 7 cols
                     Item {
                         x: root.padH
                         implicitWidth: dayGrid.implicitWidth
@@ -219,82 +198,63 @@ PopoverPanel {
                         width: implicitWidth
                         height: implicitHeight
 
-                        // The peers are the day cells, two levels down inside the week
-                        // rows.
                         SlidingHighlight {
                             run: dayGrid
                             radius: StyleControl.chipRadius
                         }
 
-                        Column {
+                        Grid {
                             id: dayGrid
-                            spacing: 0
+                            columns: 7
 
                             Repeater {
-                                model: 6
+                                model: root.gridCells.length
 
-                                Row {
+                                Item {
+                                    id: dayCell
+
                                     required property int index
 
-                                    readonly property int rowStart: index * 7
+                                    readonly property var cell: root.gridCells[index]
+                                    // Today already carries an accent fill, so it is not a peer
+                                    // the travelling highlight should claim.
+                                    readonly property bool hovered: cellHover.containsMouse && !isToday
 
-                                    Repeater {
-                                        model: 7
+                                    readonly property bool isToday: root.viewingCurrentMonth && cell.currentMonth && cell.day === root.todayDay
 
-                                        Item {
-                                            id: dayCell
+                                    width: root.cellSize
+                                    height: root.cellSize
 
-                                            required property int index
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        visible: dayCell.isToday
+                                        width: StylePopover.calendarDayCircle
+                                        height: StylePopover.calendarDayCircle
+                                        radius: StyleControl.chipRadius
+                                        color: StyleControl.selectionFill
+                                    }
 
-                                            readonly property var cell: root.gridCells[parent.rowStart + index]
-                                            // Today already carries an accent fill, so it is not a peer
-                                            // the travelling highlight should claim.
-                                            readonly property bool hovered: cellHover.containsMouse && !isToday
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: dayCell.cell.day
+                                        color: dayCell.isToday ? StyleControl.selectionContent : Colors.base05
+                                        opacity: dayCell.cell.currentMonth ? 1 : StylePopover.calendarOtherMonthOpacity
+                                        font.family: StyleTokens.fontSans
+                                        font.pixelSize: StylePopover.rowTitleSize
+                                        font.features: ({ "tnum": 1 })
+                                        font.weight: dayCell.isToday ? Font.DemiBold : Font.Normal
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
 
-                                            readonly property bool isToday: cell.currentMonth
-                                                && cell.day === root.todayDay
-                                                && root.displayMonth === root.todayMonth
-                                                && root.displayYear === root.todayYear
+                                    MouseArea {
+                                        id: cellHover
 
-                                            width: root.cellSize
-                                            height: root.cellSize
-
-                                            // Today: chip
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                visible: dayCell.isToday
-                                                width: StylePopover.calendarDayCircle
-                                                height: StylePopover.calendarDayCircle
-                                                radius: StyleControl.chipRadius
-                                                color: StyleControl.chipFill
-                                            }
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: dayCell.cell.day
-                                                color: dayCell.isToday ? StyleControl.chipContent : Colors.base05
-                                                opacity: dayCell.cell.currentMonth ? 1 : StylePopover.calendarOtherMonthOpacity
-                                                font.family: StyleTokens.fontSans
-                                                font.pixelSize: StyleTokens.fontSizeMd
-                                                font.weight: dayCell.isToday ? Font.DemiBold : Font.Normal
-                                                horizontalAlignment: Text.AlignHCenter
-                                            }
-
-                                            MouseArea {
-                                                id: cellHover
-
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                            }
-
-                                        }
-
+                                        anchors.fill: parent
+                                        hoverEnabled: true
                                     }
 
                                 }
-
                             }
-
                         }
                     }
 

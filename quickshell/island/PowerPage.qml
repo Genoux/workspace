@@ -30,10 +30,6 @@ Item {
             title: "Power"
         }
 
-        PopoverSeparator {
-            width: parent.width
-        }
-
         // A list rather than a row of tiles: five captions do not fit five
         // tiles across the island without crowding.
         Item {
