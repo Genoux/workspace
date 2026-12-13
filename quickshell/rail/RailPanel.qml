@@ -45,6 +45,7 @@ Item {
         "bluetooth": bluetoothPage,
         "capture": capturePage,
         "clipboard": clipboardPage,
+        "chezmoi": chezmoiPage,
         "weather": weatherPage,
         "system": systemPage,
         "updates": updatesPage,
@@ -238,6 +239,18 @@ Item {
             MorePage {
                 active: panel.active
                 onPageRequested: (requestedPage) => panel.pageId = requestedPage
+                onCollapseRequested: panel.closeNowRequested()
+            }
+        }
+    }
+
+    Component {
+        id: chezmoiPage
+
+        PageSurface {
+            ChezmoiPage {
+                active: panel.active
+                onPageRequested: page => panel.pageId = page
                 onCollapseRequested: panel.closeNowRequested()
             }
         }

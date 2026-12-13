@@ -29,6 +29,7 @@ jq
 stow
 gum
 github-cli
+chezmoi
 nano
 impala
 
