@@ -20,6 +20,8 @@ Singleton {
     property var lastUpdate: null
     property var status: null
 
+    readonly property string workspaceVersion: status?.version && status.version !== "unknown"
+        ? status.version : (statusProcess.running ? "…" : "Unavailable")
     readonly property bool releaseAvailable: check?.release_available === true
     readonly property int packagesPending: check?.packages_pending ?? 0
     readonly property bool updateAvailable: releaseAvailable || packagesPending > 0

@@ -6,6 +6,8 @@ ClippingRectangle {
     id: card
 
     property alias shown: layers.shown
+    property real scrimStart: StyleIsland.heroScrimStart
+    property real scrimEnd: 1
     readonly property Item wallpaper: layers
 
     signal refreshed()
@@ -25,8 +27,8 @@ ClippingRectangle {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: StyleIsland.heroScrimStart; color: StyleTokens.transparent }
-            GradientStop { position: 1; color: StyleIsland.heroScrim }
+            GradientStop { position: card.scrimStart; color: StyleTokens.transparent }
+            GradientStop { position: card.scrimEnd; color: StyleIsland.heroScrim }
         }
     }
 }
