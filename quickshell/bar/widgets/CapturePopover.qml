@@ -12,7 +12,7 @@ PopoverPanel {
     readonly property int popoverWidth: StylePopover.panelWidth
     readonly property int shotTab: 0
     readonly property int recordTab: 1
-    readonly property int tileRowWidth: popoverWidth - fillInset * 2
+    readonly property int tileWidth: Math.floor((popoverWidth - 2 * fillInset - 2 * bandGap) / 3)
 
     // A live session opens on its controls; otherwise the panel opens on Shot.
     readonly property int restingTab: Services.CaptureState.recording ? recordTab : shotTab
@@ -80,6 +80,7 @@ PopoverPanel {
                     FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: IconRegistry.captureIcon("delay")
+                        Accessible.name: "Capture delay"
                         text: Services.CaptureState.delaySeconds > 0
                             ? Services.CaptureState.delaySeconds + "s"
                             : ""
@@ -90,6 +91,7 @@ PopoverPanel {
                     FilledButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: IconRegistry.captureIcon("folder")
+                        Accessible.name: "Open captures"
                         onClicked: {
                             Services.CaptureState.openFolder()
                             root.dismissRequested()
@@ -98,28 +100,12 @@ PopoverPanel {
                 }
             }
 
-            PopoverSeparator {
+            PanelTabs {
                 width: parent.width
-            }
-
-            Item {
-                width: parent.width
-                implicitHeight: StyleControl.segmentHeight
-                    + root.bandPaddingTop
-                    + root.bandPaddingBottom
-                height: implicitHeight
-
-                SegmentedControl {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: root.fillInset
-                    anchors.rightMargin: root.fillInset
-                    anchors.top: parent.top
-                    anchors.topMargin: root.bandPaddingTop
-                    labels: ["Shot", "Record"]
-                    currentIndex: root.tab
-                    onSegmentSelected: (index) => root.tab = index
-                }
+                inset: root.fillInset
+                labels: ["Screenshot", "Record"]
+                currentIndex: root.tab
+                onSegmentSelected: index => root.tab = index
             }
 
             // Fixed height, per the segments rule: a bar popover grows upward,
@@ -127,13 +113,14 @@ PopoverPanel {
             // switch and the next click would land on a different tab.
             Item {
                 width: parent.width
-                height: root.embedded ? StylePopover.wellTileHeight : StyleCapture.bodyHeight
+                height: root.listStartPadding + StylePopover.captureTileHeight + (root.embedded ? 0 : StylePopover.contentPaddingV)
 
                 Row {
                     id: shotTileRow
 
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
+                    anchors.topMargin: root.listStartPadding
                     visible: root.tab === root.shotTab
                     spacing: root.bandGap
 
@@ -143,10 +130,7 @@ PopoverPanel {
                         PopoverTile {
                             required property var modelData
 
-                            width: (root.tileRowWidth - root.bandGap * (root.shotEntries.length - 1))
-                                / root.shotEntries.length
-                            welled: true
-                            wellSpans: true
+                            width: root.tileWidth
                             label: modelData.label
                             iconSource: IconRegistry.captureIcon(modelData.icon)
                             onActivated: {
@@ -162,6 +146,7 @@ PopoverPanel {
 
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
+                    anchors.topMargin: root.listStartPadding
                     visible: root.tab === root.recordTab && !Services.CaptureState.recording
                     spacing: root.bandGap
 
@@ -173,10 +158,7 @@ PopoverPanel {
 
                             readonly property bool isAudio: modelData.mode.length === 0
 
-                            width: (root.tileRowWidth - root.bandGap * (root.recordEntries.length - 1))
-                                / root.recordEntries.length
-                            welled: true
-                            wellSpans: true
+                            width: root.tileWidth
                             label: modelData.label
                             iconSource: IconRegistry.captureIcon(isAudio
                                 ? (Services.CaptureState.audioEnabled ? "audio-on" : "audio-off")
@@ -202,37 +184,30 @@ PopoverPanel {
                 Row {
                     id: sessionRow
 
-                    readonly property int columnWidth: (root.tileRowWidth - root.bandGap * 2) / 3
                     readonly property bool paused: Services.CaptureState.recordingPaused
 
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
+                    anchors.topMargin: root.listStartPadding
                     visible: root.tab === root.recordTab && Services.CaptureState.recording
                     spacing: root.bandGap
 
-                    Item {
-                        width: sessionRow.columnWidth
-                        height: StylePopover.wellTileHeight
+                    Rectangle {
+                        width: root.tileWidth
+                        height: StylePopover.captureTileHeight
+                        radius: StyleTokens.radiusMd
+                        color: StyleTokens.alphaLight
 
-                        // Mirrors a welled tile: the time in a well of its own,
-                        // then the label on the tiles' own baseline.
                         Column {
                             anchors.centerIn: parent
-                            spacing: StylePopover.wellTileLabelGap
+                            spacing: StyleTokens.space8
 
-                            Rectangle {
-                                width: sessionRow.columnWidth
-                                height: StylePopover.wellTileWellSize
-                                radius: StylePopover.wellTileRadius
-                                color: StyleTokens.alphaLight
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: Services.CaptureState.formatDuration(Services.CaptureState.recordingSeconds)
-                                    color: sessionRow.paused ? Colors.base04 : Colors.base06
-                                    font.family: StyleTokens.fontMono
-                                    font.pixelSize: StyleTokens.fontSizeLg
-                                }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: Services.CaptureState.formatDuration(Services.CaptureState.recordingSeconds)
+                                color: sessionRow.paused ? Colors.base04 : Colors.base06
+                                font.family: StyleTokens.fontMono
+                                font.pixelSize: StyleTokens.fontSizeLg
                             }
 
                             Row {
@@ -250,16 +225,14 @@ PopoverPanel {
                                     text: sessionRow.paused ? "Paused" : "Recording"
                                     color: Colors.base04
                                     font.family: StyleTokens.fontSans
-                                    font.pixelSize: StylePopover.wellTileLabelSize
+                                    font.pixelSize: StylePopover.rowDetailSize
                                 }
                             }
                         }
                     }
 
                     PopoverTile {
-                        width: sessionRow.columnWidth
-                        welled: true
-                        wellSpans: true
+                        width: root.tileWidth
                         label: sessionRow.paused ? "Resume" : "Pause"
                         iconSource: IconRegistry.captureIcon(sessionRow.paused ? "resume" : "pause")
                         onActivated: Services.CaptureState.togglePause()
@@ -268,9 +241,7 @@ PopoverPanel {
                     // Dismisses: stopping hands the file to the preview card,
                     // which is where attention goes next.
                     PopoverTile {
-                        width: sessionRow.columnWidth
-                        welled: true
-                        wellSpans: true
+                        width: root.tileWidth
                         label: "Stop"
                         iconSource: IconRegistry.captureIcon("stop")
                         onActivated: {

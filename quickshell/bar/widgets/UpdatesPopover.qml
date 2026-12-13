@@ -19,7 +19,7 @@ PopoverPanel {
     readonly property var service: Services.Updates
     readonly property var status: service.status
     readonly property string version: status?.version ?? service.lastUpdate?.version ?? ""
-    readonly property int textInset: fillInset + StylePopover.updatesCardPadding
+    readonly property int textInset: StylePopover.contentPaddingH
 
     readonly property string headline: {
         if (service.checking)
@@ -62,18 +62,6 @@ PopoverPanel {
             service.refreshStatus()
     }
 
-    component UpdateAction: Button {
-        Layout.fillWidth: true
-        Layout.preferredHeight: StylePopover.updatesActionHeight
-        radius: StylePopover.updatesActionRadius
-        fontSize: StyleTokens.fontSizeSm
-        foreground: active ? StyleControl.chipContent : Colors.base05
-        background: StyleTokens.alphaLight
-        hoverBackground: StyleTokens.alphaActive
-        activeBackground: StyleControl.chipFill
-        interactive: true
-    }
-
     Item {
         implicitWidth: root.popoverWidth
         implicitHeight: content.implicitHeight + root.textInset
@@ -90,35 +78,34 @@ PopoverPanel {
             PopoverHeader {
                 Layout.fillWidth: true
                 title: "Updates"
+                FilledButton {
+                    visible: root.service.updateAvailable
+                    enabled: !root.service.checking
+                    text: "Check again"
+                    onClicked: root.service.checkNow()
+                }
             }
 
-            PopoverSeparator {
+            RowLayout {
                 Layout.fillWidth: true
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.margins: root.fillInset
-                Layout.bottomMargin: 0
-                implicitHeight: card.implicitHeight + StylePopover.updatesCardPadding * 2
-                radius: StylePopover.updatesCardRadius
-                color: StyleIsland.cardFill
+                Layout.leftMargin: root.textInset
+                Layout.rightMargin: root.textInset
+                Layout.topMargin: StyleTokens.space20
+                Layout.bottomMargin: StyleTokens.space16
+                spacing: StyleTokens.space12
 
                 ColumnLayout {
-                    id: card
-
-                    anchors.fill: parent
-                    anchors.margins: StylePopover.updatesCardPadding
-                    spacing: StyleTokens.space2
+                    Layout.fillWidth: true
+                    spacing: StyleTokens.space4
 
                     Text {
                         Layout.fillWidth: true
                         text: root.headline
-                        color: Colors.base07
+                        color: root.service.updateAvailable ? Colors.base0D : Colors.base07
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeLg
+                        font.pixelSize: StylePopover.rowTitleSize
                         font.weight: Font.Medium
-                        elide: Text.ElideRight
+                        wrapMode: Text.Wrap
                     }
 
                     Text {
@@ -127,32 +114,28 @@ PopoverPanel {
                         text: root.detail
                         color: Colors.base04
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
+                        font.pixelSize: StylePopover.rowDetailSize
                         wrapMode: Text.Wrap
                     }
+                }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: StylePopover.updatesCardPadding - StyleTokens.space2
-                        spacing: StylePopover.updatesActionGap
-
-                        UpdateAction {
-                            text: root.service.checking ? "Checking…" : (root.service.updateAvailable ? "Check again" : "Check for updates")
-                            interactive: !root.service.checking
-                            onClicked: root.service.checkNow()
+                FilledButton {
+                    text: root.service.updateAvailable ? "Update" : "Check"
+                    Accessible.name: root.service.updateAvailable ? "Update now" : "Check for updates"
+                    enabled: !root.service.checking
+                    onClicked: {
+                        if (!root.service.updateAvailable) {
+                            root.service.checkNow()
+                            return
                         }
-
-                        UpdateAction {
-                            visible: root.service.updateAvailable
-                            active: true
-                            text: "Update now"
-                            onClicked: {
-                                root.service.update()
-                                root.collapseRequested()
-                            }
-                        }
+                        root.service.update()
+                        root.collapseRequested()
                     }
                 }
+            }
+
+            PopoverSeparator {
+                Layout.fillWidth: true
             }
 
             Repeater {
@@ -176,7 +159,7 @@ PopoverPanel {
                         text: row.modelData.label
                         color: Colors.base04
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
+                        font.pixelSize: StylePopover.rowDetailSize
                     }
 
                     Text {
@@ -184,7 +167,7 @@ PopoverPanel {
                         text: row.modelData.value
                         color: row.modelData.alert ? Colors.base08 : Colors.base05
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
+                        font.pixelSize: StylePopover.rowDetailSize
                         horizontalAlignment: Text.AlignRight
                         wrapMode: Text.Wrap
                     }

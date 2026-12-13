@@ -4,78 +4,97 @@ import qs.components
 import qs.config
 import qs.services
 
-// One application's playback stream: who is making the sound, and how loud it is
-// on its own. The icon identifies the app faster than its name does, which
-// matters in a list you open mid-playback to silence one thing.
 Rectangle {
     id: row
 
     required property var node
 
     readonly property bool muted: AudioState.mutedOf(node)
+    readonly property bool hovered: hover.hovered
 
     implicitHeight: StylePopover.streamRowHeight
     height: implicitHeight
     radius: StylePopover.listRowRadius
     color: StyleTokens.transparent
 
-    ThemedIcon {
-        id: appIcon
+    HoverHandler { id: hover }
 
+    Rectangle {
+        id: well
         anchors.left: parent.left
-        anchors.leftMargin: StylePopover.contentPaddingH - row.x
+        anchors.leftMargin: StylePopover.rowInset
         anchors.verticalCenter: parent.verticalCenter
-        size: StyleControl.iconSize
-        // VolumePopover keeps a row for every node and shows only the playback
-        // streams; the rest resolve no icon.
-        source: AudioState.isPlaybackStream(row.node) ? IconRegistry.streamIcon(row.node?.properties) : ""
-        opacity: row.muted ? StyleTokens.opacityDisabled : 1
-    }
+        width: StylePopover.rowGlyphWellSize
+        height: width
+        radius: StylePopover.rowGlyphWellRadius
+        color: StyleTokens.alphaLight
 
-    Text {
-        id: name
-
-        anchors.left: appIcon.right
-        anchors.leftMargin: StyleTokens.space10
-        anchors.right: muteButton.left
-        anchors.rightMargin: StyleTokens.space6
-        anchors.verticalCenter: muteButton.verticalCenter
-        text: AudioState.streamLabel(row.node)
-        color: row.muted ? Colors.base04 : Colors.base05
-        font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeXs
-        elide: Text.ElideRight
+        ThemedIcon {
+            anchors.centerIn: parent
+            size: StylePopover.streamIconSize
+            source: AudioState.isPlaybackStream(row.node) ? IconRegistry.streamIcon(row.node?.properties) : ""
+        }
     }
 
     Button {
         id: muteButton
 
         anchors.right: parent.right
-        anchors.rightMargin: StylePopover.contentPaddingH - row.x - StyleControl.buttonPaddingHorizontal
-        anchors.top: parent.top
-        anchors.topMargin: StyleTokens.space2
-        iconSource: IconRegistry.volumeIcon(AudioState.volumeOf(row.node), row.muted, true)
+        anchors.rightMargin: StyleTokens.space8
+        anchors.verticalCenter: parent.verticalCenter
+        iconSize: StyleControl.iconSizeMd
+        paddingHorizontal: StyleTokens.space8
+        iconSource: IconRegistry.volumeIcon(level.shownValue, row.muted, true)
+        foreground: row.muted ? Colors.base0D : Colors.base05
         interactive: true
+        Accessible.name: (row.muted ? "Unmute " : "Mute ") + name.text
         onClicked: AudioState.toggleMute(row.node)
     }
 
-    // Indented to the name rather than the row edge, so the icon column reads as
-    // one gutter down the whole list.
-    Slider {
-        anchors.left: name.left
-        anchors.right: parent.right
-        anchors.rightMargin: StylePopover.contentPaddingH - row.x
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: StyleTokens.space2
-        value: AudioState.volumeOf(row.node)
-        opacity: row.muted ? StyleTokens.opacityDisabled : 1
-        onMoved: (level) => AudioState.setVolume(row.node, level)
+    Item {
+        anchors.left: well.right
+        anchors.leftMargin: StylePopover.rowGlyphGap
+        anchors.right: muteButton.left
+        anchors.rightMargin: StyleTokens.space8
+        anchors.verticalCenter: parent.verticalCenter
+        height: name.implicitHeight + level.height
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: StyleTokens.motionFeedbackDuration
-                easing.type: StyleTokens.easeFade
-            }
+        Text {
+            id: name
+            anchors.left: parent.left
+            anchors.right: percent.left
+            anchors.rightMargin: StyleTokens.space8
+            text: AudioState.streamLabel(row.node)
+            textFormat: Text.PlainText
+            color: Colors.base05
+            font.family: StyleTokens.fontSans
+            font.pixelSize: StylePopover.rowTitleSize
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: percent
+            anchors.right: parent.right
+            anchors.baseline: name.baseline
+            text: Math.round(level.shownValue * 100) + "%"
+            color: level.scrubbing ? Colors.base0D : Colors.base04
+            font.family: StyleTokens.fontSans
+            font.pixelSize: StylePopover.rowDetailSize
+            font.features: ({ "tnum": 1 })
+        }
+
+        Slider {
+            id: level
+
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: StylePopover.streamSliderHeight
+            Accessible.name: name.text + " volume"
+            wheelEnabled: false
+            showHandle: true
+            value: AudioState.volumeOf(row.node)
+            opacity: row.muted ? StyleTokens.opacityDisabled : 1
+            onMoved: volume => AudioState.setVolume(row.node, volume)
         }
     }
 }

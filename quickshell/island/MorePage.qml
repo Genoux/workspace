@@ -27,7 +27,7 @@ Item {
         { id: "power", label: "Power", icon: IconRegistry.barControlIcon("power"), column: 3, row: 2, span: "small" }
     ]
     readonly property int gap: StyleIsland.tileGridGap
-    readonly property real cell: (width - StyleIsland.fillInset * 2 - gap * (StyleIsland.moreColumns - 1)) / StyleIsland.moreColumns
+    readonly property real cell: StyleIsland.moreCell
 
     SystemClock {
         id: clock
@@ -60,7 +60,7 @@ Item {
                 FilledButton {
                     iconSource: IconRegistry.barControlIcon("launcher")
                     active: Services.Launcher.visible
-                    Accessible.name: "Search"
+                    Accessible.name: "Search applications"
                     onClicked: {
                         root.collapseRequested()
                         Services.Launcher.toggle()
@@ -89,13 +89,9 @@ Item {
             }
         }
 
-        PopoverSeparator {
-            width: parent.width
-        }
-
         Item {
             width: parent.width
-            height: StyleIsland.fillInset + root.extent(StyleIsland.moreRows) + StyleIsland.pagePaddingBottom
+            height: StyleIsland.moreGridHeight + StyleIsland.pagePaddingBottom
 
             Repeater {
                 model: root.entries

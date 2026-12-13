@@ -11,7 +11,7 @@ PopoverPanel {
     id: root
 
     flushBottom: true
-    underFooter: true
+    underFooter: WifiState.powered
 
     readonly property int popoverWidth: StylePopover.panelWidth
 
@@ -43,17 +43,24 @@ PopoverPanel {
 
             PopoverHeader {
                 width: parent.width
-                title: "Wi-Fi"
+                title: "Network"
 
-                Toggle {
-                    checked: WifiState.powered
-                    interactive: WifiState.available
-                    onToggled: WifiState.togglePowered()
+                Row {
+                    spacing: StyleTokens.space8
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Wi-Fi"
+                        color: Colors.base05
+                        font.family: StyleTokens.fontSans
+                        font.pixelSize: StylePopover.rowDetailSize
+                    }
+                    Toggle {
+                        Accessible.name: "Wi-Fi"
+                        checked: WifiState.powered
+                        interactive: WifiState.available
+                        onToggled: WifiState.togglePowered()
+                    }
                 }
-            }
-
-            PopoverSeparator {
-                width: parent.width
             }
 
             // The bar icon can read as wired while this panel is about Wi-Fi.
@@ -63,7 +70,7 @@ PopoverPanel {
                 width: parent.width
                 visible: Services.Network.hasWired
                 // The well sits as far from the separators as from the side.
-                implicitHeight: StylePopover.rowGlyphWellSize + StylePopover.contentPaddingH * 2
+                implicitHeight: StylePopover.listRowHeight + root.listStartPadding * 2
                 height: implicitHeight
 
                 Rectangle {
@@ -75,30 +82,30 @@ PopoverPanel {
                     width: StylePopover.rowGlyphWellSize
                     height: width
                     radius: StylePopover.rowGlyphWellRadius
-                    color: StyleControl.chipFill
+                    color: StyleControl.selectionFill
 
                     ThemedIcon {
                         anchors.centerIn: parent
                         source: IconRegistry.networkIcon("ethernet")
-                        tint: StyleControl.chipContent
+                        tint: StyleControl.selectionContent
                     }
                 }
 
                 Column {
                     anchors.left: wiredIcon.right
-                    anchors.leftMargin: StyleTokens.space10
+                    anchors.leftMargin: StylePopover.rowGlyphGap
                     anchors.right: parent.right
                     anchors.rightMargin: StylePopover.contentPaddingH
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: StyleTokens.space1
+                    spacing: StylePopover.rowLineGap
 
                     Text {
                         width: parent.width
                         text: "Ethernet"
                         color: Colors.base05
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
-                        font.weight: Services.Network.linkType === "wired" ? Font.DemiBold : Font.Normal
+                        font.pixelSize: StylePopover.rowTitleSize
+                        font.weight: Services.Network.linkType === "wired" ? Font.Medium : Font.Normal
                         elide: Text.ElideRight
                     }
 
@@ -107,7 +114,7 @@ PopoverPanel {
                         text: Services.Network.linkType === "wired" ? "Connected · in use" : "Connected"
                         color: Colors.base04
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeXs
+                        font.pixelSize: StylePopover.rowDetailSize
                         elide: Text.ElideRight
                     }
                 }
@@ -129,17 +136,14 @@ PopoverPanel {
 
             // Scrolls as one list so the section eyebrows travel with their
             // rows; the panel keeps a fixed header above it.
-            Flickable {
+            PanelFlickable {
                 id: networkList
+                underDock: root.embedded && root.underFooter
 
                 visible: WifiState.powered
                 width: parent.width
-                height: visible ? Math.min(networkColumn.implicitHeight, StylePopover.listMaxHeight + root.listReach) : 0
-                contentWidth: width
+                height: visible ? root.listViewportHeight(networkColumn) : 0
                 contentHeight: networkColumn.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
 
                 SlidingHighlight {
                     run: networkColumn
@@ -204,7 +208,7 @@ PopoverPanel {
 
                         Button {
                             text: WifiState.scanning ? "Scanning…" : "Scan"
-                            fontSize: StyleTokens.fontSizeXs
+                            fontSize: StylePopover.captionSize
                             paddingHorizontal: StylePopover.ghostPaddingH
                             paddingVertical: StylePopover.ghostPaddingV
                             interactive: !WifiState.scanning

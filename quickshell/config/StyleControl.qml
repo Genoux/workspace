@@ -4,9 +4,9 @@ import qs
 pragma Singleton
 
 Singleton {
-    // The current or selected thing: a segment, a dock tab, an active tile, a
-    // toggle that is on, a primary transport button. Solid light with dark
-    // content, so it is the one fill on a surface that is not translucent.
+    // The active tab moves over the track. Its label needs to stay legible on both surfaces.
+    readonly property color selectionFill: Qt.alpha(Colors.base0D, 0.20)
+    readonly property color selectionContent: Colors.base07
     readonly property color chipFill: Colors.base07
     readonly property color chipContent: Colors.base00
     // Icon-sized chips and wells -- dock tabs, row glyphs, calendar days -- are
@@ -29,10 +29,6 @@ Singleton {
     readonly property int iconTextSpacing: StyleTokens.space2
     readonly property int buttonWidth: iconSize + buttonPaddingHorizontal * 2
     readonly property int buttonHeight: iconSize + buttonPaddingVertical * 2
-    // Icon buttons come in two sizes so any two of them sit level side by
-    // side: the regular one is buttonWidth × buttonHeight with the base glyph;
-    // the large one is only for the media page's transport, the one place a
-    // bigger target earns its room.
     readonly property int iconButtonLargeSize: 44
     // Every X: a step under the bar's icon button so it stays secondary to the
     // content it closes, still square, and 24 for the WCAG 2.2 AA pointer floor.
@@ -67,22 +63,20 @@ Singleton {
     // Breathing room around the knob inside the track.
     readonly property int toggleInset: 3
 
-    // Segmented control — built like the island's tab dock: a borderless
-    // rounded track, one gap round every segment, and a chip whose radius is the
-    // track's less that gap.
-    readonly property int segmentHeight: 36
-    readonly property int segmentInset: StyleTokens.space3
-    readonly property int segmentTrackRadius: StyleTokens.radiusMd
+    readonly property int segmentHeight: 42
+    readonly property int panelTabHeight: 48
+    readonly property int segmentInset: StyleTokens.space4
+    readonly property int segmentMarkerHeight: StyleTokens.space2
 
     // Level bar -- a volume or brightness control as one glass slab, tall enough
     // to grab, with the label and value inside it.
-    readonly property int levelBarHeight: 44
+    readonly property int levelBarHeight: 52
     readonly property int levelBarRadius: StyleTokens.radiusMd
     // The fill stacks on the track, both the resting well, so the filled part
     // reads a clear step deeper.
     readonly property color levelBarTrack: StyleTokens.alphaLight
     readonly property color levelBarFill: StyleTokens.alphaLight
-    readonly property int levelBarPadding: StyleTokens.space16
+    readonly property int levelBarPadding: StyleTokens.space20
     readonly property int levelBarHandleWidth: 3
     readonly property int levelBarHandleHeight: 20
     // How far inside the fill's leading edge the handle sits.

@@ -99,7 +99,7 @@ PopoverPanel {
                         color: Colors.base07
                         opacity: StyleIsland.heroDateOpacity
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
+                        font.pixelSize: StylePopover.rowDetailSize
                         elide: Text.ElideRight
                     }
                 }
@@ -113,7 +113,7 @@ PopoverPanel {
                 text: SystemInfo.error
                 color: Colors.base08
                 font.family: StyleTokens.fontSans
-                font.pixelSize: StyleTokens.fontSizeSm
+                font.pixelSize: StylePopover.rowDetailSize
                 wrapMode: Text.Wrap
             }
 
@@ -179,7 +179,7 @@ PopoverPanel {
                                 text: row.continues ? "" : row.modelData.label
                                 color: Colors.base04
                                 font.family: StyleTokens.fontSans
-                                font.pixelSize: StyleTokens.fontSizeSm
+                                font.pixelSize: StylePopover.rowDetailSize
                             }
 
                             Text {
@@ -187,7 +187,7 @@ PopoverPanel {
                                 text: row.modelData.value
                                 color: Colors.base05
                                 font.family: StyleTokens.fontSans
-                                font.pixelSize: StyleTokens.fontSizeSm
+                                font.pixelSize: StylePopover.rowDetailSize
                                 wrapMode: Text.Wrap
                             }
                         }

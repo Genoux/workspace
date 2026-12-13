@@ -40,13 +40,4 @@ Singleton {
     // white, which reads against a translucent panel and disappears against a
     // photograph under a scrim. Local to this card so panel hovers stay quiet.
     readonly property color actionHover: Qt.rgba(1, 1, 1, 0.16)
-
-    // Both segments hold one tile row, so the band needs no slack for either.
-    // Bottom padding only: the segment band above already closes on
-    // segmentBandPaddingBottom, and adding air on this side of the same seam
-    // would make the gap under the tabs twice the padding beside the tiles. The
-    // island leaves its own page padding under the page, so it takes the tiles
-    // alone.
-    readonly property int bodyHeight: StylePopover.wellTileHeight
-        + StylePopover.contentPaddingV
 }

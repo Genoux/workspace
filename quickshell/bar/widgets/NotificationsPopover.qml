@@ -222,7 +222,7 @@ PopoverPanel {
                             text: row.stackEntries.length
                             color: Colors.base05
                             font.family: StyleTokens.fontSans
-                            font.pixelSize: StyleTokens.fontSizeXs
+                            font.pixelSize: StylePopover.captionSize
                         }
                     }
                 }
@@ -282,20 +282,13 @@ PopoverPanel {
                 }
             }
 
-            PopoverSeparator {
-                width: parent.width
-            }
-
-            Flickable {
+            PanelFlickable {
                 id: list
+                underDock: root.embedded && root.underFooter
 
                 width: parent.width
-                height: Math.min(rows.implicitHeight, StylePopover.listMaxHeight + root.listReach)
-                contentWidth: width
+                height: Math.max(StyleNotification.inboxMinHeight + root.listEndPadding, root.listViewportHeight(rows))
                 contentHeight: rows.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
 
                 SlidingHighlight {
                     run: rows
@@ -442,11 +435,14 @@ PopoverPanel {
                         }
                     }
 
-                    PopoverMessage {
+                    PanelStatus {
+                        readonly property bool quiet: Services.NotificationCenter.doNotDisturb
                         visible: root.empty
                         width: parent.width
-                        height: StylePopover.emptyStateHeight
-                        text: "All caught up"
+                        height: StyleNotification.inboxMinHeight - root.listStartPadding
+                        heading: quiet ? "Do not disturb is on" : "No new notifications"
+                        detail: quiet ? "The bell turns alerts back on." : ""
+                        icon: IconRegistry.themeIcon(quiet ? "notifications-disabled-symbolic" : "notification-symbolic")
                     }
                 }
             }

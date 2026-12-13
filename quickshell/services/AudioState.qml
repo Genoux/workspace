@@ -7,10 +7,6 @@ import qs.config
 
 // Audio devices, levels, and per-application streams.
 //
-// Everything here is native: Quickshell's PipeWire binding exposes writable
-// volume, mute, and preferred-default properties, so unlike WifiState this
-// service runs no processes at all.
-//
 // The node lists are handed out as PipeWire's own object model rather than as
 // filtered arrays. Filtering into a new array each time would give Repeater a
 // fresh identity per evaluation and rebuild every delegate — which for a panel
@@ -126,29 +122,11 @@ Singleton {
         return String(node.name ?? "")
     }
 
-    // An application stream names itself in its node properties; the node's own
-    // description is the track or pipeline, which changes as it plays.
-    // PipeWire clients put the live title in media.name -- the browser tab, the
-    // track. Players that have nothing to say echo the app name or a driver
-    // placeholder there, so those fall back to the app name.
-    readonly property var genericStreamNames: ["audiostream", "playstream", "playback", "audio stream", "output", "record"]
-
+    // Keep the mixer label stable when the track or browser tab changes.
     function streamLabel(node) {
-        if (!node)
-            return ""
-
-        const properties = node.properties ?? ({})
-        const application = String(properties["application.name"] ?? "").trim()
-        const media = String(properties["media.name"] ?? "").trim()
-        const generic = root.genericStreamNames.indexOf(media.toLowerCase()) >= 0
-
-        if (media.length > 0 && !generic && media.toLowerCase() !== application.toLowerCase())
-            return application.length > 0 ? `${application} — ${media}` : media
-
-        if (application.length > 0)
-            return application
-
-        return root.label(node)
+        const props = node?.properties ?? ({})
+        return String(props["application.name"] ?? "").trim()
+            || String(props["media.name"] ?? "").trim() || label(node) || "Audio stream"
     }
 
     function isDefaultOutput(node) {
@@ -176,6 +154,15 @@ Singleton {
 
     function writeVolume(node, volume) {
         const next = Math.max(0, Math.min(1, volume))
+        // Each stream has its own tracked audio object. A shared device
+        // timer could drop the end of one drag when another app moves.
+        if (isPlaybackStream(node)) {
+            node.audio.volume = next
+            if (node.audio.muted && next > 0)
+                node.audio.muted = false
+            return
+        }
+
         pendingVolumeNodeId = node.id
         pendingVolume = next
 
@@ -195,7 +182,10 @@ Singleton {
             return
 
         VolumeOsd.suppress()
-        Quickshell.execDetached(["wpctl", "set-mute", String(node.id), "toggle"])
+        if (isPlaybackStream(node))
+            node.audio.muted = !node.audio.muted
+        else
+            Quickshell.execDetached(["wpctl", "set-mute", String(node.id), "toggle"])
     }
 
     function selectOutput(node) {

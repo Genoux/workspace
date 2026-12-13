@@ -30,7 +30,7 @@ Item {
         width: StylePopover.rowGlyphWellSize
         height: width
         radius: StylePopover.rowGlyphWellRadius
-        color: row.selected ? StyleControl.chipFill : StyleTokens.alphaLight
+        color: row.selected ? StyleControl.selectionFill : StyleTokens.alphaLight
 
         Behavior on color {
             ColorAnimation {
@@ -43,7 +43,7 @@ Item {
             anchors.centerIn: parent
             source: IconRegistry.themeIcon(AudioState.deviceIcon(row.node))
             size: StyleControl.iconSize
-            tint: row.selected ? StyleControl.chipContent : Colors.base05
+            tint: row.selected ? StyleControl.selectionContent : Colors.base05
         }
     }
 

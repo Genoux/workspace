@@ -8,7 +8,6 @@ PopoverPanel {
     id: root
 
     flushBottom: true
-    underFooter: true
 
     readonly property int outputTab: 0
     readonly property int inputTab: 1
@@ -19,33 +18,33 @@ PopoverPanel {
     readonly property bool onInput: root.tab === root.inputTab
 
     // The band always drives something: the mic on the Input tab, and otherwise
-    // the default output — which on the Apps tab reads as the master above the
+    // the default output — which on the Apps tab reads as the master below the
     // per-application levels, the way a mixer is laid out.
     readonly property var bandNode: root.onInput ? AudioState.source : AudioState.sink
     readonly property real bandVolume: AudioState.volumeOf(root.bandNode)
     readonly property bool bandMuted: AudioState.mutedOf(root.bandNode)
 
-    // Opening a device tab has to answer "which one am I on" before anything
-    // else. With eight outputs the current one can sit below the fold, so scroll
-    // it into the middle rather than making the reader hunt for the filled dot.
-    // Scanned on demand rather than reported by the rows: a delegate's y is not
-    // settled at the moment its visibility flips, and chasing that ordering is
-    // how a scroll position ends up one tab behind.
+    readonly property int deviceCount: onInput ? AudioState.inputCount : AudioState.outputCount
+    onDeviceCountChanged: if (tab !== appsTab) Qt.callLater(root.revealSelected)
+    readonly property int rowSpacing: tab === appsTab ? StylePopover.streamRowSpacing : StylePopover.listRowSpacing
+    readonly property int rowPitch: (tab === appsTab ? StylePopover.streamRowHeight
+        : StylePopover.listRowHeight) + rowSpacing
+
     function revealSelected() {
-        if (root.tab === root.appsTab)
-            return
-
-        for (let index = 0; index < deviceRepeater.count; index++) {
-            const item = deviceRepeater.itemAt(index)
-            if (!item || !item.visible || !item.selected)
-                continue
-
-            const limit = Math.max(0, list.contentHeight - list.height)
-            const centred = item.y - (list.height - item.height) / 2
-            list.contentY = Math.max(0, Math.min(limit, centred))
-            return
+        listColumn.forceLayout()
+        if (root.tab !== root.appsTab) {
+            for (let index = 0; index < deviceRepeater.count; index++) {
+                const item = deviceRepeater.itemAt(index)
+                if (item?.visible && item.selected) {
+                    list.contentY = Math.max(0, item.y + item.height + root.listEndPadding - list.height)
+                    return
+                }
+            }
         }
+        list.contentY = 0
     }
+
+    onActiveChanged: if (active) Qt.callLater(root.revealSelected)
 
     onTabChanged: {
         Qt.callLater(root.revealSelected)
@@ -59,24 +58,7 @@ PopoverPanel {
 
     Component.onCompleted: Qt.callLater(root.revealSelected)
 
-    Connections {
-        target: AudioState
-
-        function onNodeRevisionChanged() {
-            if (!root.active)
-                Qt.callLater(root.revealSelected)
-        }
-
-        function onSinkChanged() {
-            if (!root.active)
-                Qt.callLater(root.revealSelected)
-        }
-
-        function onSourceChanged() {
-            if (!root.active)
-                Qt.callLater(root.revealSelected)
-        }
-    }
+    onBandNodeChanged: if (tab !== appsTab) Qt.callLater(root.revealSelected)
 
     Item {
         implicitWidth: StylePopover.panelWidth
@@ -93,93 +75,46 @@ PopoverPanel {
             PopoverHeader {
                 width: parent.width
                 title: "Sound"
-            }
-
-            PopoverSeparator {
-                width: parent.width
-            }
-
-            Item {
-                width: parent.width
-                implicitHeight: StyleControl.segmentHeight
-                    + root.bandPaddingTop
-                    + root.bandPaddingBottom
-                height: implicitHeight
-
-                SegmentedControl {
-                    id: segments
-
-                    anchors.left: parent.left
-                    anchors.leftMargin: root.fillInset
-                    anchors.right: parent.right
-                    anchors.rightMargin: root.fillInset
-                    anchors.top: parent.top
-                    anchors.topMargin: root.bandPaddingTop
-                    labels: ["Output", "Input", "Apps"]
-                    currentIndex: root.tab
-                    onSegmentSelected: (index) => root.tab = index
+                FilledButton {
+                    visible: !!root.bandNode
+                    text: root.bandMuted ? "Unmute" : "Mute"
+                    onClicked: AudioState.toggleMute(root.bandNode)
                 }
             }
 
-            // Level band -- one pill carrying the level; its glyph is the mute
-            // toggle, so the control that shows the level is also the one that
-            // silences it.
-            Item {
+            PanelTabs {
                 width: parent.width
-                // In the island the gap below the bar is the list's own top
-                // padding, the same as the gap the segment band leaves above it.
-                implicitHeight: StyleControl.levelBarHeight + (root.embedded ? 0 : StylePopover.contentPaddingV * 2)
-                height: implicitHeight
-
-                LevelBar {
-                    id: levelBar
-
-                    anchors.left: parent.left
-                    anchors.leftMargin: root.fillInset
-                    anchors.right: parent.right
-                    anchors.rightMargin: root.fillInset
-                    anchors.top: parent.top
-                    anchors.topMargin: root.embedded ? 0 : StylePopover.contentPaddingV
-                    enabled: !!root.bandNode
-                    label: root.onInput ? "Microphone" : "Volume"
-                    value: root.bandVolume
-                    muted: root.bandMuted
-                    onMoved: (level) => AudioState.setVolume(root.bandNode, level)
-                    onMuteRequested: AudioState.toggleMute(root.bandNode)
-                }
-            }
-
-            // The slider and the list already read as two bands from their
-            // spacing; in the island a second rule is only noise.
-            PopoverSeparator {
-                width: parent.width
-                visible: !root.embedded
+                inset: root.fillInset
+                labels: ["Output", "Input", "Apps"]
+                currentIndex: root.tab
+                onSegmentSelected: index => root.tab = index
             }
 
             Item {
                 width: parent.width
                 readonly property bool empty: root.tab === root.appsTab ? AudioState.streamCount === 0
-                    : (root.onInput ? AudioState.inputCount === 0 : AudioState.outputCount === 0)
-                implicitHeight: empty ? StylePopover.emptyStateHeight
-                    : Math.min(listColumn.implicitHeight, StylePopover.soundBodyMaxHeight + root.listReach)
+                    : root.deviceCount === 0
+                readonly property int visibleRows: root.tab === root.appsTab
+                    ? StylePopover.soundVisibleStreams : StylePopover.soundVisibleRows
+                readonly property int maxBody: visibleRows * root.rowPitch - root.rowSpacing
+                    + root.listStartPadding + root.listEndPadding
+                implicitHeight: empty ? StylePopover.emptyStateHeight : Math.min(listColumn.implicitHeight, maxBody)
                 height: implicitHeight
 
                 PopoverMessage {
-                    anchors.fill: parent
+                    width: parent.width
+                    height: StylePopover.emptyStateHeight
                     visible: parent.empty
-                    text: root.tab === root.appsTab ? "Nothing playing"
+                    text: root.tab === root.appsTab ? "Apps appear here when they play audio"
                         : (root.onInput ? "No input devices" : "No output devices")
                 }
 
-                Flickable {
+                PanelFlickable {
                     id: list
 
                     anchors.fill: parent
-                    contentWidth: width
+                    onHeightChanged: Qt.callLater(root.revealSelected)
                     contentHeight: listColumn.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    interactive: contentHeight > height
 
                     // The rows change in place when a tab is picked, so the new
                     // list fades in over them instead of snapping.
@@ -202,7 +137,7 @@ PopoverPanel {
                         width: list.width
                         topPadding: root.listStartPadding
                         bottomPadding: root.listEndPadding
-                        spacing: StylePopover.listRowSpacing
+                        spacing: root.rowSpacing
 
                         Repeater {
                             id: deviceRepeater
@@ -243,6 +178,22 @@ PopoverPanel {
                             }
                         }
                     }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: StyleControl.levelBarHeight + (root.embedded ? 0 : root.listEndPadding)
+
+                LevelBar {
+                    x: root.fillInset
+                    width: parent.width - x * 2
+                    enabled: !!root.bandNode
+                    label: root.onInput ? "Microphone" : root.tab === root.appsTab ? "Output volume" : "Volume"
+                    value: root.bandVolume
+                    muted: root.bandMuted
+                    onMoved: level => AudioState.setVolume(root.bandNode, level)
+                    onMuteRequested: AudioState.toggleMute(root.bandNode)
                 }
             }
         }

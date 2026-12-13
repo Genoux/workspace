@@ -88,7 +88,7 @@ noise_reduction = ${StyleCava.noiseReduction}
             Rectangle {
                 anchors.centerIn: parent
                 width: root.barWidth
-                height: Math.max(barValue, StyleCava.silenceThreshold)
+                height: Math.max(barValue, root.barWidth)
                 radius: StyleTokens.radiusMd
                 color: root.barColor
                 opacity: root.active ? 1 : StyleCava.inactiveOpacity

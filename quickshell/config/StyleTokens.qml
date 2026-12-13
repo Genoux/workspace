@@ -20,8 +20,6 @@ Singleton {
     // carries either, and reach fontconfig through links.conf, which serves
     // each of Onest's variable weights as a named style.
     readonly property string fontSans: "Onest"
-    // The signature: a display serif kept for the few large moments (the
-    // clock), against Onest everywhere else.
     readonly property string fontDisplay: "Instrument Serif"
     readonly property string fontMono: "JetBrainsMono Nerd Font Mono"
 
@@ -32,12 +30,12 @@ Singleton {
     readonly property int dateLeafNumberSize: 26
     readonly property int dateLeafGap: 4
     readonly property int fontSizeXl: 32
+    readonly property int fontSizePanelHeading: 28
+    readonly property int fontSizeTitle: 20
     readonly property int fontSizeLg: 18
+    readonly property int fontSizeBody: 15
     readonly property int fontSizeMd: 14
-    // The floor, and the only size that moved off the original ramp: at 10px
-    // eyebrows and metadata went illegible over a wallpaper. 11 is also what the
-    // media strip already used, so that one-off size folded into this step
-    // rather than surviving as a second name for the same pixel.
+    readonly property int fontSizeCaption: 13
     readonly property int fontSizeSm: 12
     readonly property int fontSizeXs: 11
 

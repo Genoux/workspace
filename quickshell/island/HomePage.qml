@@ -155,7 +155,7 @@ Item {
                             text: `${Services.BatteryState.percentage}%`
                             color: Services.BatteryState.low ? Colors.base08 : Colors.base07
                             font.family: StyleTokens.fontSans
-                            font.pixelSize: StyleTokens.fontSizeSm
+                            font.pixelSize: StylePopover.rowDetailSize
                             font.weight: Font.Medium
                         }
                     }
@@ -206,7 +206,7 @@ Item {
                     color: Colors.base07
                     opacity: StyleIsland.heroDateOpacity
                     font.family: StyleTokens.fontSans
-                    font.pixelSize: StyleTokens.fontSizeSm
+                    font.pixelSize: StylePopover.rowDetailSize
                 }
             }
 
@@ -285,7 +285,7 @@ Item {
                         text: root.player ? root.player.trackTitle : ""
                         color: Colors.base05
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeSm
+                        font.pixelSize: StylePopover.rowDetailSize
                         font.weight: Font.DemiBold
                     }
 
@@ -296,7 +296,7 @@ Item {
                         text: root.player ? Services.MediaPlayers.cleanField(root.player.trackArtist) : ""
                         color: Colors.base04
                         font.family: StyleTokens.fontSans
-                        font.pixelSize: StyleTokens.fontSizeXs
+                        font.pixelSize: StylePopover.captionSize
                     }
                 }
 
@@ -305,6 +305,9 @@ Item {
 
                     Button {
                         iconSource: IconRegistry.mediaIcon("skip-backward")
+                        minimumHeight: StylePopover.actionHeight
+                        minimumWidth: StylePopover.actionHeight
+                        iconSize: StyleControl.iconSizeMd
                         interactive: Services.MediaPlayers.canGoPrevious
                         opacity: interactive ? 1 : StyleTokens.opacityDisabled
                         onClicked: Services.MediaPlayers.previous()
@@ -312,6 +315,9 @@ Item {
 
                     Button {
                         iconSource: IconRegistry.mediaIcon(root.player && root.player.isPlaying ? "pause" : "play")
+                        minimumHeight: StylePopover.actionHeight
+                        minimumWidth: StylePopover.actionHeight
+                        iconSize: StyleControl.iconSizeMd
                         interactive: Services.MediaPlayers.canTogglePlayback
                         opacity: interactive ? 1 : StyleTokens.opacityDisabled
                         onClicked: Services.MediaPlayers.togglePlayback()
@@ -319,6 +325,9 @@ Item {
 
                     Button {
                         iconSource: IconRegistry.mediaIcon("skip-forward")
+                        minimumHeight: StylePopover.actionHeight
+                        minimumWidth: StylePopover.actionHeight
+                        iconSize: StyleControl.iconSizeMd
                         interactive: Services.MediaPlayers.canGoNext
                         opacity: interactive ? 1 : StyleTokens.opacityDisabled
                         onClicked: Services.MediaPlayers.next()

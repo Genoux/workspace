@@ -8,11 +8,11 @@ Item {
     id: header
 
     property string title: ""
-    property int horizontalPadding: StylePopover.contentPaddingH
+    property int horizontalPadding: StylePopover.headerInset
     default property alias trailing: trailingSlot.data
 
     implicitWidth: titleText.implicitWidth + horizontalPadding * 2 + trailingSlot.width
-    implicitHeight: StylePopover.headerHeight + StylePopover.headerPaddingTop
+    implicitHeight: StylePopover.headerHeight + StylePopover.separatorHeight
     height: implicitHeight
 
     Text {
@@ -25,13 +25,18 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         // Centres the capitals, not the line box: the box keeps descender room
         // below the letters, which left more air under a title than over it.
-        anchors.verticalCenterOffset: StylePopover.headerPaddingTop / 2 + Math.round(height / 2 - (titleMetrics.ascent - titleMetrics.tightBoundingRect("H").height / 2))
+        anchors.verticalCenterOffset: Math.round(height / 2 - (titleMetrics.ascent - titleMetrics.tightBoundingRect("H").height / 2))
         text: header.title
         color: Colors.base05
-        font.family: StyleTokens.fontSans
-        font.pixelSize: StyleTokens.fontSizeLg
-        font.weight: Font.DemiBold
+        font.family: StyleTokens.fontDisplay
+        font.pixelSize: StylePopover.headingSize
+        textFormat: Text.PlainText
         elide: Text.ElideRight
+    }
+
+    PopoverSeparator {
+        width: header.width
+        anchors.bottom: parent.bottom
     }
 
     FontMetrics {
@@ -46,7 +51,6 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: header.horizontalPadding
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: StylePopover.headerPaddingTop / 2
         width: childrenRect.width
         height: childrenRect.height
     }
