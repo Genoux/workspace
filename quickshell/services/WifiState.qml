@@ -38,6 +38,11 @@ Singleton {
     property var networks: []
     property var known: []
     property bool loaded: false
+    property bool readFailed: false
+    readonly property bool refreshing: readProcess.running
+    readonly property bool scanPending: scanning || scanProcess.running
+    readonly property bool busy: busyPath !== "" || writeProcess.running || connectProcess.running
+    readonly property bool disconnecting: writeProcess.running && busyPath !== ""
 
     // A poll that reassigns these arrays tears down and rebuilds every row that
     // renders them, which would drop hover, a half-typed passphrase, and a
@@ -216,18 +221,42 @@ Singleton {
     }
 
     function refresh() {
-        if (!readProcess.running)
+        if (!refreshing)
             readProcess.running = true
     }
 
+    function applyStatus(payload) {
+        readFailed = !payload
+        const device = payload?.device ?? ""
+        if (device !== devicePath || !payload?.powered) {
+            passphrasePath = ""
+            busyPath = ""
+            if (device !== devicePath)
+                clearError()
+        }
+        devicePath = device
+        interfaceName = payload?.interface ?? ""
+        powered = payload?.powered ?? false
+        state = payload?.state ?? ""
+        scanning = payload?.scanning ?? false
+        connectedPath = payload?.connectedPath ?? ""
+        diagnostics = payload?.diagnostics ?? ({})
+        applyNetworks(payload?.networks ?? [])
+        applyKnown(payload?.known ?? [])
+        if (passphrasePath && !openNetworks.some(network => network.path === passphrasePath))
+            passphrasePath = ""
+        loaded = true
+    }
+
     function setPowered(on) {
-        if (!devicePath.length)
+        if (!available || busy)
             return
 
         clearError()
         // Powering the radio down cannot report through connectedPath, so drop
         // the passphrase field with it rather than leaving it orphaned.
         passphrasePath = ""
+        writeProcess.failure = on ? "Could not turn on Wi-Fi" : "Could not turn off Wi-Fi"
         writeProcess.exec([
             "busctl",
             "set-property",
@@ -245,32 +274,33 @@ Singleton {
     }
 
     function scan() {
-        if (!devicePath.length || !powered || scanning)
+        if (!powered || scanPending || busy)
             return
 
         clearError()
         // iwd returns InProgress if a scan is already running; ignore it rather
         // than surfacing a failure the user cannot act on.
         scanProcess.exec(["busctl", "call", "net.connman.iwd", devicePath, "net.connman.iwd.Station", "Scan"])
-        refresh()
     }
 
     function disconnect() {
-        if (!devicePath.length || !powered)
+        if (!powered || busy)
             return
 
         clearError()
         busyPath = connectedPath
+        writeProcess.failure = "Could not disconnect"
         writeProcess.exec(["busctl", "call", "net.connman.iwd", devicePath, "net.connman.iwd.Station", "Disconnect"])
     }
 
     // Joining without supplying anything: iwd either already holds the
     // credentials or the network needs none, so no agent is involved.
     function connectDirect(network) {
-        if (!network.inRange || !network.path.length)
+        if (!powered || busy || !network.inRange || !network.path.length)
             return
 
         clearError()
+        passphrasePath = ""
         busyPath = network.path
         connectProcess.exec(["busctl", "call", "net.connman.iwd", network.path, "net.connman.iwd.Network", "Connect"])
     }
@@ -279,13 +309,14 @@ Singleton {
     // readable in /proc for the length of the join. Registering our own
     // net.connman.iwd.Agent over D-Bus is the fix if that ever matters.
     function connectWithPassphrase(network, passphrase) {
-        if (!interfaceName.length || !passphrase.length)
+        if (!powered || busy || !interfaceName.length || !passphrase.length)
             return
 
         clearError()
         busyPath = network.path
         passphrasePath = ""
         connectProcess.exec([
+            "env",
             "iwctl",
             "--passphrase",
             passphrase,
@@ -298,7 +329,7 @@ Singleton {
     }
 
     function activate(network) {
-        if (busyPath.length > 0 || transitioning)
+        if (!powered || busy || transitioning)
             return
 
         // A saved network already has credentials and an open one needs none.
@@ -308,14 +339,16 @@ Singleton {
             return
         }
 
+        clearError()
         passphrasePath = passphrasePath === network.path ? "" : network.path
     }
 
     function forget(network) {
-        if (!network.knownPath.length)
+        if (busy || !network.knownPath.length)
             return
 
         clearError()
+        writeProcess.failure = "Could not forget network"
         writeProcess.exec(["busctl", "call", "net.connman.iwd", network.knownPath, "net.connman.iwd.KnownNetwork", "Forget"])
     }
 
@@ -323,7 +356,7 @@ Singleton {
         id: readProcess
 
         command: ["bash", "-c", `
-        objs=$(busctl --json=short call net.connman.iwd / org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null) || exit 0
+        objs=$(busctl --json=short call net.connman.iwd / org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null) || exit 1
         # Key on Device, not Station: iwd drops the Station interface while the
         # radio is powered off, and a tree keyed on Station would report the
         # adapter as gone and leave nothing to power back on.
@@ -369,50 +402,41 @@ Singleton {
             }'
         `]
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const text = this.text.trim()
-                if (text.length === 0) {
-                    root.devicePath = ""
-                    root.loaded = true
-                    return
-                }
-
-                let payload = null
+        stdout: StdioCollector { id: statusOutput }
+        onExited: exitCode => {
+            let payload = null
+            if (exitCode === 0) {
                 try {
-                    payload = JSON.parse(text)
+                    payload = JSON.parse(statusOutput.text)
                 } catch (error) {
-                    return
+                    console.warn("Invalid Wi-Fi status")
                 }
-
-                root.devicePath = payload.device ?? ""
-                root.interfaceName = payload.interface ?? ""
-                root.powered = payload.powered ?? false
-                root.state = payload.state ?? ""
-                root.scanning = payload.scanning ?? false
-                root.connectedPath = payload.connectedPath ?? ""
-                root.diagnostics = payload.diagnostics ?? ({})
-                root.applyNetworks(payload.networks ?? [])
-                root.applyKnown(payload.known ?? [])
-                root.loaded = true
-
-                // The action that set busyPath has landed once iwd stops
-                // reporting a transition, so the spinner text is not left
-                // behind on a row that already finished.
-                if (root.busyPath.length > 0 && !root.transitioning)
-                    root.busyPath = ""
             }
+            root.applyStatus(payload)
         }
     }
 
     Process {
         id: scanProcess
+
+        stderr: StdioCollector { id: scanError }
+        onExited: exitCode => {
+            if (exitCode !== 0 && root.powered && !/in.?progress/i.test(scanError.text))
+                root.errorText = "Could not scan for networks"
+            root.refresh()
+        }
     }
 
     Process {
         id: writeProcess
 
-        onExited: root.refresh()
+        property string failure: ""
+        onExited: exitCode => {
+            if (exitCode !== 0 && root.available)
+                root.errorText = failure
+            root.busyPath = ""
+            root.refresh()
+        }
     }
 
     Process {
@@ -421,7 +445,7 @@ Singleton {
         stderr: StdioCollector {}
 
         onExited: (exitCode) => {
-            if (exitCode !== 0) {
+            if (exitCode !== 0 && root.busyPath) {
                 root.errorPath = root.busyPath
                 root.errorText = "Could not connect"
             }
