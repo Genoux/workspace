@@ -76,19 +76,29 @@ Item {
 
     onReadyChanged: detail = ""
 
+    function readSummary(text) {
+        try {
+            const result = JSON.parse(text)
+            if (["missing", "unconfigured", "customDestination", "error"].includes(result?.state))
+                return result
+            if (result?.state === "ready" && Array.isArray(result.groups)
+                && Number.isInteger(result.managed) && Number.isInteger(result.changed))
+                return result
+        } catch (error) {
+            console.warn("Invalid Chezmoi summary")
+        }
+        return { state: "error" }
+    }
+
     Process {
         id: query
-        command: [root.helper, root.comparing ? "compare-online" : "summary"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.snapshot = JSON.parse(text)
-                    if (root.comparing && root.ready && root.active)
-                        root.detail = "online"
-                } catch (error) {
-                    root.snapshot = { state: "error" }
-                }
-            }
+        // QuickShell 0.3.2 omits onExited when the executable is missing.
+        command: ["env", root.helper, root.comparing ? "compare-online" : "summary"]
+        stdout: StdioCollector { id: summary }
+        onExited: exitCode => {
+            root.snapshot = exitCode === 0 ? root.readSummary(summary.text) : { state: "error" }
+            if (root.comparing && root.ready && root.active)
+                root.detail = "online"
         }
     }
 
@@ -256,7 +266,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: !!root.snapshot
                 enabled: !root.busy
-                text: "Try again"
+                text: root.busy ? "Checking…" : "Try again"
                 onClicked: root.refresh()
             }
         }
