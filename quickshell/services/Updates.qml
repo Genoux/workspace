@@ -17,11 +17,14 @@ Singleton {
     // Set from each FileView's loaded() signal: text() read right after
     // reload() still holds the previous contents (reload is asynchronous).
     property var check: null
+    property bool checkFailed: false
     property var lastUpdate: null
     property var status: null
 
+    readonly property bool refreshing: statusProcess.running
+    readonly property string statusPlaceholder: refreshing ? "…" : "Unavailable"
     readonly property string workspaceVersion: status?.version && status.version !== "unknown"
-        ? status.version : (statusProcess.running ? "…" : "Unavailable")
+        ? status.version : statusPlaceholder
     readonly property bool releaseAvailable: check?.release_available === true
     readonly property int packagesPending: check?.packages_pending ?? 0
     readonly property bool updateAvailable: releaseAvailable || packagesPending > 0
@@ -50,11 +53,18 @@ Singleton {
     }
 
     FileView {
+        id: checkFile
+
         path: `${root.stateDir}/check.json`
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.check = root.parse(text())
+        onLoaded: {
+            const result = root.parse(text())
+            root.checkFailed = typeof result?.release_available !== "boolean"
+                || !Number.isInteger(result?.packages_pending) || result.packages_pending < 0
+            root.check = root.checkFailed ? null : result
+        }
         onLoadFailed: root.check = null
     }
 
@@ -70,22 +80,21 @@ Singleton {
     Process {
         id: statusProcess
 
-        command: [root.dotfiles, "status", "--json"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.status = JSON.parse(text)
-                } catch (error) {
-                    root.status = null
-                }
-            }
-        }
+        command: ["env", root.dotfiles, "status", "--json"]
+        stdout: StdioCollector { id: statusOutput }
+        onExited: exitCode => root.status = exitCode === 0 ? root.parse(statusOutput.text) : null
     }
 
     Process {
         id: checkProcess
 
-        command: [root.dotfiles, "check"]
-        onExited: root.refreshStatus()
+        command: ["env", root.dotfiles, "check"]
+        onExited: exitCode => {
+            if (exitCode === 0)
+                checkFile.reload()
+            else
+                root.checkFailed = true
+            root.refreshStatus()
+        }
     }
 }

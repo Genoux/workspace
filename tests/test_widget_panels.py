@@ -73,3 +73,32 @@ def test_rail_shortcuts_follow_the_target_screen(tmp_path):
     ]}))
     output = run_panel(tmp_path, "rail_shortcuts.qml", platform=f"offscreen:configfile={screens}")
     assert "Rail shortcuts passed" in output, output
+
+
+def test_update_states(tmp_path):
+    command = tmp_path / ".local/share/dotfiles/bin/dotfiles"
+    command.parent.mkdir(parents=True)
+    command.write_text("""#!/bin/sh
+if [ "$1" = status ]; then
+    if [ -f "$HOME/retried" ]; then
+        echo '{"version":"recovered"}'
+        exit 0
+    fi
+    echo '{"version":"stale"}'
+    exit 1
+fi
+if [ ! -f "$HOME/attempted" ]; then
+    touch "$HOME/attempted"
+    exit 1
+fi
+state="$HOME/.local/state/dotfiles"
+touch "$HOME/retried"
+echo '{"release_available":false,"packages_pending":0}' > "$state/check.new"
+mv "$state/check.new" "$state/check.json"
+""")
+    command.chmod(0o755)
+    state = tmp_path / ".local/state/dotfiles"
+    state.mkdir(parents=True)
+    (state / "check.json").write_text('{"release_available":false,"packages_pending":0}')
+    output = run_panel(tmp_path, "update_states.qml")
+    assert "Update states passed" in output, output
