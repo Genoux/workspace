@@ -142,3 +142,33 @@ def test_hooks_run_with_the_target_and_a_failing_hook_does_not_stop_others(syste
 
     assert "a-broken: hook.sh failed" in result.stderr
     assert (system.target / "hook-ran").read_text() == "tester\n"
+
+
+@pytest.mark.parametrize("fstype", ["btrfs", "overlay"])
+def test_snapshot_boot_skips_only_the_overlay_root_remount(tmp_path, fstype):
+    etc = REPO / "system/initramfs/root/etc"
+    hooks = (etc / "mkinitcpio.conf.d/10-dotfiles-hooks.conf").read_text()
+    assert "btrfs-overlayfs snapshot-fstab" in hooks
+    hook = etc / "initcpio/hooks/snapshot-fstab"
+    assert os.access(hook, os.X_OK)
+    assert os.access(etc / "initcpio/install/snapshot-fstab", os.X_OK)
+    fstab = tmp_path / "etc/fstab"
+    fstab.parent.mkdir()
+    root = "UUID=abc\t/         \tbtrfs     \trw,noatime,subvol=/@ 0 0\n"
+    other = (
+        "# OLD / btrfs defaults 0 0\n"
+        "UUID=abc /home btrfs rw,subvol=/@home 0 0\n"
+        "UUID=def /boot vfat rw 0 2\n"
+        "/swap/swapfile none swap defaults 0 0\n"
+    )
+    fstab.write_text(root + other)
+    subprocess.run(
+        [
+            "sh", "-ec",
+            'findmnt() { echo "$FSTYPE"; }; . "$1"; prepare_snapshot_fstab "$2"',
+            "sh", hook, tmp_path,
+        ],
+        env={**os.environ, "FSTYPE": fstype},
+        check=True,
+    )
+    assert fstab.read_text() == (other if fstype == "overlay" else root + other)
