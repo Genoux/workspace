@@ -251,10 +251,12 @@ Item {
             // transport buttons, which take the click area's own hover.
             HoverHandler {
                 id: cardHover
+                enabled: Services.MediaPlayers.canFocus(root.player)
             }
 
             MouseArea {
                 anchors.fill: parent
+                enabled: cardHover.enabled
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     Services.MediaPlayers.focusSource(root.player);

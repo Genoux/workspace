@@ -18,10 +18,10 @@ Item {
     readonly property bool playing: !!player && player.isPlaying
     readonly property string title: Services.MediaPlayers.cleanField(player?.trackTitle)
     readonly property string artist: Services.MediaPlayers.cleanField(player?.trackArtist)
-    readonly property real length: player?.lengthSupported ? player.length : 0
-    readonly property real position: player?.positionSupported ? player.position : 0
+    readonly property real length: player?.lengthSupported && Number.isFinite(player.length) ? player.length : 0
+    readonly property real position: player?.positionSupported && Number.isFinite(player.position) ? player.position : -1
     readonly property bool live: Services.MediaPlayers.isLiveStream(player)
-    readonly property bool hasTimeline: length > 0 && !live
+    readonly property bool hasTimeline: length > 0 && position >= 0 && !live
     readonly property real elapsed: timeline.scrubbing ? timeline.shownValue * length : Math.max(0, Math.min(position, length))
     // Live streams are selectable even when the automatic picker skips every source.
     readonly property bool canChoose: players.length > (player ? 1 : 0)
@@ -37,8 +37,8 @@ Item {
     Timer {
         interval: StyleIsland.positionPollInterval
         repeat: true
-        running: root.active && root.playing && root.player.positionSupported
-        onTriggered: root.player.positionChanged()
+        running: root.active && root.playing && root.length > 0 && !root.live && !!root.player?.positionSupported
+        onTriggered: root.player?.positionChanged()
     }
 
     Column {
@@ -207,11 +207,14 @@ Item {
 
                     y: StyleIsland.mediaScrubberGap
                     width: parent.width
-                    enabled: root.hasTimeline && root.player.canSeek
+                    enabled: root.hasTimeline && !!root.player?.canSeek
                     opacity: enabled ? 1 : StyleTokens.opacityDisabled
-                    value: root.hasTimeline ? root.position / root.length : 0
+                    value: root.hasTimeline ? Math.min(1, root.position / root.length) : 0
                     Accessible.name: "Playback position"
-                    onMoved: (fraction) => root.player.position = fraction * root.length
+                    onMoved: fraction => {
+                        if (enabled && root.player)
+                            root.player.position = fraction * root.length
+                    }
                 }
 
                 MediaTimeLabel {

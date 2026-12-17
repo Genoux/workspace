@@ -297,7 +297,7 @@ PanelWindow {
 
             visible: !!root.player
             // The card already is the player; a click brings its app forward.
-            pressable: true
+            pressable: Services.MediaPlayers.canFocus(root.player)
             onClicked: Services.MediaPlayers.focusSource(root.player)
             Layout.preferredHeight: StyleRail.artSize + StyleRail.cardPadding * 2
 
@@ -319,7 +319,9 @@ PanelWindow {
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.player ? Services.MediaPlayers.cleanField(root.player.trackTitle) : ""
+                        text: Services.MediaPlayers.cleanField(root.player?.trackTitle)
+                            || Services.MediaPlayers.cleanField(root.player?.identity) || "Media player"
+                        textFormat: Text.PlainText
                         color: Colors.base07
                         font.family: StyleTokens.fontSans
                         font.pixelSize: StylePopover.rowTitleSize
@@ -329,7 +331,9 @@ PanelWindow {
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.player ? Services.MediaPlayers.cleanField(root.player.trackArtist) : ""
+                        text: Services.MediaPlayers.cleanField(root.player?.trackArtist)
+                            || (root.player?.isPlaying ? "Playing" : "Paused")
+                        textFormat: Text.PlainText
                         color: Colors.base04
                         font.family: StyleTokens.fontSans
                         font.pixelSize: StylePopover.rowDetailSize
