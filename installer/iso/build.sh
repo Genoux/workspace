@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the install ISO: Arch's releng profile plus git, installer/, a git
-# bundle of the dotfiles (all release tags) and the package repo of the newest
+# bundle of the dotfiles (one flattened tag) and the package repo of the newest
 # release (build-repo.sh), so an install needs no network at all. The installed
 # system updates from the normal mirrors afterwards.
 # Usage: build.sh <dotfiles git repo> [--dev] [--resume]
@@ -109,13 +109,7 @@ git -C "$source_repo" archive "$release" | tar -x -C "$flat"
     echo "build.sh: $release contains a leak; nothing was bundled" >&2
     exit 1
 }
-git -C "$flat" init --quiet --initial-branch=release
-git -C "$flat" add --all
-GIT_AUTHOR_NAME=Workspace GIT_AUTHOR_EMAIL=release@workspace.invalid \
-    GIT_COMMITTER_NAME=Workspace GIT_COMMITTER_EMAIL=release@workspace.invalid \
-    git -C "$flat" -c commit.gpgsign=false commit --quiet --message "$release"
-git -C "$flat" tag "$release"
-git -C "$flat" bundle create --quiet "$profile/airootfs/root/dotfiles.bundle" HEAD --tags
+bash "$installer/iso/bundle.sh" "$flat" "$release" "$profile/airootfs/root/dotfiles.bundle"
 
 # The label's $(date …) stays literal: profiledef.sh evaluates it at build time.
 # shellcheck disable=SC2016
@@ -169,7 +163,11 @@ sudo mkarchiso -r -w "$stage/build" -o "$stage" "$profile" >"$work/build.log" 2>
 }
 images=("$stage"/*.iso)
 [[ ${#images[@]} == 1 && -f ${images[0]} ]]
-"$installer/iso/verify.sh" "${images[0]}"
+if $dev; then
+    "$installer/iso/verify.sh" "${images[0]}"
+else
+    "$installer/iso/verify.sh" "${images[0]}" --release "$release" "$source_repo"
+fi
 mv "${images[0]}" "${images[0]}.sha256" "$work/out/"
 rmdir "$stage"
 echo "$work/out/${images[0]##*/}"
