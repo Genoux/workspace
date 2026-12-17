@@ -160,9 +160,15 @@ if $dev; then
 fi
 
 # The log is written as the user on purpose; only mkarchiso needs root.
+stage="$(mktemp -d "$work/image.XXXXXX")"
 # shellcheck disable=SC2024
-sudo mkarchiso -r -w "$work/build" -o "$work/out" "$profile" >"$work/build.log" 2>&1 || {
+sudo mkarchiso -r -w "$stage/build" -o "$stage" "$profile" >"$work/build.log" 2>&1 || {
     tail -20 "$work/build.log" >&2
     exit 1
 }
-ls -t "$work/out"/*.iso | sed -n 1p
+images=("$stage"/*.iso)
+[[ ${#images[@]} == 1 && -f ${images[0]} ]]
+"$installer/iso/verify.sh" "${images[0]}"
+mv "${images[0]}" "${images[0]}.sha256" "$work/out/"
+rmdir "$stage"
+echo "$work/out/${images[0]##*/}"

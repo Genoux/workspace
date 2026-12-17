@@ -491,6 +491,10 @@ LIST
 screen_language() {
     screen 0 "Install Workspace" "Takes a few minutes. Nothing changes on this computer until you confirm."
     local choice
+    # The diskless boot test provides this port only in its guest.
+    if [[ -c /dev/virtio-ports/workspace.test ]]; then
+        echo installer-ready >/dev/virtio-ports/workspace.test || true
+    fi
     choice="$(languages | choose "Language" "${answers[LOCALE]:-en_US.UTF-8} ${answers[KEYMAP]:-us}")" || return 1
     answers[LOCALE]="${choice% *}"
     answers[KEYMAP]="${choice#* }"
