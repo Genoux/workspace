@@ -13,7 +13,7 @@ shopt -s extglob
 preview=false
 [[ ${1:-} == --preview ]] && preview=true
 
-here="$(dirname "$(readlink -f "$0")")"
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 # Character widths and the logo's glyphs need a UTF-8 locale; the live
 # system's console may start in C.
 [[ ${LANG:-} == *UTF-8 ]] || export LANG=C.UTF-8
@@ -349,16 +349,18 @@ back_hint() {
 }
 
 # A list in the pane. Options are "label:value" lines on stdin; prints the
-# chosen value. --search filters the list as the user types.
+# chosen value. --tab allows colons in labels such as network names.
 choose() {
-    local header="$1" initial="${2:-}" search=false
+    local header="$1" initial="${2:-}" search=false delimiter=: value
     [[ ${3:-} == --search ]] && search=true
+    [[ ${3:-} == --tab ]] && delimiter=$'\t'
     local -a labels=() values=() matches=()
     local entry cursor=0 offset=0 filter="" index row_width=$((inner_width * 3 / 5))
     while IFS= read -r entry; do
-        labels+=("${entry%%:*}")
-        values+=("${entry#*:}")
-        [[ ${entry#*:} == "$initial" ]] && cursor=$((${#values[@]} - 1))
+        labels+=("${entry%%"$delimiter"*}")
+        value=${entry#*"$delimiter"}
+        values+=("$value")
+        [[ -n $initial && $value == "$initial" ]] && cursor=$((${#values[@]} - 1))
     done
     # shellcheck disable=SC2046 # back_hint prints nothing or one word
     if $search; then hints "TYPE:SEARCH" "↑↓:MOVE" "ENTER:SELECT" $(back_hint); else hints "↑↓:MOVE" "ENTER:SELECT" $(back_hint); fi
@@ -530,6 +532,7 @@ wifi_networks() {
     fi
     local device
     device="$(wifi_device)"
+    [[ -n $device ]] || return 0
     iwctl station "$device" scan >/dev/null 2>&1 || true
     sleep 2
     iwctl station "$device" get-networks | sed 's/\x1b\[[0-9;]*m//g' | tail -n +5 |
@@ -545,14 +548,14 @@ screen_wifi() {
         return 0
     fi
     local networks network security password=""
-    networks="$(wifi_networks)"
+    networks="$(wifi_networks)" || networks=""
     network="$(
         {
-            awk -F'\t' '{ printf "%-22s%s:%s\n", $1, ($2 == "open" ? "open" : "secured"), $1 }' <<<"$networks"
-            echo "Skip, install offline:skip"
-        } | choose "Networks" "${answers[WIFI]:-}"
+            awk -F'\t' 'NF == 2 && length($1) { printf "%-22s%s\t%s\n", $1, ($2 == "open" ? "open" : "secured"), $1 }' <<<"$networks"
+            printf 'Skip, install offline\t\n'
+        } | choose "Networks" "${answers[WIFI]:-}" --tab
     )" || return 1
-    if [[ $network == skip ]]; then
+    if [[ -z $network ]]; then
         unset 'answers[WIFI]'
         return 0
     fi
@@ -596,9 +599,16 @@ disk_field() {
 }
 
 screen_disk() {
+    local disks disk confirmation
+    while ! disks="$(install_disks)" || [[ -z $disks ]]; do
+        screen 3 "No installation disk found" "Connect a disk with at least 16 GiB of space. The installer drive is excluded."
+        hints "ENTER:RESCAN" "ESC:BACK"
+        draw
+        read_key
+        [[ $key == escape ]] && return 1
+    done
     screen 3 "Disk" "Workspace takes the whole disk. There is no dual boot."
-    local disk confirmation
-    disk="$(install_disks | awk -F'\t' '{ printf "%-22s%s:%s\n", $2, $3, $1 }' | choose "Install on" "${answers[DISK]:-}")" || return 1
+    disk="$(awk -F'\t' '{ printf "%-22s%s\t%s\n", $2, $3, $1 }' <<<"$disks" | choose "Install on" "${answers[DISK]:-}" --tab)" || return 1
     screen 3 "Erase this disk?" ""
     tree "MODEL:$(disk_field "$disk" 2)" "SIZE:$(disk_field "$disk" 3)" "DEVICE:$disk"
     notes=("${body[@]}" "" "$(paint $color_danger "Every file, partition and system on it is deleted.")" "")
@@ -871,4 +881,6 @@ main() {
     done
 }
 
-main
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main
+fi
