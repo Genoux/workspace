@@ -84,6 +84,11 @@ PopoverPanel {
             Services.NotificationCenter.markAllSeen()
     }
 
+    Component.onDestruction: {
+        if (active)
+            Services.NotificationCenter.markAllSeen()
+    }
+
     component RowText: Column {
         id: rowText
 

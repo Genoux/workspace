@@ -59,6 +59,11 @@ def run_panel(tmp_path, scenario, scale="1", platform="offscreen", prepare=None,
     return result.stdout
 
 
+def test_notification_replacements_and_page_switch(tmp_path):
+    output = run_panel(tmp_path, "notification_states.qml", private_bus=True)
+    assert "Notification states passed" in output, output
+
+
 @pytest.mark.parametrize("scale", ["1", "1.25", "2"])
 def test_panel_geometry(tmp_path, scale):
     output = run_panel(tmp_path, "panel_geometry.qml", scale)

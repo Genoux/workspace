@@ -1,5 +1,6 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 import qs.config
@@ -94,6 +95,35 @@ Singleton {
 
     function cleanText(value) {
         return (value ?? "").toString().replace(/\s+/g, " ").trim()
+    }
+
+    // Quickshell 0.3.2 updates a replacement in place without emitting
+    // NotificationServer.notification. Coalesce its property changes.
+    Instantiator {
+        model: server.trackedNotifications
+
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+
+            function refresh() {
+                if (root.isOpen(modelData)) {
+                    root.refreshed(modelData)
+                    NotificationCenter.record(modelData)
+                }
+            }
+
+            function onSummaryChanged() { Qt.callLater(refresh) }
+            function onBodyChanged() { Qt.callLater(refresh) }
+            function onAppNameChanged() { Qt.callLater(refresh) }
+            function onAppIconChanged() { Qt.callLater(refresh) }
+            function onDesktopEntryChanged() { Qt.callLater(refresh) }
+            function onImageChanged() { Qt.callLater(refresh) }
+            function onActionsChanged() { Qt.callLater(refresh) }
+            function onTransientChanged() { Qt.callLater(refresh) }
+            function onExpireTimeoutChanged() { Qt.callLater(refresh) }
+            function onUrgencyChanged() { Qt.callLater(refresh) }
+        }
     }
 
     NotificationServer {
