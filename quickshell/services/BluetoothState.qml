@@ -32,7 +32,7 @@ Singleton {
         const _len = root.knownCount
         let count = 0
         for (const device of root.knownDevices()) {
-            if (device.connected)
+            if (device.connected && !device.blocked)
                 count++
         }
         return count
@@ -70,6 +70,8 @@ Singleton {
     property bool requestedAdapterEnabled: false
     property int reconnectAttempts: 0
     property int powerAttempts: 0
+    property bool powerPending: false
+    property string powerError: ""
     property string pendingAudioAddress: ""
     property string busyAddress: ""
     property string errorAddress: ""
@@ -145,8 +147,11 @@ Singleton {
     }
 
     function toggleAdapter() {
-        if (!adapter || blocked)
+        if (!adapter || blocked || powerPending)
             return
+        powerError = ""
+        powerPending = true
+        powerAttempts = 0
         if (adapter.enabled)
             disableAdapter()
         else
@@ -158,7 +163,6 @@ Singleton {
         stopScan()
         reconnectOnEnable = false
         requestedAdapterEnabled = false
-        powerAttempts = 0
 
         const connected = connectedAddresses()
         if (lastConnectedAddress.length === 0 && connected.length > 0)
@@ -182,7 +186,6 @@ Singleton {
         reconnectOnEnable = true
         requestedAdapterEnabled = true
         reconnectAttempts = 0
-        powerAttempts = 0
         adapter.enabled = true
         if (adapter.enabled)
             reconnectTimer.restart()
@@ -235,7 +238,7 @@ Singleton {
     }
 
     function startScan() {
-        if (!adapter || !adapter.enabled)
+        if (!enabled || blocked || powerPending)
             return
         adapter.pairableTimeout = Math.ceil(scanTimeoutMs / 1000) + 45
         adapter.pairable = true
@@ -265,7 +268,7 @@ Singleton {
         const busy = device.pairing
             || device.state === Bluez.BluetoothDeviceState.Connecting
             || device.state === Bluez.BluetoothDeviceState.Disconnecting
-            || busyAddress.length > 0
+            || busyAddress.length > 0 || connectProcess.running || powerPending
         if (busy)
             return
 
@@ -284,7 +287,7 @@ Singleton {
             return
         }
 
-        connectProcess.exec(["bluetoothctl", "--timeout", "15", "connect", device.address])
+        connectProcess.exec(["env", "bluetoothctl", "--timeout", "15", "connect", device.address])
     }
 
     function forgetDevice(device) {
@@ -404,13 +407,21 @@ Singleton {
 
         interval: root.powerVerifyDelayMs
         onTriggered: {
-            if (!root.adapter || root.adapter.enabled === root.requestedAdapterEnabled)
+            if (!root.powerPending)
                 return
 
+            if (root.enabled === root.requestedAdapterEnabled) {
+                root.powerPending = false
+                return
+            }
+            if (root.powerAttempts >= root.maxPowerAttempts) {
+                root.powerPending = false
+                root.reconnectOnEnable = false
+                root.powerError = root.requestedAdapterEnabled ? "Could not turn on Bluetooth" : "Could not turn off Bluetooth"
+                return
+            }
             root.powerAttempts++
-            powerProcess.exec(["bluetoothctl", "power", root.requestedAdapterEnabled ? "on" : "off"])
-            if (root.powerAttempts < root.maxPowerAttempts)
-                powerVerifyTimer.restart()
+            powerProcess.exec(["env", "bluetoothctl", "power", root.requestedAdapterEnabled ? "on" : "off"])
         }
     }
 
@@ -420,6 +431,8 @@ Singleton {
 
     Process {
         id: powerProcess
+
+        onExited: powerVerifyTimer.restart()
     }
 
     Process {
@@ -442,12 +455,13 @@ Singleton {
         stdout: StdioCollector {
             id: connectOutput
         }
-        stderr: StdioCollector {}
+        stderr: StdioCollector { id: connectError }
 
         onExited: (exitCode) => {
             // bluetoothctl returns zero for some BlueZ failures, including
             // br-connection-create-socket, so its text is part of the result.
-            if (exitCode !== 0 || root.commandFailed(connectOutput.text)) {
+            const failed = exitCode !== 0 || root.commandFailed(connectOutput.text) || root.commandFailed(connectError.text)
+            if (root.busyAddress && failed) {
                 root.errorAddress = root.busyAddress
                 root.errorText = "Could not connect"
             }
@@ -511,10 +525,23 @@ Singleton {
         }
     }
 
+    function resetPowerRequest() {
+        powerVerifyTimer.stop()
+        reconnectTimer.stop()
+        reconnectOnEnable = false
+        powerPending = false
+        powerError = ""
+    }
+
+    onAdapterChanged: resetPowerRequest()
+    onBlockedChanged: if (blocked) resetPowerRequest()
+
     Connections {
         target: root.adapter
 
         function onEnabledChanged() {
+            if (root.enabled === root.requestedAdapterEnabled)
+                root.powerError = ""
             if (root.adapter?.enabled && root.reconnectOnEnable)
                 reconnectTimer.restart()
         }
@@ -542,9 +569,10 @@ Singleton {
                     root.notifyConnected(modelData)
                     if (modelData.address === root.busyAddress && root.pairingAddress.length === 0)
                         root.busyAddress = ""
-                    if (modelData.address === root.errorAddress)
+                    if (modelData.address === root.errorAddress) {
                         root.errorAddress = ""
-                    root.errorText = ""
+                        root.errorText = ""
+                    }
                     root.persistLastConnected(modelData.address)
                     if (modelData.address === root.lastConnectedAddress) {
                         root.reconnectOnEnable = false

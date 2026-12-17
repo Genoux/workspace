@@ -8,12 +8,18 @@ PopoverPanel {
     id: root
 
     flushBottom: true
-    underFooter: BluetoothState.enabled
+    underFooter: showDevices
 
     readonly property int popoverWidth: StylePopover.panelWidth
+    readonly property bool showDevices: BluetoothState.enabled && !BluetoothState.blocked && !BluetoothState.powerPending
 
     onActiveChanged: {
         if (!active)
+            BluetoothState.stopScan()
+    }
+
+    Component.onDestruction: {
+        if (active && !embedded)
             BluetoothState.stopScan()
     }
 
@@ -34,19 +40,26 @@ PopoverPanel {
                 title: "Bluetooth"
 
                 Toggle {
+                    Accessible.name: "Bluetooth"
                     checked: BluetoothState.enabled
-                    interactive: BluetoothState.available && !BluetoothState.blocked
+                    interactive: BluetoothState.available && !BluetoothState.blocked && !BluetoothState.powerPending
                     onToggled: BluetoothState.toggleAdapter()
                 }
             }
 
             PopoverMessage {
-                visible: !BluetoothState.enabled
+                visible: !root.showDevices || !!BluetoothState.powerError
                 width: parent.width
-                height: StylePopover.emptyStateHeight
-                text: BluetoothState.blocked
-                    ? "Bluetooth is blocked"
-                    : (BluetoothState.available ? "Bluetooth is off" : "No Bluetooth adapter")
+                height: root.showDevices ? StylePopover.rowHeight : StylePopover.emptyStateHeight
+                text: {
+                    if (!BluetoothState.available)
+                        return "No Bluetooth adapter"
+                    if (BluetoothState.blocked)
+                        return "Bluetooth is blocked"
+                    if (BluetoothState.powerPending)
+                        return BluetoothState.requestedAdapterEnabled ? "Turning on Bluetooth…" : "Turning off Bluetooth…"
+                    return BluetoothState.powerError || "Bluetooth is off"
+                }
             }
 
             // Scrolls as one list so the section eyebrows travel with their
@@ -55,7 +68,7 @@ PopoverPanel {
                 id: deviceList
                 underDock: root.embedded && root.underFooter
 
-                visible: BluetoothState.enabled
+                visible: root.showDevices
                 width: parent.width
                 height: visible ? root.listViewportHeight(deviceColumn) : 0
                 contentHeight: deviceColumn.implicitHeight
