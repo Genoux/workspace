@@ -21,6 +21,7 @@ PopoverPanel {
     // the default output — which on the Apps tab reads as the master below the
     // per-application levels, the way a mixer is laid out.
     readonly property var bandNode: root.onInput ? AudioState.source : AudioState.sink
+    readonly property bool bandAvailable: root.onInput ? AudioState.hasSource : AudioState.hasSink
     readonly property real bandVolume: AudioState.volumeOf(root.bandNode)
     readonly property bool bandMuted: AudioState.mutedOf(root.bandNode)
 
@@ -76,7 +77,7 @@ PopoverPanel {
                 width: parent.width
                 title: "Sound"
                 FilledButton {
-                    visible: !!root.bandNode
+                    visible: root.bandAvailable
                     text: root.bandMuted ? "Unmute" : "Mute"
                     onClicked: AudioState.toggleMute(root.bandNode)
                 }
@@ -188,7 +189,7 @@ PopoverPanel {
                 LevelBar {
                     x: root.fillInset
                     width: parent.width - x * 2
-                    enabled: !!root.bandNode
+                    available: root.bandAvailable
                     label: root.onInput ? "Microphone" : root.tab === root.appsTab ? "Output volume" : "Volume"
                     value: root.bandVolume
                     muted: root.bandMuted

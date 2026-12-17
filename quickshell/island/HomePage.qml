@@ -224,7 +224,7 @@ Item {
         LevelBar {
             label: "Volume"
             Layout.fillWidth: true
-            enabled: Services.AudioState.hasSink
+            available: Services.AudioState.hasSink
             value: Services.AudioState.sinkVolume
             muted: Services.AudioState.sinkMuted
             onMoved: (level) => Services.AudioState.setVolume(Services.AudioState.sink, level)
