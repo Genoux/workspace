@@ -16,8 +16,6 @@ import qs.services as Services
 PanelWindow {
     id: root
 
-    required property var screen
-
     readonly property var hyprMonitor: Hyprland.monitorFor(screen)
     readonly property int activeId: hyprMonitor?.activeWorkspace?.id ?? 0
     readonly property var player: Services.MediaPlayers.player
@@ -35,29 +33,6 @@ PanelWindow {
 
     function isShown(pageId) {
         return panelPopover.open && railPanel.pageId === pageId
-    }
-
-    // The same page again closes it, like pressing a tab twice.
-    function openPage(pageId) {
-        if (isShown(pageId)) {
-            panelPopover.open = false
-            return
-        }
-
-        railPanel.pageId = pageId
-        panelPopover.anchorItem = pageAnchors[pageId] ?? statusCard
-        if (panelPopover.open)
-            panelPopover.resolveCenterX()
-        else
-            panelPopover.open = true
-    }
-
-    Connections {
-        target: Services.SideRail
-
-        function onPageRequested(pageId) {
-            root.openPage(pageId)
-        }
     }
 
     // Slides in from the screen's edge when built, and back out before the
@@ -96,7 +71,6 @@ PanelWindow {
         }
     }
 
-    screen: root.screen
     color: StyleTokens.transparent
     implicitWidth: StyleRail.width
     exclusionMode: ExclusionMode.Normal
@@ -158,7 +132,7 @@ PanelWindow {
 
         interactive: true
         active: root.isShown(pageId)
-        onClicked: root.openPage(pageId)
+        onClicked: railPanel.requestPage(pageId)
     }
 
     // The rail is inside the panel's focus grab, so a click on its bare strip
@@ -179,7 +153,15 @@ PanelWindow {
         RailPanel {
             id: railPanel
 
+            targetScreen: root.screen
             active: panelPopover.open
+            onOpenRequested: {
+                panelPopover.anchorItem = root.pageAnchors[pageId] ?? statusCard
+                if (panelPopover.open)
+                    panelPopover.resolveCenterX()
+                else
+                    panelPopover.open = true
+            }
             onCloseRequested: panelPopover.open = false
             onCloseNowRequested: panelPopover.dismissNow()
         }
@@ -210,7 +192,7 @@ PanelWindow {
             pressable: true
             lit: root.isShown("calendar")
             Layout.preferredHeight: StyleRail.clockSize + StyleRail.cardPadding * 2
-            onClicked: root.openPage("calendar")
+            onClicked: railPanel.requestPage("calendar")
 
             ClockFace {
                 x: StyleRail.cardPadding
@@ -371,7 +353,7 @@ PanelWindow {
             pressable: true
             lit: root.isShown("notifications")
             Layout.preferredHeight: StyleControl.buttonHeight + StyleRail.cardPadding
-            onClicked: root.openPage("notifications")
+            onClicked: railPanel.requestPage("notifications")
 
             Row {
                 anchors.left: parent.left

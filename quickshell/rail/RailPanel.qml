@@ -17,8 +17,10 @@ Item {
 
     property bool active: false
     property string pageId: ""
+    property var targetScreen: null
 
     signal dismissFinished()
+    signal openRequested()
     signal closeRequested()
     signal closeNowRequested()
 
@@ -53,6 +55,31 @@ Item {
         "more": morePage,
         "power": powerPage,
     })
+
+    function requestPage(requestedPage, toggle = true) {
+        if (!Object.keys(pages).includes(requestedPage))
+            return
+        if (active && pageId === requestedPage) {
+            if (toggle)
+                closeRequested()
+            return
+        }
+        pageId = requestedPage
+        openRequested()
+    }
+
+    Connections {
+        target: Services.ShellLayout
+
+        function onPageRequested(pageId, targetScreen, toggle) {
+            if (targetScreen === panel.targetScreen)
+                panel.requestPage(pageId, toggle)
+        }
+
+        function onCloseRequested() {
+            panel.closeRequested()
+        }
+    }
 
     implicitWidth: page ? page.implicitWidth : 0
     implicitHeight: page ? page.implicitHeight : 0

@@ -2,16 +2,8 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Hyprland
-import qs.config
 
-// Session actions. The menu itself is a page of the island; this singleton
-// owns the entries and dispatch, and relays the keybind's toggle to the
-// island on the focused screen.
 Singleton {
-    id: root
-
-    signal toggleRequested(var targetScreen)
-
     readonly property var entries: [
         {
             label: "Lock",
@@ -48,13 +40,5 @@ Singleton {
             Hyprland.dispatch(entry.dispatch)
         else if (entry.command)
             Quickshell.execDetached(entry.command)
-    }
-
-    function toggleFor(targetScreen) {
-        toggleRequested(targetScreen)
-    }
-
-    function toggle() {
-        toggleFor(ShellActions.focusedScreen())
     }
 }

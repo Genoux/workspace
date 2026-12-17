@@ -20,6 +20,14 @@ PopoverPanel {
     }
     property int selectedIndex: -1
 
+    Connections {
+        target: ClipboardHistory
+        function onCopied() {
+            if (root.active)
+                root.dismiss()
+        }
+    }
+
     onSelectedIndexChanged: {
         if (selectedIndex >= 0)
             highlight.target = entries.itemAt(selectedIndex)

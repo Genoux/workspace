@@ -8,14 +8,10 @@ import qs.services as Services
 PanelWindow {
     id: root
 
-    required property var screen
-
-    readonly property bool active: Services.ComponentGallery.visible
-        && Services.ComponentGallery.screen === root.screen
+    required property bool active
     readonly property int galleryMargin: StylePopover.contentPaddingH * 2
     property bool displayed: false
 
-    screen: root.screen
     visible: displayed
     BackgroundEffect.blurRegion: surface.blurRegion
     color: StyleTokens.transparent

@@ -22,7 +22,7 @@ ShellRoot {
         target: "clipboard"
 
         function toggle(): void {
-            Services.ClipboardHistory.toggle()
+            Services.ShellLayout.togglePage("clipboard")
         }
     }
 
@@ -54,7 +54,7 @@ ShellRoot {
         target: "notifications"
 
         function toggle(): void {
-            Services.NotificationCenter.toggle()
+            Services.ShellLayout.togglePage("notifications")
         }
 
         function toggleDoNotDisturb(): void {
@@ -70,7 +70,7 @@ ShellRoot {
         target: "updates"
 
         function toggle(): void {
-            Services.Updates.toggle()
+            Services.ShellLayout.togglePage("updates")
         }
 
         function updateAvailable(): bool {
@@ -82,7 +82,7 @@ ShellRoot {
         target: "powermenu"
 
         function toggle(): void {
-            Services.PowerMenu.toggle()
+            Services.ShellLayout.togglePage("power")
         }
     }
 
@@ -234,6 +234,8 @@ ShellRoot {
                 ComponentGalleryWindow {
                     required property var modelData
                     screen: modelData
+                    active: Services.ComponentGallery.visible
+                        && Services.ComponentGallery.screen === modelData
                 }
             }
 
@@ -256,6 +258,7 @@ ShellRoot {
                 LauncherWindow {
                     required property var modelData
                     screen: modelData
+                    active: Services.Launcher.visible && Services.Launcher.screen === modelData
                 }
             }
 
@@ -283,6 +286,8 @@ ShellRoot {
                 CaptureCountdownWindow {
                     required property var modelData
                     screen: modelData
+                    active: Services.CaptureState.countdownVisible
+                        && Services.CaptureState.countdownScreen === modelData
                 }
             }
 
@@ -292,6 +297,9 @@ ShellRoot {
                 CapturePreviewWindow {
                     required property var modelData
                     screen: modelData
+                    active: Services.CaptureState.previewVisible
+                        && Services.CaptureState.screen === modelData
+                        && Services.CaptureState.captures.length > 0
                 }
             }
         }

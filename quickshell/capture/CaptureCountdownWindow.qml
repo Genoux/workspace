@@ -11,12 +11,8 @@ import qs.services as Services
 PanelWindow {
     id: root
 
-    required property var screen
+    required property bool active
 
-    readonly property bool active: Services.CaptureState.countdownVisible
-        && Services.CaptureState.countdownScreen === root.screen
-
-    screen: root.screen
     visible: active
     color: StyleTokens.transparent
     exclusionMode: ExclusionMode.Ignore

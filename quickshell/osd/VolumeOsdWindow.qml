@@ -9,9 +9,6 @@ import qs.services
 PanelWindow {
     id: root
 
-    required property var screen
-
-    screen: root.screen
     visible: VolumeOsd.visible
     color: StyleTokens.transparent
     exclusionMode: ExclusionMode.Ignore

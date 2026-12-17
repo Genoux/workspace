@@ -14,12 +14,7 @@ Singleton {
     property var entries: []
     property string error: ""
     readonly property bool busy: copyProcess.running
-    signal toggleRequested(var screen)
     signal copied()
-
-    function toggle() {
-        toggleRequested(ShellActions.focusedScreen())
-    }
 
     function refresh() {
         error = ""

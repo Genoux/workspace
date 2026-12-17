@@ -8,16 +8,13 @@ import qs.services as Services
 PanelWindow {
     id: root
 
-    required property var screen
-
     readonly property string normalizedQuery: Services.Launcher.query.toLowerCase().trim()
     readonly property var filteredEntries: Services.LauncherHistory.search(normalizedQuery, StyleLauncher.maxResults)
 
-    readonly property bool active: Services.Launcher.visible && Services.Launcher.screen === root.screen
+    required property bool active
 
     property bool displayed: false
 
-    screen: root.screen
     visible: displayed
     BackgroundEffect.blurRegion: surface.blurRegion
     color: StyleTokens.transparent
