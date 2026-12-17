@@ -182,8 +182,9 @@ start_screenrecording() {
   encoder=$(detect_encoder)
   segment="$SESSION_DIR/segment-$(($(segment_count) + 1)).mp4"
 
-  wf_cmd=(wf-recorder -f "$segment")
-  wl_cmd=(wl-screenrec -f "$segment")
+  # Waiting for screen changes trims still periods and can skip audio before the first frame.
+  wf_cmd=(wf-recorder --no-damage -f "$segment")
+  wl_cmd=(wl-screenrec --no-damage -f "$segment")
   if $RECORD_AUDIO; then
     if [[ -n "$AUDIO_DEVICE" ]]; then
       wf_cmd+=("--audio=$AUDIO_DEVICE")
