@@ -84,17 +84,6 @@ Singleton {
         return "file://" + path.split("/").map(segment => encodeURIComponent(segment).replace(/'/g, "%27")).join("/");
     }
 
-    function copy(path) {
-        if (!path)
-            return;
-
-        if (isVideo(path)) {
-            Quickshell.execDetached(["wl-copy", "--type", "text/uri-list", fileUri(path) + "\r\n"]);
-        } else {
-            Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", path]);
-        }
-    }
-
     function edit(path) {
         if (!path)
             return;

@@ -64,15 +64,19 @@ record_clipboard() {
         [[ -n $(tr -d '[:space:]' <"$capture") ]] || return 0
     elif [[ $'\n'$types == *$'\n'image/png* ]]; then
         wl-paste --type image/png >"$capture" || return 0
+        [[ -s $capture ]] || return 0
         image_path="$IMAGE_DIR/$(sha256sum "$capture" | cut -c1-32).png"
-        mv "$capture" "$image_path"
-        : >"$capture"
     else
         return 0
     fi
 
     exec {lock}>"$CLIPBOARD_DIR/.lock"
     flock "$lock"
+    # A concurrent writer prunes every image not yet listed in history.
+    if [[ -n $image_path ]]; then
+        mv "$capture" "$image_path"
+        : >"$capture"
+    fi
     add_entry "$capture" "$image_path"
     remove_unlisted_images
 }

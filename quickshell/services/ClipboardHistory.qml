@@ -21,15 +21,17 @@ Singleton {
         historyFile.reload()
     }
 
-    function readHistory() {
+    function readHistory(text) {
         try {
-            const data = JSON.parse(historyFile.text()).entries
+            const data = JSON.parse(text).entries
             if (!Array.isArray(data))
                 throw new Error("Invalid history")
-            entries = data.filter(entry => typeof entry.value === "string")
+            entries = data.filter(entry => typeof entry?.value === "string"
+                    && (entry.filePath == null || typeof entry.filePath === "string"))
                 .map(entry => ({ value: entry.value, recorded: entry.recorded, filePath: entry.filePath || "" }))
             error = ""
         } catch (_) {
+            entries = []
             error = "Could not read clipboard history"
         }
     }
@@ -52,10 +54,10 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.readHistory()
-        onLoadFailed: {
+        onLoaded: root.readHistory(text())
+        onLoadFailed: error => {
             root.entries = []
-            root.error = "Clipboard history is unavailable"
+            root.error = error === FileViewError.FileNotFound ? "" : "Clipboard history is unavailable"
         }
     }
 

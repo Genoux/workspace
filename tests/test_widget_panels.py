@@ -64,6 +64,24 @@ def test_notification_replacements_and_page_switch(tmp_path):
     assert "Notification states passed" in output, output
 
 
+def test_clipboard_and_capture_copy_failures_can_be_retried(tmp_path):
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tmp_path / "test image.png").write_bytes(b"pixels")
+    for name, body in {
+        "wl-copy": '''if [ ! -e "$HOME/tried" ]; then touch "$HOME/tried"; exit 1; fi
+cat > "$HOME/copied"''',
+        "notify-send": 'echo "$*" > "$HOME/notification"',
+    }.items():
+        command = tools / name
+        command.write_text("#!/bin/sh\n" + body + "\n")
+        command.chmod(0o755)
+    output = run_panel(tmp_path, "capture_states.qml")
+    assert "Capture states passed" in output, output
+    assert (tmp_path / "copied").read_bytes() == b"pixels"
+    assert "Could not copy capture" in (tmp_path / "notification").read_text()
+
+
 @pytest.mark.parametrize("scale", ["1", "1.25", "2"])
 def test_panel_geometry(tmp_path, scale):
     output = run_panel(tmp_path, "panel_geometry.qml", scale)
