@@ -1,15 +1,4 @@
 #!/bin/bash
-# Offhand 0.8.1 omitted this file from its binary archive. The checkout
-# containing the recipe also contains the rule, at the recorded revision.
-# shellcheck disable=SC2016
-prepare_offhand() {
-    local recipe=$1
-    if grep -qx 'pkgver=0.8.1' "$recipe/PKGBUILD" &&
-        grep -Fq '$srcdir/$srcname/packaging/70-offhand.rules' "$recipe/PKGBUILD"; then
-        test -s "$recipe/packaging/70-offhand.rules" || return 1
-        sed -i 's|$srcdir/$srcname/packaging/70-offhand.rules|$startdir/packaging/70-offhand.rules|' "$recipe/PKGBUILD"
-    fi
-}
 
 # Use the AUR recipe's own pinned digest. Never execute its PKGBUILD on the host.
 prepare_icons() {
