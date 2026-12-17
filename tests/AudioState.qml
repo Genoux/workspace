@@ -5,6 +5,8 @@ Singleton {
     readonly property var nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     property int sink: 2
     readonly property var source: null
+    readonly property bool hasSink: true
+    readonly property bool hasSource: false
     readonly property int outputCount: 7
     readonly property int inputCount: 0
     readonly property int streamCount: nodes.length - outputCount

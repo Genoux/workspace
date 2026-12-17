@@ -14,8 +14,11 @@ Item {
     property real value: 0
     property real step: StyleControl.sliderStep
     property bool muted: false
+    property bool available: true
     property string label: ""
-    property string valueText: bar.muted ? "Muted" : Math.round(bar.shownValue * 100) + "%"
+    property string valueText: !available ? "Unavailable" : bar.muted ? "Muted" : Math.round(bar.shownValue * 100) + "%"
+
+    enabled: available
 
     // The pointer owns the position while it is down: binding straight to a value
     // that round-trips through the audio server makes the edge stutter under the
@@ -28,7 +31,7 @@ Item {
     // a peer.
     readonly property bool hovered: false
 
-    readonly property real fillWidth: width * shownValue
+    readonly property real fillWidth: available ? width * shownValue : 0
     readonly property real handleX: fillWidth - StyleControl.levelBarHandleInset - StyleControl.levelBarHandleWidth
     // The handle steps aside rather than cutting through the label or the value.
     readonly property bool handleClear: !muted

@@ -21,8 +21,8 @@ Singleton {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
 
-    readonly property bool hasSink: !!sink
-    readonly property bool hasSource: !!source
+    readonly property bool hasSink: !!sink?.ready && isOutput(sink)
+    readonly property bool hasSource: !!source?.ready && isInput(source)
 
     readonly property real sinkVolume: root.volumeOf(root.sink)
     readonly property bool sinkMuted: root.mutedOf(root.sink)
@@ -32,8 +32,7 @@ Singleton {
     // Bumped when a node's own properties change without the list length moving,
     // so the counts below re-evaluate.
     property int nodeRevision: 0
-    property int pendingVolumeNodeId: -1
-    property real pendingVolume: 0
+    readonly property var pendingVolumes: new Map()
 
     readonly property int outputCount: root.countMatching(root.isOutput)
     readonly property int inputCount: root.countMatching(root.isInput)
@@ -148,8 +147,10 @@ Singleton {
     // Scrolling the bar icon or the island pill shows no level of its own, so
     // unlike setVolume it leaves the OSD to announce the change.
     function stepSinkVolume(direction) {
-        if (direction && root.sink?.audio)
-            root.writeVolume(root.sink, root.sinkVolume + direction * StyleControl.sliderStep)
+        if (direction && hasSink) {
+            const level = pendingVolumes.get(sink) ?? sinkVolume
+            writeVolume(sink, level + direction * StyleControl.sliderStep)
+        }
     }
 
     function writeVolume(node, volume) {
@@ -163,8 +164,7 @@ Singleton {
             return
         }
 
-        pendingVolumeNodeId = node.id
-        pendingVolume = next
+        pendingVolumes.set(node, next)
 
         // Quickshell 0.3 echoes writes to some device nodes (notably BlueZ)
         // without committing them to PipeWire. Send the real write through
@@ -208,15 +208,12 @@ Singleton {
         interval: 25
         repeat: false
         onTriggered: {
-            if (root.pendingVolumeNodeId < 0)
-                return
-
-            Quickshell.execDetached([
-                "wpctl",
-                "set-volume",
-                String(root.pendingVolumeNodeId),
-                String(root.pendingVolume),
-            ])
+            // PipeWire can reuse a removed node's numeric ID before the timer fires.
+            for (const node of root.allNodes()) {
+                if (node.ready && root.pendingVolumes.has(node))
+                    Quickshell.execDetached(["wpctl", "set-volume", String(node.id), String(root.pendingVolumes.get(node))])
+            }
+            root.pendingVolumes.clear()
         }
     }
 

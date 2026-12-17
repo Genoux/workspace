@@ -215,3 +215,21 @@ echo '{"current_condition":[{"temp_C":"-4","weatherCode":"119"}],
     output = run_panel(tmp_path, "weather_states.qml", prepare=real_weather)
     assert f"Weather recovered from {('cache' if cached else 'empty')}" in output, output
     assert json.loads(cache.read_text().split("\n", 1)[1])["current_condition"][0]["temp_C"] == "-4"
+
+
+def test_sound_tracks_available_devices_and_flushes_each_level(tmp_path):
+    def mock_pipewire(config):
+        source = (SHELL / "services/AudioState.qml").read_text()
+        source = source.replace("readonly property var nodes: Pipewire.nodes", "property var nodes: []")
+        source = source.replace("readonly property var sink: Pipewire.defaultAudioSink", "property var sink: null")
+        source = source.replace("readonly property var source: Pipewire.defaultAudioSource", "property var source: null")
+        source = source.replace("return Pipewire.nodes.values", "return root.nodes")
+        source = source.replace("objects: root.trackedNodes", "objects: []")
+        (config / "services/AudioState.qml").write_text(source)
+
+    stub(tmp_path, "wpctl", 'echo "$*" >> "$HOME/levels"')
+    output = run_panel(tmp_path, "sound_states.qml", prepare=mock_pipewire)
+    assert "Sound states passed" in output, output
+    assert sorted((tmp_path / "levels").read_text().splitlines()) == [
+        "set-volume 11 0.7", "set-volume 12 0.4",
+    ]
