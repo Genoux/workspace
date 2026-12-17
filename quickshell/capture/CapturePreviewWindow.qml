@@ -8,13 +8,8 @@ import qs.services as Services
 PanelWindow {
     id: root
 
-    required property var screen
+    required property bool active
 
-    readonly property bool active: Services.CaptureState.previewVisible
-        && Services.CaptureState.screen === root.screen
-        && Services.CaptureState.captures.length > 0
-
-    screen: root.screen
     visible: active
     color: StyleTokens.transparent
     exclusionMode: ExclusionMode.Ignore

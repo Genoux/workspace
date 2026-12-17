@@ -27,12 +27,6 @@ Singleton {
     readonly property bool updateAvailable: releaseAvailable || packagesPending > 0
     readonly property bool checking: checkProcess.running
 
-    signal toggleRequested(var targetScreen)
-
-    function toggle() {
-        toggleRequested(ShellActions.focusedScreen())
-    }
-
     function refreshStatus() {
         if (!statusProcess.running)
             statusProcess.running = true

@@ -344,52 +344,6 @@ PanelWindow {
         target: Services.ShellLayout
     }
 
-    Connections {
-        function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen)
-                root.toggleOn("clipboard");
-
-        }
-
-        function onCopied() {
-            if (root.expanded)
-                root.collapse();
-
-        }
-
-        target: Services.ClipboardHistory
-    }
-
-    Connections {
-        function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen)
-                root.toggleOn("power");
-
-        }
-
-        target: Services.PowerMenu
-    }
-
-    Connections {
-        function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen)
-                root.toggleOn("notifications");
-
-        }
-
-        target: Services.NotificationCenter
-    }
-
-    Connections {
-        function onToggleRequested(targetScreen) {
-            if (targetScreen === root.screen)
-                root.toggleOn("updates");
-
-        }
-
-        target: Services.Updates
-    }
-
     HyprlandFocusGrab {
         active: root.expanded
         windows: [root].concat(Services.PopoverCoordinator.grabPassthroughWindows)
@@ -891,7 +845,7 @@ PanelWindow {
         anchors.fill: parent
         visible: false
         screen: root.screen
-        screenY: StyleIsland.atTop ? 0 : root.screen.height - root.height
+        screenY: StyleIsland.atTop || !root.screen ? 0 : root.screen.height - root.height
     }
 
     mask: Region {

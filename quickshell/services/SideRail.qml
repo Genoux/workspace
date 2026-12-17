@@ -12,8 +12,6 @@ Singleton {
     property bool railMounted: false
     property bool islandMounted: true
 
-    signal pageRequested(string pageId)
-
     function toggle() {
         visible = !visible
     }
@@ -32,6 +30,6 @@ Singleton {
 
     function requestPage(pageId) {
         if (visible)
-            pageRequested(pageId)
+            ShellLayout.togglePage(pageId)
     }
 }

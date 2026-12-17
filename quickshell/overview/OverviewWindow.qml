@@ -14,8 +14,6 @@ import qs.services as Services
 PanelWindow {
     id: root
 
-    required property var screen
-
     readonly property var monitor: Hyprland.monitorFor(root.screen)
     readonly property bool focusedScreen: root.monitor?.focused ?? false
     readonly property int activeId: root.monitor?.activeWorkspace?.id ?? 1
@@ -165,7 +163,6 @@ PanelWindow {
         selectedIndex = row * columns + column
     }
 
-    screen: root.screen
     color: StyleTokens.transparent
     // Ignore: each tile is the whole screen in miniature, island strip
     // included, so the zoom is the real screen shrinking into its tile. The

@@ -27,8 +27,8 @@ Item {
 
         x: -root.screenX
         y: -root.screenY
-        width: root.screen.width
-        height: root.screen.height
+        width: root.screen?.width ?? 0
+        height: root.screen?.height ?? 0
         visible: false
         layer.enabled: true
     }

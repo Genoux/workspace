@@ -34,12 +34,6 @@ Singleton {
     readonly property var feed: entries.filter((entry) => entry.appName !== systemUpdateApp)
     readonly property bool hasUnseen: entries.some((entry) => !entry.seen)
 
-    signal toggleRequested(var targetScreen)
-
-    function toggle() {
-        toggleRequested(ShellActions.focusedScreen())
-    }
-
     // An image-data hint is served from memory and dies with its notification.
     function lastingImage(image) {
         const source = String(image ?? "")

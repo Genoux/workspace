@@ -6,7 +6,6 @@ import qs.config
 PanelWindow {
     id: root
 
-    required property var screen
     required property bool active
     required property string layerNamespace
 
@@ -14,7 +13,6 @@ PanelWindow {
 
     property bool displayed: false
 
-    screen: root.screen
     visible: displayed
     color: StyleTokens.transparent
     exclusionMode: ExclusionMode.Ignore
