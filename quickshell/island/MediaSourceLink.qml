@@ -8,7 +8,7 @@ HeaderIconButton {
     readonly property string appName: Services.MediaPlayers.cleanField(player?.identity) || "Media player"
 
     iconSource: IconRegistry.playerIcon(player)
-    enabled: !!player?.canRaise || !!player?.desktopEntry
+    enabled: Services.MediaPlayers.canFocus(player)
     Accessible.role: enabled ? Accessible.Button : Accessible.Graphic
     Accessible.name: enabled ? "Focus " + appName : appName
 }

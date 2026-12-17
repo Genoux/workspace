@@ -233,3 +233,15 @@ def test_sound_tracks_available_devices_and_flushes_each_level(tmp_path):
     assert sorted((tmp_path / "levels").read_text().splitlines()) == [
         "set-volume 11 0.7", "set-volume 12 0.4",
     ]
+
+
+def test_media_ignores_unavailable_timeline_and_disappearing_player(tmp_path):
+    def mock_player(config):
+        service = config / "services/MediaPlayers.qml"
+        source = service.read_text().replace(
+            "readonly property var player: pickActivePlayer()", "property var player: null"
+        )
+        service.write_text(source)
+
+    output = run_panel(tmp_path, "media_states.qml", prepare=mock_player)
+    assert "Media states passed" in output, output

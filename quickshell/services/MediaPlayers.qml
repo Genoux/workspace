@@ -74,6 +74,10 @@ Singleton {
         return [candidate?.trackTitle, candidate?.trackArtist].map(cleanField).filter(text => text.length > 0).join(" - ");
     }
 
+    function canFocus(candidate) {
+        return !!candidate?.canRaise || !!candidate?.desktopEntry;
+    }
+
     // A title is enough: podcasts and episodes carry no artist, and requiring
     // one made a playing Spotify episode and a browser tab equally "without
     // metadata", leaving the choice between them to whichever played last.
