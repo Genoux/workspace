@@ -16,6 +16,7 @@ sysc-greet-hyprland
 
 # --- Hyprland extras ---
 app2unit-git
+wl-screenrec
 
 # --- Networking ---
 nordvpn-bin
