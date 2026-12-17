@@ -4,7 +4,7 @@ From the repository root on Arch Linux, run `installer/iso/build.sh "$PWD"`.
 The build uses the latest numeric release tag for the installed workspace and
 the current checkout for the installer. It needs sudo, ArchISO, an authenticated
 GitHub CLI for the custom repositories, and network access. Verification uses
-xorriso, QEMU for x86-64 and the edk2 OVMF firmware. KVM is preferred.
+xorriso, squashfs-tools, QEMU for x86-64 and the edk2 OVMF firmware. KVM is preferred.
 
 A successful build prints the path to the ISO. The image and its SHA-256
 sidecar are under `$XDG_CACHE_HOME/dotfiles/iso/out` (default
@@ -35,8 +35,46 @@ networkless UEFI guest. The installer must signal that it reached language
 selection within five minutes. The verifier checks that the image stayed
 unchanged and writes a SHA-256 sidecar. Older images lack the signal.
 
-This smoke test stops before any installation. A full install, first boot and
-hardware checks remain separate tests.
+Standard builds also check the installer files and embedded Workspace release
+before booting. To repeat this check, use the same installer checkout as the
+builder and supply the intended tag and its source repository. For example,
+from the repository root with the ISO path in `image`, run
+
+```sh
+installer/iso/verify.sh "$image" --release 2026.12.13.2 "$PWD"
+```
+
+The date in the filename is the build date. The installed version comes from
+the Git bundle. The check compares the bundled tree with the specified local
+tag, checks for a single commit and tag, and rejects the development image's
+SSH and Wi-Fi setup. It reads the live filesystem without mounting it.
+The checksum detects changes since it was written. It cannot authenticate an
+image received with its checksum from an untrusted source.
+
+## Installing in a VM
+
+1. Create a UEFI guest with a new disposable disk. A 48 GiB disk, 8 GiB of
+   RAM and six virtual CPUs worked for the encrypted installation test. Disconnect
+   networking to exercise the offline package repository.
+2. Boot the ISO. Choose the language and keyboard, skip Wi-Fi and check the
+   disk model and size. **Install erases the entire selected disk.** Keep host
+   disks and removable media detached from the VM.
+3. Confirm the disposable disk, choose encryption and create the account.
+   The account password also unlocks the disk. Enter the computer name and
+   time zone, review the summary and choose **Install**.
+4. Eject the ISO when installation finishes. Restart, unlock the disk and
+   wait for Hyprland. Confirm the intended version with `dotfiles status`.
+   Check `systemctl --failed`, `systemctl --user --failed` and
+   `hyprctl configerrors`. Reboot once more with the ISO detached.
+
+With the default keyd configuration, the physical Alt key sends Super to
+Hyprland. Press Alt+Esc for Power, Alt+T for a terminal and Alt+L to lock.
+The physical Super key handles application shortcuts.
+
+The interactive installer detects the laptop profile from a battery named
+`BAT*`. A typical VM gets the workstation profile. For a laptop simulation
+use the installer's answers file with `ROLE=laptop` on a disposable guest.
+Keep the file private because it contains the password.
 
 ## Checking snapshot recovery in QEMU
 
@@ -52,8 +90,10 @@ sudo snapper -c root create -t post --pre-number "$pre" -d recovery-test
 echo "Boot snapshot $pre"
 ```
 
-Wait for the numbered entry in `/boot/limine.conf`. Reboot and select it under
-**Arch Linux → Snapshots** in Limine. Check the following on that boot and
+Wait for the numbered entry in `/boot/limine.conf`. Reboot and tap an arrow
+key as the firmware hands off to Limine. The hidden menu accepts input for
+one second. Under **Arch Linux → Snapshots**, expand the pre-update snapshot
+by number and boot its Linux entry. Check the following on that boot and
 again after booting the normal Linux entry.
 
 | Check | Pre-update snapshot | Normal boot |
@@ -83,3 +123,48 @@ subvolume, including the Workspace checkout, keep their current versions.
 4. Find `before-recovery` in `sudo snapper -c root list`. Substitute its
    number for `N` in `sudo cat /.snapshots/N/snapshot/etc/workspace-recovery-test`.
    This backup should contain `after`.
+
+## Checking a physical laptop
+
+Use a spare laptop with the intended release installed. Record the model,
+kernel, firmware, graphics driver, output scales and Workspace tag. Save open
+work before testing sleep. Keep private identifiers out of shared reports.
+
+| Test | What to verify |
+| --- | --- |
+| Power | Check `tlp-stat -s` on AC and battery. Record the power source, charge level and discharge rate after the same idle interval at a fixed brightness. Repeat with the same workload. |
+| Lid | Undocked, closing the lid should lock the session on both AC and battery. Docked, the external display should remain usable. Check the active settings with `systemd-analyze cat-config systemd/logind.conf`. |
+| Suspend | Note the selected mode in `/sys/power/mem_sleep`. Suspend from the power menu. Wake, check the lock screen, unlock and confirm the session survived. Check the kernel journal for suspend entry, exit and driver errors. |
+| Radios | Before sleep, join a known network and connect a trusted headset and keyboard. After resume, verify connectivity, input and audio routing. Repeat with the headset out of range and a second trusted speaker available. |
+| Gestures and keys | Swipe horizontally with three fingers to change workspace, up for overview and down for the special workspace. Test four-finger move and fullscreen, volume and brightness keys, and Alt+L with the default keyd mapping. |
+| Dock | Attach and remove a display at a different scale. Open the launcher, overview and both panel layouts on each screen. Check focus, audio output and window placement after undocking. |
+| Thermals | Compare temperatures, fan response and throttling at idle and during the same workload on AC and battery. Check that the machine cools down after the workload stops. |
+
+For the suspend test, check the order of events after unlocking. On the test
+machine, run
+
+```sh
+journalctl -b -o short-monotonic --no-pager |
+    grep -E 'Wayland session got (un)?locked|inhibitor timeout|PM: suspend (entry|exit)'
+hyprctl monitors -j | jq 'map({name, dpmsStatus, disabled})'
+```
+
+Look for a lock **before** suspend entry, a suspend exit and an unlock after
+you entered the password. An inhibitor timeout means the system stopped
+waiting for a pre-sleep task. Repeat without a Bluetooth adapter. Confirm
+the lock screen is visible before typing anything.
+
+## Recording a release candidate
+
+Workspace currently uses `YYYY.MM.DD.N` tags. The existing release command
+takes changelog entries from non-merge commit subjects since the previous
+tag. Review those entries against the actual changes, especially migrations
+and any recovery steps. Record the intended tag, builder revision, ISO hash,
+test results and outstanding hardware issues together.
+
+Suggested checks before leaving alpha include a verified standard ISO, a
+clean offline install, an upgrade from the preceding release, an interrupted
+upgrade followed by a successful retry, and both snapshot recovery tests.
+Repeat those checks on the actual candidate. Include a physical laptop pass
+and investigate any data loss, lock failure, failed boot or broken recovery
+before recommending the image for everyday use.
