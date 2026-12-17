@@ -80,7 +80,7 @@ def system(tmp_path):
     ohmyzsh.mkdir()
     git(ohmyzsh, "init", "-q")
 
-    env = {"HOME": str(home), "PATH": f"{stubs}:{os.environ['PATH']}", "GIT_CONFIG_GLOBAL": "/dev/null"}
+    env = {"HOME": str(home), "USER": "tester", "PATH": f"{stubs}:{os.environ['PATH']}", "GIT_CONFIG_GLOBAL": "/dev/null"}
 
     def release(tag, change=None):
         if change:
@@ -202,3 +202,78 @@ def test_dropped_packages_are_reported_not_removed(system):
 
     assert "still installed: old-tool" in result.output
     assert not any(call.startswith("pacman -Rns") for call in system.calls())
+
+
+def enable_snapshots(system):
+    config = system.home / ".config/dotfiles/host.conf"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text("FEATURES=snapshots\n")
+    stub = system.home.parent / "stubs/snapper"
+    stub.write_text("""#!/bin/bash
+echo "snapper $*" >> "$HOME/calls"
+case $3 in
+    get-config) test -f "$HOME/configured" ;;
+    create-config) touch "$HOME/configured" ;;
+    set-config) exit 0 ;;
+    create)
+        if [[ ${FAIL_SNAPSHOT:-} == "$5" ]]; then exit 1; fi
+        if [[ $5 == pre ]]; then echo 41; else echo 42; fi ;;
+esac
+""")
+    stub.chmod(0o755)
+    hook = system.clone / "system/snapper/hook.sh"
+    hook.parent.mkdir()
+    shutil.copy(REPO / "system/snapper/hook.sh", hook)
+
+
+def test_first_update_configures_snapper_and_pairs_snapshots(system):
+    enable_snapshots(system)
+    system.update()
+    calls = system.calls()
+    setup = calls.index("snapper -c root create-config /")
+    pre = next(i for i, c in enumerate(calls) if "create --type pre" in c)
+    upgrade = next(i for i, c in enumerate(calls) if c.startswith("pacman "))
+    post = next(i for i, c in enumerate(calls) if "create --type post" in c)
+    assert setup < pre < upgrade < post
+    assert "--pre-number 41" in calls[post]
+
+
+def test_pre_snapshot_failure_preserves_checkout_and_retries(system):
+    enable_snapshots(system)
+    system.release("2026.01.02.1")
+    failed = system.update(check=False, extra_env={"FAIL_SNAPSHOT": "pre"})
+    assert failed.returncode != 0
+    assert "pre-update root snapshot" in failed.output
+    assert described(system.clone) == "2026.01.01.1"
+    assert not any(c.startswith("pacman ") for c in system.calls())
+    system.update()
+    assert described(system.clone) == "2026.01.02.1"
+
+
+def test_post_snapshot_failure_records_recovery_point(system):
+    enable_snapshots(system)
+    system.update(extra_env={"FAIL_SNAPSHOT": "post"})
+    state = json.loads((system.home / ".local/state/dotfiles/update.json").read_text())
+    assert "pre-update root snapshot #41" in state["warning"]
+
+
+def test_interrupted_migration_retries_without_repeating_completed_steps(system):
+    enable_snapshots(system)
+
+    def migrations(source):
+        add_migration("1700000000-first.sh", 'echo first >> "$HOME/runs"\n')(source)
+        add_migration("1700000001-interrupted.sh", """
+if [[ ! -e $HOME/retry ]]; then
+    touch "$HOME/retry"
+    kill -TERM "$$"
+fi
+echo second >> "$HOME/runs"
+""")(source)
+
+    system.release("2026.01.02.1", migrations)
+    failed = system.update(check=False)
+    assert failed.returncode != 0
+    assert "Pre-update root snapshot #41" in failed.output
+    assert not any("create --type post" in c for c in system.calls())
+    system.update()
+    assert (system.home / "runs").read_text().splitlines() == ["first", "second"]
