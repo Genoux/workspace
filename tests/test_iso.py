@@ -71,6 +71,41 @@ def test_icons_reject_bad_download_and_repair_corrupt_cache(tmp_path):
     assert cached.read_bytes() == b"icons"
 
 
+def test_verification_requires_both_boot_entries_and_guest_signal(tmp_path):
+    image = tmp_path / "test.iso"
+    image.write_bytes(b"test image")
+    catalog = tmp_path / "xorriso"
+    catalog.write_text('#!/bin/bash\necho "El Torito boot img : 1 BIOS y none"\n')
+    guest = tmp_path / "qemu-system-x86_64"
+    guest.write_text("#!/bin/bash\nexit 1\n")
+    catalog.chmod(0o755)
+    guest.chmod(0o755)
+    # Replace the OVMF template path for hosts without firmware.
+    script = (ISO / "verify.sh").read_text()
+    (tmp_path / "verify.sh").write_text(
+        script.replace("/usr/share/edk2/x64/OVMF_VARS.4m.fd", "/dev/null")
+    )
+    verify = 'PATH="$PWD:$PATH" bash verify.sh test.iso'
+    run(tmp_path, verify, success=False)
+    with catalog.open("a") as stream:
+        stream.write('echo "El Torito boot img : 2 UEFI y none"\n')
+    run(tmp_path, verify, success=False)
+    checksum = tmp_path / "test.iso.sha256"
+    assert not checksum.exists()
+    guest.write_text("""#!/bin/bash
+for argument; do
+    case $argument in
+        file,id=test,path=*) echo installer-ready >"${argument#*path=}" ;;
+    esac
+done
+exec sleep 30
+""")
+    run(tmp_path, verify)
+    assert checksum.read_text().split() == [hashlib.sha256(image.read_bytes()).hexdigest(), image.name]
+    image.write_bytes(b"damaged")
+    run(tmp_path, verify, success=False)
+
+
 def test_resume_only_restores_matching_complete_stages(tmp_path):
     command = """
     repo_dir=$PWD/repo
