@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -47,3 +48,35 @@ def test_every_package_list_reads_cleanly_under_errexit(tmp_path):
     result = run_with_errexit(tmp_path, "official_packages >/dev/null; aur_packages >/dev/null; managed_packages >/dev/null; echo ok")
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "ok"
+
+
+def test_rebuild_tracks_package_and_library_versions(tmp_path):
+    shutil.copytree(REPO / "lib", tmp_path / "lib")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    shutil.copy(REPO / "bin/dotfiles-custom", tools)
+    packages = tmp_path / "packages"
+    packages.mkdir()
+    (packages / "rebuild.package").write_text("quickshell qt6-base\n")
+    state = tmp_path / ".local/state/dotfiles"
+    state.mkdir(parents=True)
+    record = state / "custom-built"
+    record.write_text("rebuild/quickshell 0.3.2-1 6.12.1-2\n")
+    for name, body in {
+        "pacman": 'case "$1" in -Si) echo "Version : 0.3.2-1";; -Q) echo "$2 $QT";; esac',
+        "git": 'echo "$*" >> "$HOME/clones"; exit 1',
+    }.items():
+        script = tools / name
+        script.write_text("#!/bin/sh\n" + body + "\n")
+        script.chmod(0o755)
+
+    def run(qt):
+        env = {"HOME": str(tmp_path), "PATH": f"{tools}:/usr/bin:/bin",
+               "QT": qt, "DOTFILES_SUDO_KEEPALIVE": "test"}
+        return subprocess.run([tools / "dotfiles-custom"], env=env, text=True, capture_output=True)
+
+    assert run("6.12.1-2").returncode == 0
+    assert not (tmp_path / "clones").exists()
+    assert run("6.12.2-1").returncode != 0
+    assert "--branch 0.3.2-1" in (tmp_path / "clones").read_text()
+    assert record.read_text() == "rebuild/quickshell 0.3.2-1 6.12.1-2\n"
