@@ -169,3 +169,22 @@ exit 1
     output = run_panel(tmp_path, "bluetooth_states.qml", prepare=mock_adapter)
     assert "Bluetooth states passed" in output, output
     assert (tmp_path / "attempts").read_text().splitlines() == ["power on"] * 3
+
+
+def test_settings_rejects_failed_and_incomplete_results(tmp_path):
+    stub(tmp_path, "preview", """
+cd "$HOME"
+if [ ! -f failed ]; then
+    touch failed
+    echo '{"state":"ready","groups":[],"managed":0,"changed":0}'
+    exit 1
+elif [ ! -f incomplete ]; then
+    touch incomplete
+    echo '{"state":"ready"}'
+else
+    mv "$0" "$HOME/finished"
+    echo '{"state":"ready","groups":[],"managed":0,"changed":0}'
+fi
+""")
+    output = run_panel(tmp_path, "settings_states.qml")
+    assert "Settings states passed" in output, output
