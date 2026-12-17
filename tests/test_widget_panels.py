@@ -188,3 +188,30 @@ fi
 """)
     output = run_panel(tmp_path, "settings_states.qml")
     assert "Settings states passed" in output, output
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_weather_recovers_without_overwriting_good_data(tmp_path, cached):
+    def real_weather(config):
+        shutil.copyfile(SHELL / "services/WeatherState.qml", config / "services/WeatherState.qml")
+
+    cache = tmp_path / ".cache/quickshell-weather-local.json"
+    cache.parent.mkdir()
+    if cached:
+        cache.write_text('Ottawa\n{"current_condition":[{"temp_C":"0","weatherCode":"116"}]}')
+    stub(tmp_path, "ip", "exit 1")
+    stub(tmp_path, "curl", """
+cd "$HOME"
+if [ ! -f attempted ]; then
+    touch attempted
+    sleep 0.2
+    echo '{"current_condition":[{"temp_C":"99"}]}'
+    exit 18
+fi
+echo '{"current_condition":[{"temp_C":"-4","weatherCode":"119"}],
+       "weather":[{"date":"2026-12-17","mintempC":"-8","maxtempC":"2",
+                   "hourly":[{"weatherCode":"113"},{"weatherCode":"230"}]}]}'
+""")
+    output = run_panel(tmp_path, "weather_states.qml", prepare=real_weather)
+    assert f"Weather recovered from {('cache' if cached else 'empty')}" in output, output
+    assert json.loads(cache.read_text().split("\n", 1)[1])["current_condition"][0]["temp_C"] == "-4"

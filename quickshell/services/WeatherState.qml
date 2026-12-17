@@ -11,9 +11,9 @@ Singleton {
     readonly property int retryInterval: 30000
     readonly property int forecastDayCount: 3
 
-    // False until the first successful fetch; keeps the retry timer running
-    // so a failed fetch at startup or resume doesn't strand "--°C" for 10 min.
     property bool hasData: false
+    property bool failed: false
+    readonly property bool refreshing: weatherProcess.running
 
     // Bar display
     property string icon: "unknown"
@@ -104,13 +104,16 @@ Singleton {
     // slot instead.
     function worstHourly(hourly) {
         return (hourly ?? []).reduce((worst, slot) => {
+            if (!slot)
+                return worst
             const severity = root.iconSeverity[root.iconForCode(slot.weatherCode)] ?? -1
             return severity > worst.severity ? { severity, slot } : worst
         }, { severity: -2, slot: {} }).slot
     }
 
     function refresh() {
-        weatherProcess.running = true
+        if (!refreshing)
+            weatherProcess.running = true
     }
 
     function applyReport(report) {
@@ -127,29 +130,20 @@ Singleton {
         }
 
         const cc = data?.current_condition?.[0]
-        if (!cc)
+        const temperature = String(cc?.temp_C ?? "").trim()
+        if (!temperature || !Number.isFinite(Number(temperature)))
             return false
 
-        const code = parseInt(cc.weatherCode ?? "113")
-        root.icon = root.iconForCode(code)
-        root.temperature = (cc.temp_C ?? "--") + "°C"
-        root.currentTemp = parseFloat(cc.temp_C ?? "NaN")
-        root.description = cc.weatherDesc?.[0]?.value ?? ""
-        root.feelsLike = (cc.FeelsLikeC ?? "--") + "°C"
-        root.humidity = (cc.humidity ?? "--") + "%"
-        root.wind = (cc.windspeedKmph ?? "--") + " km/h " + (cc.winddir16Point ?? "")
-
-        root.locationName = configuredLocation || (data?.nearest_area?.[0]?.areaName?.[0]?.value ?? "")
-
         const days = data?.weather ?? []
-        root.forecast = days.slice(0, root.forecastDayCount).map(day => {
+        if (!Array.isArray(days) || days.some(day => !day?.date || !Array.isArray(day.hourly ?? [])))
+            return false
+        const forecast = days.slice(0, root.forecastDayCount).map(day => {
             const worst = root.worstHourly(day.hourly)
-            const dayCode = parseInt(worst.weatherCode ?? "113")
             const minNum = parseFloat(day.mintempC ?? "NaN")
             const maxNum = parseFloat(day.maxtempC ?? "NaN")
             return {
                 date: day.date ?? "",
-                icon: root.iconForCode(dayCode),
+                icon: root.iconForCode(worst.weatherCode),
                 minC: (day.mintempC ?? "--") + "°C",
                 maxC: (day.maxtempC ?? "--") + "°C",
                 // numeric temps for range-bar math (NaN when data missing)
@@ -159,9 +153,15 @@ Singleton {
             }
         })
 
-        // Publish readiness only after every field and forecast row is
-        // populated, so consumers never reveal a partially updated
-        // weather model.
+        root.icon = root.iconForCode(cc.weatherCode)
+        root.temperature = temperature + "°C"
+        root.currentTemp = Number(temperature)
+        root.description = cc.weatherDesc?.[0]?.value ?? ""
+        root.feelsLike = (cc.FeelsLikeC ?? "--") + "°C"
+        root.humidity = (cc.humidity ?? "--") + "%"
+        root.wind = (cc.windspeedKmph ?? "--") + " km/h " + (cc.winddir16Point ?? "")
+        root.locationName = configuredLocation || (data?.nearest_area?.[0]?.areaName?.[0]?.value ?? "")
+        root.forecast = forecast
         root.hasData = true
         return true
     }
@@ -190,24 +190,17 @@ Singleton {
         `]
         running: true
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (root.applyReport(this.text))
-                    weatherCache.setText(this.text)
-            }
+        stdout: StdioCollector { id: report }
+        onExited: exitCode => {
+            root.failed = exitCode !== 0 || !root.applyReport(report.text)
+            if (!root.failed)
+                weatherCache.setText(report.text)
         }
     }
 
     Timer {
-        interval: root.refreshInterval
-        running: true
-        repeat: true
-        onTriggered: root.refresh()
-    }
-
-    Timer {
-        interval: root.retryInterval
-        running: !root.hasData
+        interval: root.failed ? root.retryInterval : root.refreshInterval
+        running: !root.refreshing
         repeat: true
         onTriggered: root.refresh()
     }

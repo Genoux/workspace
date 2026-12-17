@@ -108,10 +108,17 @@ PopoverPanel {
         PopoverHeader {
             id: header
             width: parent.width
-            title: WeatherState.hasData ? WeatherState.locationName || "Weather" : "Weather"
+            title: WeatherState.hasData && WeatherState.failed ? "Saved weather" : WeatherState.locationName || "Weather"
+
+            FilledButton {
+                visible: WeatherState.failed
+                enabled: !WeatherState.refreshing
+                text: WeatherState.refreshing ? "Checking…" : "Try again"
+                onClicked: WeatherState.refresh()
+            }
 
             ThemedIcon {
-                visible: WeatherState.hasData
+                visible: WeatherState.hasData && !WeatherState.failed
                 source: "emoji:" + IconRegistry.weatherEmoji(WeatherState.icon)
                 size: StyleTokens.fontSizeXl
             }
@@ -349,7 +356,8 @@ PopoverPanel {
             anchors.top: header.bottom
             anchors.bottom: parent.bottom
             width: parent.width
-            heading: "Weather unavailable"
+            heading: WeatherState.failed && !WeatherState.refreshing ? "Weather unavailable" : "Checking weather…"
+            detail: WeatherState.failed && !WeatherState.refreshing ? "We’ll try again automatically." : ""
             icon: "emoji:" + IconRegistry.weatherEmoji("overcast")
             visible: !WeatherState.hasData
         }
