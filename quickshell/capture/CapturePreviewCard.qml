@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import qs
@@ -44,7 +45,7 @@ GlassSurface {
 
     readonly property real dragOffset: Math.max(0, x - restingX)
     readonly property bool dragging: dragArea.drag.active
-    readonly property bool holding: stackHovered || copied || dragging
+    readonly property bool holding: stackHovered || copyProcess.running || copied || dragging
 
     width: StyleCapture.cardWidth
     implicitHeight: StyleCapture.thumbnailHeight
@@ -98,6 +99,27 @@ GlassSurface {
         interval: StyleCapture.copiedHold
         repeat: false
         onTriggered: Services.CaptureState.remove(root.path)
+    }
+
+    function copy() {
+        if (path && !copied && !copyProcess.running)
+            copyProcess.running = true;
+    }
+
+    Process {
+        id: copyProcess
+
+        command: root.isVideo
+            ? ["sh", "-c", 'test -r "$1" && exec wl-copy --type text/uri-list "$2"', "copy-video", root.path, Services.CaptureState.fileUri(root.path) + "\r\n"]
+            : ["sh", "-c", 'exec wl-copy --type image/png < "$1"', "copy-screenshot", root.path]
+        onExited: code => {
+            if (code !== 0) {
+                Quickshell.execDetached(["notify-send", "Could not copy capture", root.name]);
+                return;
+            }
+            root.copied = true;
+            copiedTimer.restart();
+        }
     }
 
     Process {
@@ -255,14 +277,7 @@ GlassSurface {
 
         CardAction {
             iconSource: IconRegistry.captureIcon(root.copied ? "copied" : "copy")
-            onClicked: {
-                if (root.copied)
-                    return;
-                Services.CaptureState.copy(root.path);
-                root.copied = true;
-                expireTimer.stop();
-                copiedTimer.restart();
-            }
+            onClicked: root.copy()
         }
 
         CardAction {

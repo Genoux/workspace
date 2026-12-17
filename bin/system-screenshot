@@ -1,4 +1,5 @@
 #!/bin/bash
+set -o pipefail
 
 # Quickshell 0.3.0 treats inherited crash metadata as a relaunch, even for IPC.
 unset __QUICKSHELL_CRASH_INFO_FD __QUICKSHELL_CRASH_DUMP_PID __QUICKSHELL_CRASH_SIGNAL __QUICKSHELL_CRASH_DUMP_FD
@@ -6,9 +7,6 @@ unset __QUICKSHELL_CRASH_INFO_FD __QUICKSHELL_CRASH_DUMP_PID __QUICKSHELL_CRASH_
 # shellcheck source=/dev/null
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${SCREENSHOT_DIR:-${XDG_PICTURES_DIR:-$HOME/Pictures}}"
-FILENAME="$OUTPUT_DIR/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png"
-
-mkdir -p "$OUTPUT_DIR"
 
 # Default is to capture and be done with it: the file lands, the clipboard gets
 # it, and the shell is told so it can offer copy/edit/discard. --edit keeps the
@@ -48,8 +46,8 @@ countdown() {
 # Shell first, clipboard second: the card is what you are waiting to see, and
 # wl-copy's fork costs frames you would spend staring at nothing.
 finish() {
-  announce "$FILENAME"
-  wl-copy --type image/png <"$FILENAME" 2>/dev/null || true
+  announce "$1"
+  wl-copy --type image/png <"$1" 2>/dev/null || true
 }
 
 # grim writes the file itself, then the shell and the clipboard are updated.
@@ -68,16 +66,27 @@ resolve_widget_delay() {
 }
 
 capture() {
+  local filename
   resolve_widget_delay
   ((DELAY > 0)) && countdown
 
+  if ! mkdir -p "$OUTPUT_DIR" || ! filename=$(mktemp --tmpdir="$OUTPUT_DIR" "screenshot-$(date +'%Y-%m-%d_%H-%M-%S')-XXXXXX.png"); then
+    notify-send "Screenshot failed" "Cannot save to $OUTPUT_DIR" -u critical -t 3000
+    return 1
+  fi
   if $EDIT; then
-    grim "$@" - | satty --filename - --output-filename "$FILENAME"
-    return
+    grim "$@" - | satty --filename - --output-filename "$filename"
+    local status=$?
+    [[ -s $filename ]] || rm -f -- "$filename"
+    return "$status"
   fi
 
-  grim "$@" "$FILENAME" || return 1
-  finish
+  if ! grim "$@" "$filename" || [[ ! -s $filename ]]; then
+    rm -f -- "$filename"
+    notify-send "Screenshot failed" "Could not capture the selected area" -u critical -t 3000
+    return 1
+  fi
+  finish "$filename"
 }
 
 # Trim geometry to ensure it fits within monitor bounds
@@ -87,8 +96,8 @@ trim_geometry() {
 
     # Get monitor bounds (accounting for rotation/transform)
     read -r max_width max_height min_x min_y < <(hyprctl monitors -j | jq -r '
-        [(map(if .transform % 2 == 0 then .x + .width else .x + .height end) | max),
-         (map(if .transform % 2 == 0 then .y + .height else .y + .width end) | max),
+        [(map(.x + ((if .transform % 2 == 0 then .width else .height end) / .scale | round)) | max),
+         (map(.y + ((if .transform % 2 == 0 then .height else .width end) / .scale | round)) | max),
          (map(.x) | min), (map(.y) | min)] | @tsv')
 
     local cropped_x=$x
@@ -193,13 +202,10 @@ case "$MODE" in
         ;;
 
     output)
-        # Get focused monitor geometry
-        monitor=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true)')
-        x=$(echo "$monitor" | jq -r '.x')
-        y=$(echo "$monitor" | jq -r '.y')
-        w=$(echo "$monitor" | jq -r '.width')
-        h=$(echo "$monitor" | jq -r '.height')
-
-        capture -g "${x},${y} ${w}x${h}"
+        if ! monitor=$(hyprctl monitors -j | jq -er 'first(.[] | select(.focused) | .name) // empty'); then
+            notify-send "Screenshot failed" "No focused display" -u critical -t 3000
+            exit 1
+        fi
+        capture -o "$monitor"
         ;;
 esac

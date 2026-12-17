@@ -54,6 +54,8 @@ PopoverPanel {
             return
         selectedIndex = Math.max(0, Math.min(recentEntries.length - 1, selectedIndex + delta))
         const row = entries.itemAt(selectedIndex)
+        if (!row)
+            return
         if (row.y < historyList.contentY)
             historyList.contentY = row.y
         else if (row.y + row.height > historyList.contentY + historyList.height - listEndPadding)
