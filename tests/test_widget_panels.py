@@ -245,3 +245,17 @@ def test_media_ignores_unavailable_timeline_and_disappearing_player(tmp_path):
 
     output = run_panel(tmp_path, "media_states.qml", prepare=mock_player)
     assert "Media states passed" in output, output
+
+
+def test_battery_warnings_require_a_valid_discharging_battery(tmp_path):
+    def mock_battery(config):
+        service = config / "services/BatteryState.qml"
+        source = service.read_text().replace(
+            "readonly property var device: UPower.displayDevice", "property var device: null"
+        )
+        service.write_text(source)
+
+    stub(tmp_path, "notify-send", 'echo "$4" >> "$HOME/warnings"')
+    output = run_panel(tmp_path, "battery_states.qml", prepare=mock_battery)
+    assert "Battery states passed" in output, output
+    assert (tmp_path / "warnings").read_text().splitlines() == ["normal", "critical", "critical"]
