@@ -102,3 +102,50 @@ mv "$state/check.new" "$state/check.json"
     (state / "check.json").write_text('{"release_available":false,"packages_pending":0}')
     output = run_panel(tmp_path, "update_states.qml")
     assert "Update states passed" in output, output
+
+
+def stub(tmp_path, name, script):
+    path = tmp_path / "bin" / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("#!/bin/sh\nset -eu\n" + script)
+    path.chmod(0o755)
+
+
+def test_wifi_refresh_during_join_and_adapter_loss(tmp_path):
+    stub(tmp_path, "ip", "exit 0")
+    stub(tmp_path, "busctl", """
+cd "$HOME"
+case "$*" in
+    *GetManagedObjects)
+        if [ -f absent ]; then
+            echo '{"data":[{}]}'
+        elif [ -f drop ]; then
+            touch absent
+            exit 1
+        else
+            [ ! -f joining ] || touch polled
+            echo '{"data":[{
+                "/wifi":{"net.connman.iwd.Device":{"Name":{"data":"wlan0"},"Powered":{"data":true}},
+                         "net.connman.iwd.Station":{"State":{"data":"disconnected"}}},
+                "/open":{"net.connman.iwd.Network":{"Name":{"data":"Cafe"},"Type":{"data":"open"}}},
+                "/locked":{"net.connman.iwd.Network":{"Name":{"data":"Home"},"Type":{"data":"psk"}}}
+            }]}'
+        fi ;;
+    *GetOrderedNetworks) echo '{"data":[[["/open",-4500],["/locked",-6700]]]}' ;;
+    *GetDiagnostics) echo '{"data":[{}]}' ;;
+    *" Connect")
+        touch joining
+        for i in $(seq 1 100); do
+            [ ! -f polled ] || break
+            sleep 0.02
+        done
+        sleep 0.15
+        exit 1 ;;
+    *" Scan") exit 1 ;;
+    set-property*) touch drop ;;
+    *) exit 1 ;;
+esac
+""")
+    output = run_panel(tmp_path, "wifi_states.qml")
+    assert "Wi-Fi states passed" in output, output
+    assert (tmp_path / "polled").exists()

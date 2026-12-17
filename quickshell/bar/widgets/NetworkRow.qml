@@ -29,7 +29,7 @@ Rectangle {
     }
     readonly property string statusText: {
         if (row.busy)
-            return "Connecting…"
+            return WifiState.disconnecting ? "Disconnecting…" : "Connecting…"
         if (row.isConnected)
             return WifiState.connectionDetail.length > 0 ? WifiState.connectionDetail : "Connected"
         if (row.failed)
@@ -139,7 +139,7 @@ Rectangle {
         hovered: hover.hovered
         showDisconnect: row.isConnected
         showRemove: row.network.saved
-        busy: row.busy
+        busy: WifiState.busy
         onDisconnectRequested: WifiState.disconnect()
         onRemoveRequested: WifiState.forget(row.network)
     }

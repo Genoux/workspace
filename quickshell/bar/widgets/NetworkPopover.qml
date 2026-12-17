@@ -14,6 +14,7 @@ PopoverPanel {
     underFooter: WifiState.powered
 
     readonly property int popoverWidth: StylePopover.panelWidth
+    readonly property string actionError: WifiState.errorPath ? "" : WifiState.errorText
 
     // The list only polls at speed while it is on screen, and a passphrase
     // field left open would be waiting for a keyboard that is no longer here.
@@ -21,12 +22,20 @@ PopoverPanel {
         WifiState.detailed = active
         if (active) {
             WifiState.clearError()
+            WifiState.refresh()
         }
     }
 
     onDismissFinished: {
         if (!active)
             WifiState.passphrasePath = ""
+    }
+
+    Component.onDestruction: {
+        if (active && !embedded) {
+            WifiState.detailed = false
+            WifiState.passphrasePath = ""
+        }
     }
 
     Item {
@@ -45,7 +54,15 @@ PopoverPanel {
                 width: parent.width
                 title: "Network"
 
+                FilledButton {
+                    visible: WifiState.readFailed
+                    enabled: !WifiState.refreshing
+                    text: "Try again"
+                    onClicked: WifiState.refresh()
+                }
+
                 Row {
+                    visible: !WifiState.readFailed
                     spacing: StyleTokens.space8
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -57,7 +74,7 @@ PopoverPanel {
                     Toggle {
                         Accessible.name: "Wi-Fi"
                         checked: WifiState.powered
-                        interactive: WifiState.available
+                        interactive: WifiState.available && !WifiState.busy
                         onToggled: WifiState.togglePowered()
                     }
                 }
@@ -129,9 +146,21 @@ PopoverPanel {
                 visible: !WifiState.powered
                 width: parent.width
                 height: StylePopover.emptyStateHeight
-                text: WifiState.available
-                    ? "Wi-Fi is off"
-                    : "No Wi-Fi adapter"
+                text: {
+                    if (!WifiState.loaded)
+                        return "Checking Wi-Fi…"
+                    if (WifiState.readFailed)
+                        return "Wi-Fi status unavailable"
+                    if (!WifiState.available)
+                        return "No Wi-Fi adapter"
+                    return root.actionError || "Wi-Fi is off"
+                }
+            }
+
+            PopoverMessage {
+                visible: WifiState.powered && !!root.actionError
+                width: parent.width
+                text: root.actionError
             }
 
             // Scrolls as one list so the section eyebrows travel with their
@@ -207,20 +236,20 @@ PopoverPanel {
                         label: "Available"
 
                         Button {
-                            text: WifiState.scanning ? "Scanning…" : "Scan"
+                            text: WifiState.scanPending ? "Scanning…" : "Scan"
                             fontSize: StylePopover.captionSize
                             paddingHorizontal: StylePopover.ghostPaddingH
                             paddingVertical: StylePopover.ghostPaddingV
-                            interactive: !WifiState.scanning
+                            interactive: !WifiState.scanPending && !WifiState.busy
                             onClicked: WifiState.scan()
                         }
                     }
 
                     PopoverMessage {
-                        visible: WifiState.openCount === 0
+                        visible: WifiState.openCount === 0 && !root.actionError
                         width: parent.width
                         height: StylePopover.listRowHeight
-                        text: WifiState.scanning ? "Searching…" : "No other networks found"
+                        text: WifiState.scanPending ? "Searching…" : "No other networks found"
                     }
 
                     Repeater {
