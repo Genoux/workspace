@@ -149,3 +149,23 @@ esac
     output = run_panel(tmp_path, "wifi_states.qml")
     assert "Wi-Fi states passed" in output, output
     assert (tmp_path / "polled").exists()
+
+
+def test_bluetooth_power_retry_and_scan_cleanup(tmp_path):
+    def mock_adapter(config):
+        service = config / "services/BluetoothState.qml"
+        source = service.read_text().replace(
+            "readonly property var adapter: Bluez.Bluetooth.defaultAdapter", "property var adapter: null"
+        )
+        service.write_text(source.replace("powerVerifyDelayMs: 1000", "powerVerifyDelayMs: 40"))
+
+    stub(tmp_path, "bluetoothctl", """
+case "$*" in
+    *" connect "*) echo 'Failed to connect' >&2; exit 0 ;;
+esac
+echo "$*" >> "$HOME/attempts"
+exit 1
+""")
+    output = run_panel(tmp_path, "bluetooth_states.qml", prepare=mock_adapter)
+    assert "Bluetooth states passed" in output, output
+    assert (tmp_path / "attempts").read_text().splitlines() == ["power on"] * 3
