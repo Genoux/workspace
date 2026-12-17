@@ -11,6 +11,7 @@ dotfiles="$(readlink -f "${1:?usage: build-repo.sh <dotfiles checkout> <output d
 repo_dir="$(readlink -m "${2:?usage: build-repo.sh <dotfiles checkout> <output dir>}")"
 here="$(dirname "$(readlink -f "$0")")"
 work="$repo_dir.work"
+source "$here/sources.sh"
 
 DOTFILES_PATH="$dotfiles"
 DOTFILES_STATE="$work"
@@ -27,9 +28,15 @@ prepare_sources() {
     sudo rm -rf --one-file-system "$repo_dir" "$work"
     mkdir -p "$repo_dir" "$work/src/custom"
     aur_packages >"$work/src/aur.list"
+    cp -r "$PACKAGES_DIR/pkgbuilds" "$work/src/pkgbuilds"
+    if grep -qx mactahoe-icon-theme "$work/src/aur.list"; then
+        local icons="$work/src/pkgbuilds/mactahoe-icon-theme"
+        git clone -q --depth 1 https://aur.archlinux.org/mactahoe-icon-theme.git "$icons"
+        prepare_icons "$icons" "$repo_dir.sources" "${XDG_CACHE_HOME:-$HOME/.cache}/yay/mactahoe-icon-theme"
+        sed -i '/^mactahoe-icon-theme$/d' "$work/src/aur.list"
+    fi
     rebuild_entries >"$work/src/rebuild.list"
     cp "$dotfiles/lib/packages.sh" "$work/src/packages.sh"
-    cp -r "$PACKAGES_DIR/pkgbuilds" "$work/src/pkgbuilds"
     # The sources this machine downloaded for its own rebuilds, so the ISO
     # does not need every upstream host up: makepkg still checks each against
     # the recipe's checksums. On 2026-12-08 quickshell's host was down for hours.
@@ -50,6 +57,9 @@ prepare_sources() {
             exit 1
         fi
         gh repo clone "$repository" "$work/src/custom/${repository##*/}" -- --quiet --depth 1
+        if [[ $repository == Genoux/offhand ]]; then
+            prepare_offhand "$work/src/custom/offhand"
+        fi
         printf '%s %s\n' "$repository" "$(git -C "$work/src/custom/${repository##*/}" rev-parse HEAD)"
     done < <(manifest_entries "$PACKAGES_DIR/custom.package") >"$repo_dir/custom-built"
     local name
