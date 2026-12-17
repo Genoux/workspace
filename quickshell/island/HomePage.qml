@@ -202,7 +202,7 @@ Item {
                     width: Math.min(implicitWidth, StyleIsland.pageWidth / 3)
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideRight
-                    text: Services.WeatherState.description
+                    text: Services.WeatherState.failed ? "Saved weather" : Services.WeatherState.description
                     color: Colors.base07
                     opacity: StyleIsland.heroDateOpacity
                     font.family: StyleTokens.fontSans
