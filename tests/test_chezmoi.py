@@ -532,3 +532,27 @@ esac
     info = json.loads(run(home, "summary").stdout)
     assert info["changed"] == 1 and info["groups"][0]["name"] == "Vim"
     assert (home / ".vimrc").read_text() == "mine"
+
+
+def test_restore_settings_to_fresh_home_and_repair_drift(home):
+    if not shutil.which("script"):
+        pytest.skip("needs a test terminal")
+    saved = home / "saved"
+    saved.mkdir()
+    (saved / "dot_editorrc").write_text("theme=dark\n")
+    fresh = home / "fresh"
+    fresh.mkdir()
+    assert run(fresh, "local", f"{saved}\nTRUST\n").returncode == 0
+    target = fresh / ".editorrc"
+    assert not target.exists()
+    for attempt in range(2):
+        if attempt:
+            target.write_text("theme=light\n")
+        result = subprocess.run(
+            ["script", "-qec", f"{HELPER} review", "/dev/null"],
+            env={"HOME": str(fresh), "TERM": "dumb", "PATH": os.environ["PATH"]},
+            input="y\ny\n", text=True, capture_output=True, timeout=10,
+        )
+        assert result.returncode == 0, result.stdout
+        assert target.read_text() == "theme=dark\n"
+        assert run(fresh, "verify").returncode == 0
