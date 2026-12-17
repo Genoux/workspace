@@ -40,5 +40,11 @@ if ! lock_running; then
     "$(dirname "$(readlink -f "$0")")/system-lock" &
 fi
 
-sleep 1
+for _ in 1 2 3; do
+    sleep 1
+    if hyprctl monitors -j 2>/dev/null | jq -e 'any(.[]; .dpmsStatus == true)' >/dev/null; then
+        break
+    fi
+    hyprctl dispatch 'hl.dsp.dpms("on")' >/dev/null 2>&1 || true
+done
 "$(dirname "$(readlink -f "$0")")/system-bluetooth-reconnect" >/dev/null 2>&1 &
