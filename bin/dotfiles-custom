@@ -8,8 +8,8 @@ source "$DOTFILES_PATH/lib/packages.sh"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/custom"
 built="$DOTFILES_STATE/custom-built"
 
-built_commit() {
-    [[ -f $built ]] && awk -v repo="$1" '$1 == repo { print $2 }' "$built"
+built_revision() {
+    [[ -f $built ]] && awk -v repo="$1" '$1 == repo { print substr($0, length($1) + 2); exit }' "$built"
 }
 
 record_build() {
@@ -33,7 +33,7 @@ fetch_repo() {
 # it is already installed.
 build_pkgbuild() {
     local name="$1" directory="$2" revision="$3" package="$4"
-    if [[ $revision == "$(built_commit "$name")" ]] && pacman -Q "$package" &>/dev/null; then
+    if [[ $revision == "$(built_revision "$name")" ]] && pacman -Q "$package" &>/dev/null; then
         return 0
     fi
     [[ -f $directory/PKGBUILD ]] || {
@@ -54,7 +54,7 @@ build_repo() {
 missing_repos() {
     local repo
     for repo in "${repos[@]}"; do
-        [[ -n $(built_commit "$repo") ]] && pacman -Q "${repo##*/}" &>/dev/null || return 0
+        [[ -n $(built_revision "$repo") ]] && pacman -Q "${repo##*/}" &>/dev/null || return 0
     done
     return 1
 }
@@ -70,7 +70,7 @@ build_rebuild() {
     directory="$(rebuild_directory "$1")"
     shift
     revision="$(rebuild_revision "$name" "$@")"
-    [[ $revision == "$(built_commit "rebuild/$name")" ]] && return 0
+    [[ $revision == "$(built_revision "rebuild/$name")" ]] && return 0
     version="${revision%% *}"
     log_info "rebuilding $name $version against $*"
     rm -rf "$directory"
