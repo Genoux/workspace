@@ -41,11 +41,20 @@ Singleton {
     }
 
     function record(notification) {
-        if (!notification || notification.transient)
+        if (!notification)
             return
 
+        const key = `${session}-${notification.id}`
+        const kept = entries.filter(existing => existing.key !== key
+            && (notification.appName !== systemUpdateApp || existing.appName !== systemUpdateApp))
+        if (notification.transient) {
+            if (entries.some(existing => existing.key === key))
+                replaceEntries(entries.filter(existing => existing.key !== key))
+            return
+        }
+
         const entry = {
-            "key": `${session}-${notification.id}`,
+            "key": key,
             "session": session,
             "id": notification.id,
             "appName": String(notification.appName ?? ""),
@@ -57,18 +66,18 @@ Singleton {
             "time": Date.now(),
             "seen": false
         }
-        const replacesUpdate = entry.appName === systemUpdateApp
-        const kept = replacesUpdate ? entries.filter((existing) => existing.appName !== systemUpdateApp) : entries
         replaceEntries([entry, ...kept].slice(0, maxEntries))
     }
 
     function remove(removed) {
         const removedKeys = new Set(removed.map((entry) => entry.key))
+        for (const entry of removed)
+            Notifications.dismiss(liveNotification(entry))
         replaceEntries(entries.filter((existing) => !removedKeys.has(existing.key)))
     }
 
     function clear() {
-        replaceEntries([])
+        remove(entries)
     }
 
     function markAllSeen() {
@@ -92,10 +101,7 @@ Singleton {
     // Its own default action while the notification is still up; once it has
     // closed, only its app is left to open.
     function activate(entry) {
-        const live = liveNotification(entry)
-        Notifications.activate(live ?? entry)
-        if (live)
-            Notifications.dismiss(live)
+        Notifications.activate(liveNotification(entry) ?? entry)
         remove([entry])
     }
 
@@ -107,14 +113,8 @@ Singleton {
     }
 
     function clearSystemUpdate() {
-        const entry = systemUpdate
-        if (!entry)
-            return
-
-        const live = liveNotification(entry)
-        if (live)
-            Notifications.dismiss(live)
-        remove([entry])
+        if (systemUpdate)
+            remove([systemUpdate])
     }
 
     function replaceEntries(nextEntries) {
