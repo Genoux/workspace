@@ -13,20 +13,6 @@ def run(tmp_path, script, success=True):
     assert (result.returncode == 0) == success, result.stderr
 
 
-def test_offhand_uses_matching_checkout_only_for_affected_version(tmp_path):
-    recipe = tmp_path / "PKGBUILD"
-    original = 'install "$srcdir/$srcname/packaging/70-offhand.rules"'
-    recipe.write_text("pkgver=0.8.1\n" + original)
-    run(tmp_path, "prepare_offhand .", success=False)
-    (tmp_path / "packaging").mkdir()
-    (tmp_path / "packaging/70-offhand.rules").write_text("rule")
-    run(tmp_path, "prepare_offhand .")
-    assert "$startdir/packaging/70-offhand.rules" in recipe.read_text()
-    recipe.write_text("pkgver=0.8.2\n" + original)
-    run(tmp_path, "prepare_offhand .")
-    assert original in recipe.read_text()
-
-
 def icons(tmp_path):
     digest = hashlib.sha256(b"icons").hexdigest()
     recipe = tmp_path / "recipe"

@@ -38,6 +38,7 @@ fi
 ISO_RESUME_KEY="$({
     git -C "$source_repo" rev-parse "$release^{commit}"
     sha256sum "$installer"/iso/{build-repo,build-in-chroot,sources,checkpoints}.sh
+    sha256sum "$installer/../lib/custom-recipe.sh"
 } | sha256sum)"
 export ISO_RESUME_KEY
 rm -rf "$work/release"

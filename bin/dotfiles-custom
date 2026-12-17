@@ -4,6 +4,8 @@
 source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
 # shellcheck source=../lib/packages.sh
 source "$DOTFILES_PATH/lib/packages.sh"
+# shellcheck source=../lib/custom-recipe.sh
+source "$DOTFILES_PATH/lib/custom-recipe.sh"
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/custom"
 built="$DOTFILES_STATE/custom-built"
@@ -46,9 +48,10 @@ build_pkgbuild() {
 }
 
 build_repo() {
-    local repo="$1"
+    local repo="$1" recipe_dir recipe_revision
     fetch_repo "$repo" || return 1
-    build_pkgbuild "$repo" "$cache/$repo" "$(git -C "$cache/$repo" rev-parse HEAD)" "${repo##*/}"
+    prepare_custom_recipe "$repo" "$cache/$repo" "$cache/.recipes/$repo" || return 1
+    build_pkgbuild "$repo" "$recipe_dir" "$recipe_revision" "${repo##*/}"
 }
 
 missing_repos() {
