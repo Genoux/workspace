@@ -100,6 +100,12 @@ def system(tmp_path):
             raise AssertionError(f"exit {result.returncode}\n{result.output}")
         return result
 
+    def check_updates():
+        result = subprocess.run(
+            [str(clone / "bin/dotfiles"), "check"], env=env, capture_output=True, text=True, check=True,
+        )
+        return result.stdout, json.loads((home / ".local/state/dotfiles/check.json").read_text())
+
     subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "origin.git")], check=True)
     release("2026.01.01.1")
     clone = home / ".local/share/dotfiles-release"
@@ -109,12 +115,53 @@ def system(tmp_path):
 
     system_ = type("System", (), {})()
     system_.home, system_.clone, system_.release, system_.update = home, clone, release, update
+    system_.check_updates = check_updates
     system_.calls = lambda: (home / "calls").read_text().splitlines()
     return system_
 
 
 def described(clone):
     return subprocess.run(["git", "-C", str(clone), "describe", "--tags"], capture_output=True, text=True).stdout.strip()
+
+
+def test_check_reports_unreachable_sources_and_recovers(system, tmp_path):
+    origin = tmp_path / "origin.git"
+    offline = origin.rename(tmp_path / "offline.git")
+    (tmp_path / "stubs/checkupdates").write_text("#!/bin/sh\nexit 1\n")
+    yay = tmp_path / "stubs/yay"
+    yay.write_text("#!/bin/sh\necho 'request failed' >&2\nexit 1\n")
+
+    output, state = system.check_updates()
+    assert "up to date" not in output
+    assert state["warning"] == "Could not check Workspace, Arch packages, AUR packages"
+    assert state["packages_pending"] == 0
+
+    offline.rename(origin)
+    (tmp_path / "stubs/checkupdates").write_text(STUBS["checkupdates"])
+    yay.write_text("#!/bin/sh\nexit 1\n")
+    output, state = system.check_updates()
+    assert "up to date" in output
+    assert state["warning"] is None
+
+
+def test_partial_check_keeps_known_updates(system, tmp_path):
+    system.release("2026.01.02.1")
+    (tmp_path / "stubs/checkupdates").write_text("#!/bin/sh\necho 'app 1 -> 2'\n")
+    (tmp_path / "stubs/yay").write_text("#!/bin/sh\necho 'request failed' >&2\nexit 1\n")
+
+    output, state = system.check_updates()
+    assert "2026.01.02.1" in output
+    assert state["release_available"] is True
+    assert state["packages_pending"] == 1
+    assert state["warning"] == "Could not check AUR packages"
+
+
+def test_package_only_update_is_not_reported_as_current(system, tmp_path):
+    (tmp_path / "stubs/yay").write_text("#!/bin/sh\necho 'app 1 -> 2'\n")
+    output, state = system.check_updates()
+    assert "up to date" not in output
+    assert state["packages_pending"] == 1
+    assert state["warning"] is None
 
 
 def add_migration(name, body):
@@ -147,6 +194,22 @@ def test_aur_upgrades_never_touch_custom_packages(system):
     system.update()
     yay_calls = [call for call in system.calls() if call.startswith("yay ") and " -S" in call]
     assert yay_calls and all("--ignore flow" in call for call in yay_calls)
+
+
+def test_check_excludes_aur_names_managed_by_workspace(system, tmp_path):
+    owned = system.clone / "packages/pkgbuilds/wl-screenrec"
+    owned.mkdir(parents=True)
+    (owned / "PKGBUILD").touch()
+    yay = tmp_path / "stubs/yay"
+    yay.write_text("#!/bin/sh\necho 'wl-screenrec 1 -> 2'\necho 'flow 2 -> 3'\n")
+    output, state = system.check_updates()
+    assert state["packages_pending"] == 0
+    assert state["warning"] is None
+    assert "up to date" in output
+
+    yay.write_text(yay.read_text() + "echo 'flow-tools 1 -> 2'\n")
+    (tmp_path / "stubs/checkupdates").write_text("#!/bin/sh\necho 'base 1 -> 2'\n")
+    assert system.check_updates()[1]["packages_pending"] == 2
 
 
 def test_owned_recipes_build_without_github_and_yay_ignores_them(system):

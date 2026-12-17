@@ -24,9 +24,13 @@ PopoverPanel {
     readonly property string headline: {
         if (service.checking)
             return "Checking for updates…"
+        if (service.checkFailed)
+            return "Check failed"
         if (!service.check)
             return "Not checked yet"
-        return service.updateAvailable ? "Update available" : "Up to date"
+        if (service.updateAvailable)
+            return "Update available"
+        return service.check.warning ? "Check incomplete" : "Up to date"
     }
 
     readonly property string detail: {
@@ -41,15 +45,23 @@ PopoverPanel {
     }
 
     readonly property var rows: {
-        const failed = (status?.failed_units?.system ?? []).concat(status?.failed_units?.user ?? [])
+        const placeholder = service.statusPlaceholder
+        const units = status?.failed_units
+        const failed = (units?.system ?? []).concat(units?.user ?? [])
+        const services = failed.length ? `${failed.length} failed: ${failed.join(", ")}`
+            : units?.system && units?.user ? "No failures" : placeholder
+        const free = status?.disk?.root_free_bytes
+        const backup = status?.last_backup
         const list = [
             { label: "Last update", value: service.lastUpdate ? formatTime(service.lastUpdate.updated_at) : "Never" },
-            { label: "Services", value: status ? (failed.length ? `${failed.length} failed: ${failed.join(", ")}` : "All running") : "…", alert: failed.length > 0 },
-            { label: "Disk", value: status ? `${Math.floor(status.disk.root_free_bytes / 1073741824)} GiB free` : "…" },
-            { label: "Backup", value: status ? (status.last_backup ? formatTime(status.last_backup) : "Never") : "…", alert: status !== null && !status.last_backup },
+            { label: "Services", value: services, alert: failed.length > 0 },
+            { label: "Disk", value: Number.isFinite(free) ? `${Math.floor(free / 1073741824)} GiB free` : placeholder },
+            { label: "Backup", value: backup === undefined ? placeholder : backup ? formatTime(backup) : "Never", alert: backup === null },
         ]
         if (service.lastUpdate?.warning)
             list.unshift({ label: "Warning", value: service.lastUpdate.warning, alert: true })
+        if (service.check?.warning)
+            list.unshift({ label: "Check", value: service.check.warning, alert: true })
         return list
     }
 
