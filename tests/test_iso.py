@@ -69,3 +69,36 @@ def test_icons_reject_bad_download_and_repair_corrupt_cache(tmp_path):
     (tmp_path / "recipe/2026-09-10.tar.gz").unlink()
     run(tmp_path, "payload=icons\n" + command)
     assert cached.read_bytes() == b"icons"
+
+
+def test_resume_only_restores_matching_complete_stages(tmp_path):
+    command = """
+    repo_dir=$PWD/repo
+    work=$PWD/work
+    checkpoint=$PWD/checkpoint
+    key=release
+    ISO_RESUME=true
+    sudo() { "$@"; }
+    step() { :; }
+    release_chroot() { :; }
+    mkdir repo work
+    echo package >repo/app
+    ln -s app repo/index
+    save_stage built
+    echo partial >repo/incomplete
+    if ISO_RESUME=false restore_stage built; then exit 1; fi
+    if key=other restore_stage built; then exit 1; fi
+    test -e repo/incomplete
+    restore_stage built
+    test ! -e repo/incomplete
+    test "$(cat repo/index)" = package
+    save_stage indexed
+    ln -sfn other checkpoint/indexed/index
+    if restore_stage indexed; then exit 1; fi
+    touch checkpoint/built/extra
+    if restore_stage built; then exit 1; fi
+    rm checkpoint/built/extra
+    echo broken >checkpoint/built/app
+    if restore_stage built; then exit 1; fi
+    """
+    run(tmp_path, f'source "{ISO}/checkpoints.sh"\n' + command)
