@@ -1,0 +1,12 @@
+#!/usr/bin/ash
+
+prepare_snapshot_fstab() {
+    [ "$(findmnt -n -o FSTYPE --mountpoint "$1")" = overlay ] || return 0
+    # OverlayFS rejects the Btrfs options systemd-remount-fs reads from fstab.
+    # Only the in-memory upper layer receives this edit.
+    sed -i -E '/^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+\/[[:space:]]+btrfs[[:space:]]/d' "$1/etc/fstab"
+}
+
+run_latehook() {
+    prepare_snapshot_fstab /sysroot
+}
