@@ -3,19 +3,30 @@
 # bundle of the dotfiles (all release tags) and the package repo of the newest
 # release (build-repo.sh), so an install needs no network at all. The installed
 # system updates from the normal mirrors afterwards.
-# Usage: build.sh <dotfiles git repo> [--dev]
+# Usage: build.sh <dotfiles git repo> [--dev] [--resume]
 #   --dev  adds this user's SSH public key for root, and the Wi-Fi profiles in
 #          ~/.config/dotfiles/dev-wifi/, to drive a test machine; never use it
 #          for an ISO that leaves this desk.
 set -euo pipefail
 
-source_repo="$(readlink -f "${1:?usage: build.sh <dotfiles git repo> [--dev]}")"
+source_repo="$(readlink -f "${1:?usage: build.sh <dotfiles git repo> [--dev] [--resume]}")"
 dev=false
-[[ ${2:-} == --dev ]] && dev=true
+shift
+export ISO_RESUME=false
+for option in "$@"; do
+    case "$option" in
+        --dev) dev=true ;;
+        --resume) ISO_RESUME=true ;;
+        *) echo "Unknown option: $option" >&2; exit 2 ;;
+    esac
+done
 installer="$(dirname "$(dirname "$(readlink -f "$0")")")"
 # Not /tmp: it is RAM on Arch, and a build needs several GiB.
 work="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/iso"
 profile="$work/profile"
+mkdir -p "$work"
+exec 9>"$work/build.lock"
+flock -n 9 || { echo "Another ISO build is running" >&2; exit 1; }
 
 release="$(git -C "$source_repo" tag -l '[0-9]*' --sort=-v:refname | sed -n 1p)"
 if [[ -z $release ]]; then
@@ -24,6 +35,11 @@ if [[ -z $release ]]; then
 fi
 
 # The manifests of the release the installer will install, not of the working tree.
+ISO_RESUME_KEY="$({
+    git -C "$source_repo" rev-parse "$release^{commit}"
+    sha256sum "$installer"/iso/{build-repo,build-in-chroot,sources,checkpoints}.sh
+} | sha256sum)"
+export ISO_RESUME_KEY
 rm -rf "$work/release"
 mkdir -p "$work/release"
 git -C "$source_repo" archive "$release" | tar -x -C "$work/release"

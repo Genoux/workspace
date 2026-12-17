@@ -181,7 +181,18 @@ index_repo() {
     echo "$(find "$repo_dir" -name '*.pkg.tar.zst' | wc -l) packages, $(du -sh "$repo_dir" | cut -f1)"
 }
 
-prepare_sources
-build_in_chroot
+checkpoint="$repo_dir.checkpoint"
+key=${ISO_RESUME_KEY:-}
+source "$here/checkpoints.sh"
+if restore_stage indexed; then
+    exit 0
+elif ! restore_stage built; then
+    rm -rf "$checkpoint"
+    prepare_sources
+    build_in_chroot
+    save_stage built
+fi
+rm -rf "$checkpoint/indexed" "$checkpoint/indexed.sha"
 download_official
 index_repo
+save_stage indexed
