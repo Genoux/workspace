@@ -20,6 +20,16 @@ Singleton {
     property bool checkFailed: false
     property var lastUpdate: null
     property var status: null
+    property bool firstCheckDone: false
+    property bool starting: false
+    property bool installing: false
+    property int missedPolls: 0
+    property string step: ""
+    property string updateError: ""
+    readonly property bool updating: starting || installing
+    readonly property bool busy: checking || updating
+    readonly property var stage: /^(\d+)\/(\d+) (.+)$/.exec(step)
+    readonly property real progress: stage ? Math.min(1, Number(stage[1]) / Number(stage[2])) : 0
 
     readonly property bool refreshing: statusProcess.running
     readonly property string statusPlaceholder: refreshing ? "…" : "Unavailable"
@@ -35,13 +45,44 @@ Singleton {
             statusProcess.running = true
     }
 
-    function checkNow() {
-        if (!checkProcess.running)
-            checkProcess.running = true
+    function checkNow(firstOnline = false) {
+        if (busy)
+            return
+        checkProcess.firstOnline = firstOnline
+        checkProcess.running = true
     }
 
     function update() {
-        ShellActions.run("system-update")
+        if (busy)
+            return
+        updateError = ""
+        step = ""
+        missedPolls = 0
+        starting = true
+        startProcess.running = true
+    }
+
+    function refreshProgress() {
+        if (!unitProcess.running && !starting)
+            unitProcess.running = true
+    }
+
+    function readUnit(output) {
+        missedPolls = 0
+        const state = /^ActiveState=(.*)$/m.exec(output)?.[1]
+        const message = /^StatusText=(.*)$/m.exec(output)?.[1] ?? ""
+        const wasInstalling = installing
+        installing = ["activating", "active", "deactivating"].includes(state)
+        step = installing ? message : ""
+        if (state === "failed")
+            updateError = message || "Update stopped. See ~/.local/state/dotfiles/update.log"
+        else if (state)
+            updateError = ""
+        if (wasInstalling && !installing) {
+            checkFile.reload()
+            updateFile.reload()
+            refreshStatus()
+        }
     }
 
     function parse(text) {
@@ -69,6 +110,7 @@ Singleton {
     }
 
     FileView {
+        id: updateFile
         path: `${root.stateDir}/update.json`
         watchChanges: true
         printErrors: false
@@ -88,13 +130,56 @@ Singleton {
     Process {
         id: checkProcess
 
-        command: ["env", root.dotfiles, "check"]
+        property bool firstOnline: false
+        command: ["env", root.dotfiles, "check"].concat(firstOnline ? ["--first-online"] : [])
         onExited: exitCode => {
-            if (exitCode === 0)
+            if (firstOnline)
+                root.firstCheckDone = exitCode === 0
+            if (exitCode === 0 || (firstOnline && exitCode === 75))
                 checkFile.reload()
             else
                 root.checkFailed = true
             root.refreshStatus()
+        }
+    }
+
+    Process {
+        id: startProcess
+        command: ["env", ShellActions.dotfilesBin + "system-update"]
+        onExited: exitCode => {
+            root.starting = false
+            if (exitCode !== 0) {
+                root.updateError = "Could not start the update service. Try again."
+                return
+            }
+            root.installing = true
+            root.refreshProgress()
+        }
+    }
+
+    Timer {
+        interval: 1000
+        running: root.installing
+        repeat: true
+        onTriggered: root.refreshProgress()
+    }
+
+    Process {
+        id: unitProcess
+        command: ["systemctl", "--user", "show", "dotfiles-update.service", "--property=ActiveState,StatusText"]
+        stdout: StdioCollector { id: unitOutput }
+        onExited: exitCode => {
+            if (root.starting)
+                return
+            if (exitCode === 0) {
+                root.readUnit(unitOutput.text)
+            } else if (root.installing) {
+                root.step = "Waiting for the update service…"
+                if (++root.missedPolls >= 5) {
+                    root.installing = false
+                    root.updateError = "Lost contact with the update service. It may still be running."
+                }
+            }
         }
     }
 }

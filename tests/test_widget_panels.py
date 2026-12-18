@@ -131,6 +131,42 @@ mv "$state/check.new" "$state/check.json"
     assert "Update states passed" in output, output
 
 
+def test_graphical_update_lifecycle(tmp_path):
+    tools = tmp_path / ".local/share/dotfiles/bin"
+    tools.mkdir(parents=True)
+    state = tmp_path / ".local/state/dotfiles"
+    state.mkdir(parents=True)
+    (state / "check.json").write_text(json.dumps({
+        "current": "2026.01.01.1", "latest": "2026.01.02.1",
+        "release_available": True, "packages_pending": 0,
+        "release_notes": "2026.01.02.1\n- fix(audio): restore output",
+    }))
+    (tools / "dotfiles").write_text("""#!/bin/sh
+case "$1" in
+    check) echo "$*" >> "$HOME/checked" ;;
+    status) echo '{"version":"2026.01.01.1"}' ;;
+esac
+""")
+    (tools / "dotfiles").chmod(0o755)
+    shutil.copy(SHELL.parent / "bin/system-update", tools)
+    stub(tmp_path, "systemctl", """
+case "$*" in
+    "--user start dotfiles-update.service")
+        echo started >> "$HOME/calls"
+        ;;
+    "--user show dotfiles-update.service"*)
+        echo ActiveState=active
+        echo 'StatusText=4/12 Packages'
+        ;;
+    *) exit 1 ;;
+esac
+""")
+    output = run_panel(tmp_path, "update_lifecycle.qml")
+    assert "Update lifecycle passed" in output, output
+    assert (tmp_path / "calls").read_text() == "started\n"
+    assert (tmp_path / "checked").read_text() == "check --first-online\n"
+
+
 def stub(tmp_path, name, script):
     path = tmp_path / "bin" / name
     path.parent.mkdir(exist_ok=True)

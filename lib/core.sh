@@ -13,6 +13,8 @@ export DOTFILES_PATH DOTFILES_STATE DOTFILES_CONFIG DOTFILES_LINK DOTFILES_RELEA
 log_info() { printf '%s\n' "$*" >&2; }
 log_warn() { printf 'warning: %s\n' "$*" >&2; }
 die() {
+    # shellcheck disable=SC2034 # read by dotfiles-update's EXIT trap
+    DOTFILES_ERROR=$*
     printf 'error: %s\n' "$*" >&2
     exit 1
 }
@@ -35,7 +37,9 @@ acquire_lock() {
 # not `sudo -v`: under verifypw=all, -v prompts even with NOPASSWD rules.
 acquire_sudo() {
     [[ -n ${DOTFILES_SUDO_KEEPALIVE:-} ]] && return 0
-    sudo true || die "sudo is required"
+    local -a sudo_args=()
+    [[ ${WORKSPACE_GRAPHICAL_UPDATE:-} != 1 ]] || sudo_args+=(-A)
+    sudo "${sudo_args[@]}" true || die "Administrator authentication failed or was cancelled"
     local owner=$$
     # Its own stdio: holding the caller's stdout would keep any reader of the
     # command's output (a pipe, the shell panel) waiting after it exits. It also

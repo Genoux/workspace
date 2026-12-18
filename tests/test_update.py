@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[1]
 
 STUBS = {
     # sudo runs the command as the test user; `sudo -n true` keeps the keepalive happy.
-    "sudo": '#!/bin/sh\n[ "$1" = "-n" ] && shift\nexec "$@"\n',
+    "sudo": '#!/bin/sh\ncase "$1" in -A|-n) shift;; esac\nexec "$@"\n',
     # Only "old-tool" counts as installed, so it is the one dropped package found.
     # -T reports every target missing; only "old-tool" counts as installed for -Q.
     "pacman": '#!/bin/sh\necho "pacman $*" >> "$HOME/calls"\nif [ "$1" = "-T" ]; then shift; printf "%s\\n" "$@"; exit 127; fi\n[ "$1" = "-Q" ] && [ "$2" != "old-tool" ] && exit 1\nexit 0\n',
@@ -162,6 +162,25 @@ def test_first_online_retries_and_includes_skipped_releases(system, tmp_path):
     assert system.check_updates("--first-online") == ("", state)
     assert len((system.home / "notifications").read_text().splitlines()) == 1
     assert system.check_updates()[1]["latest"] == "2026.01.04.1"
+
+
+def test_graphical_update_reports_progress_across_checkout_and_auth_failure(system, tmp_path):
+    notify = tmp_path / "stubs/systemd-notify"
+    notify.write_text('#!/bin/sh\necho "$1" >> "$HOME/progress"\n')
+    notify.chmod(0o755)
+    sudo = tmp_path / "stubs/sudo"
+    sudo.write_text('#!/bin/sh\n[ "$1" != -A ] || exit 1\nexit 2\n')
+    env = {"WORKSPACE_GRAPHICAL_UPDATE": "1"}
+    progress = system.home / "progress"
+    assert system.update(check=False, extra_env=env).returncode != 0
+    assert "authentication failed" in progress.read_text()
+    progress.write_text("")
+    sudo.write_text(STUBS["sudo"])
+    system.release("2026.01.02.1")
+    system.update(extra_env=env)
+    lines = progress.read_text().splitlines()
+    assert [line.split()[0] for line in lines] == [f"--status={i}/12" for i in range(1, 13)]
+    assert "Done: 2026.01.02.1" in lines[-1]
 
 
 def test_check_reports_unreachable_sources_and_recovers(system, tmp_path):
