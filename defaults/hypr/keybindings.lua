@@ -132,7 +132,7 @@ hl.bind(mainMod .. " + SHIFT + F10", hl.dsp.exec_cmd(paths.shellQuote(paths.scri
 hl.bind(mainMod .. " + CTRL + F10", hl.dsp.exec_cmd(paths.shellQuote(paths.scripts.systemScreenrecord) .. " fullscreen"))
 hl.bind(mainMod .. " + CTRL + SHIFT + F10", hl.dsp.exec_cmd(paths.shellQuote(paths.scripts.systemScreenrecord) .. " fullscreen audio"))
 
-hl.bind("SUPER + SHIFT + c", hl.dsp.exec_cmd(terminal .. " -e claude"))
+hl.bind("SUPER + SHIFT + c", hl.dsp.exec_cmd(terminal .. " -e system-ai claude open"))
 hl.bind("SUPER + grave", hl.dsp.exec_cmd("quickshell ipc call overview toggle"))
 hl.bind("SUPER + k", hl.dsp.window.kill())
 hl.bind("SUPER + SHIFT + p", hl.dsp.exec_cmd("hyprpicker -a"))
@@ -141,5 +141,6 @@ hl.bind(mainMod .. " + p", hl.dsp.window.pin())
 -- Noted: toggle the running panel straight over its socket (~2 ms); start it
 -- only if it is not running yet (autostart normally has it waiting hidden).
 local notedToggle = [[printf toggle | nc -NU "$XDG_RUNTIME_DIR/noted.sock" 2>/dev/null || ]]
-  .. launchApp .. os.getenv("HOME") .. "/.local/bin/noted"
+  .. [[if test -x "$HOME/.local/bin/noted"; then ]] .. launchApp
+  .. [["$HOME/.local/bin/noted"; else notify-send "Noted" "Install Noted to use this shortcut."; fi]]
 hl.bind(mainMod .. " + z", hl.dsp.exec_cmd(notedToggle))

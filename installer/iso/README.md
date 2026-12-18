@@ -2,14 +2,29 @@
 
 From the repository root on Arch Linux, run `installer/iso/build.sh "$PWD"`.
 The build uses the latest numeric release tag for the installed workspace and
-the current checkout for the installer. It needs sudo, ArchISO, an authenticated
-GitHub CLI for the custom repositories, and network access. Verification uses
+the current checkout for the installer. It needs sudo, ArchISO and network access.
+An authenticated GitHub CLI is needed only when the release lists GitHub
+repositories in `packages/custom.package`. Verification uses
 xorriso, squashfs-tools, QEMU for x86-64 and the edk2 OVMF firmware. KVM is preferred.
 
 A successful build prints the path to the ISO. The image and its SHA-256
 sidecar are under `$XDG_CACHE_HOME/dotfiles/iso/out` (default
 `~/.cache/dotfiles/iso/out`). The optional `--dev` flag embeds local access
 credentials. Keep development images private.
+
+Release images use `workspace-<release>-x86_64.iso`. Test third-party app
+changes by installing their packages in a disposable VM booted from the
+standard image. Keep app test builds out of the ISO repository.
+
+The ISO builder uses each listed GitHub package's upstream recipe. The
+installer preinstalls those packages offline. Publish fixes and update the
+recipe in the app's repository. With GitHub CLI signed in, `dotfiles update`
+checks those recipes even on the same Workspace release. No ISO rebuild is
+needed to deliver an app update.
+
+Removing a repository from the manifest leaves existing installations alone.
+If a user uninstalls a previously built app, automatic updates respect that
+choice. An explicit `dotfiles custom` reinstalls listed apps.
 
 ## Retrying a failed build
 
@@ -44,8 +59,8 @@ from the repository root with the ISO path in `image`, run
 installer/iso/verify.sh "$image" --release 2026.12.13.2 "$PWD"
 ```
 
-The date in the filename is the build date. The installed version comes from
-the Git bundle. The check compares the bundled tree with the specified local
+The filename includes the Workspace release tag from the Git bundle.
+The installer includes pinned Oh My Zsh and plugin sources for offline use. The check compares the bundled tree with the specified local
 tag, checks for a single commit and tag, and rejects the development image's
 SSH and Wi-Fi setup. It reads the live filesystem without mounting it.
 The checksum detects changes since it was written. It cannot authenticate an
@@ -168,3 +183,12 @@ upgrade followed by a successful retry, and both snapshot recovery tests.
 Repeat those checks on the actual candidate. Include a physical laptop pass
 and investigate any data loss, lock failure, failed boot or broken recovery
 before recommending the image for everyday use.
+
+## Remote access
+
+At the final confirmation, choose **Install with SSH (keys only)** to start
+OpenSSH on the installed machine at boot. Unattended installations use
+`SSH=keys` for the same option. The default `Install` leaves the server off.
+The SSH option disables root, password and keyboard-interactive login. Add
+your own public key to `~/.ssh/authorized_keys` locally after signing in.
+Standard images contain no authorized keys and leave the live USB closed.

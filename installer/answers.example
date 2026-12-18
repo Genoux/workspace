@@ -12,3 +12,5 @@ LOCALE=en_US.UTF-8
 # Full-disk encryption with PASSWORD (yes or no).
 ENCRYPT=yes
 DOTFILES_SOURCE=https://github.com/Genoux/workspace.git
+# off or keys. Only the installed OS listens. Add your public key after login.
+SSH=off

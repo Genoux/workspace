@@ -70,3 +70,17 @@ def test_rescan_prompts_for_the_selected_disk_before_accepting_it(tmp_path):
     """)
     assert "No installation disk" in display
     assert "Model: sample" in display
+
+
+@pytest.mark.parametrize("choice,expected", [("install", "off"), ("ssh", "keys")])
+def test_ssh_requires_a_deliberate_install_choice(tmp_path, choice, expected):
+    run_screen(tmp_path, f"""
+        answers=([LOCALE]=en_US.UTF-8 [KEYMAP]=us [DISK]=/dev/vda [ENCRYPT]=yes
+            [USERNAME]=tester [PASSWORD]=test [HOSTNAME]=test [TIMEZONE]=UTC [FULLNAME]=Tester)
+        disk_field() {{ echo "test disk"; }}
+        machine_role() {{ echo laptop; }}
+        choose() {{ cat >display; echo {choice}; }}
+        screen_summary
+        answers_file >result
+        grep -qx 'SSH={expected}' result
+    """)

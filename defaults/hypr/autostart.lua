@@ -18,13 +18,12 @@ local startupCommands = {
   -- `dotfiles update` builds the plugins, which a fresh install has not run.
   "test -d /var/cache/hyprpm/$USER && hyprpm reload -n",
   "gsettings set org.gnome.desktop.wm.preferences button-layout ':'",
-  "xdg-settings set default-web-browser firefox.desktop",
   "system-wallpaper --if-missing",
   "system-bluetooth-reconnect",
   "wl-paste -p --watch wl-copy -pc",
   "system-clipboard watch",
   -- Noted waits hidden so SUPER+Z opens it instantly.
-  "app2unit -- " .. os.getenv("HOME") .. "/.local/bin/noted --hidden",
+  [[test -x "$HOME/.local/bin/noted" && app2unit -- "$HOME/.local/bin/noted" --hidden]],
 }
 
 hl.on("hyprland.start", function()

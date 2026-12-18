@@ -42,4 +42,6 @@ google-chrome
 zen-browser-bin
 cursor-bin
 gitkraken
-stably-orca-bin
+herdr-app-bin
+# The app treats its local terminal server as optional. Bundle it for offline use.
+herdr-core-bin

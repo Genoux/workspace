@@ -1,19 +1,8 @@
-# ZSH Plugin List
-# Format: plugin-name:repository-url
-# Load order matters:
-#   - zsh-completions must be first
-#   - zsh-syntax-highlighting must be last
-
-# Must be first — extends completion definitions before compinit
-zsh-completions:https://github.com/zsh-users/zsh-completions.git
-
-# Core functionality
-zsh-autosuggestions:https://github.com/zsh-users/zsh-autosuggestions.git
-zsh-history-substring-search:https://github.com/zsh-users/zsh-history-substring-search.git
-
-# Additional useful plugins
-you-should-use:https://github.com/MichaelAquilina/zsh-you-should-use.git
-zsh-bat:https://github.com/fdellwing/zsh-bat.git
-
-# Must be last — breaks other plugins if loaded earlier
-zsh-syntax-highlighting:https://github.com/zsh-users/zsh-syntax-highlighting.git
+# name:repository#offline-commit. Keep the framework first and highlighting last.
+ohmyzsh:https://github.com/ohmyzsh/ohmyzsh.git#2dee1cb94f5221de0bc13f4f3fa3680d58207f9e
+zsh-completions:https://github.com/zsh-users/zsh-completions.git#b5956035a7307e7e0a87a2f2937ad9c715cca72e
+zsh-autosuggestions:https://github.com/zsh-users/zsh-autosuggestions.git#85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
+zsh-history-substring-search:https://github.com/zsh-users/zsh-history-substring-search.git#a0bdb0d47dbaba31dba2db7af8c48a5d9c74049a
+you-should-use:https://github.com/MichaelAquilina/zsh-you-should-use.git#5f3d129864ee4505043d88c3486224f1d75b692e
+zsh-bat:https://github.com/fdellwing/zsh-bat.git#467337613c1c220c0d01d69b19d2892935f43e9f
+zsh-syntax-highlighting:https://github.com/zsh-users/zsh-syntax-highlighting.git#e6683f20e5c38d3e5447f45845d04ddda75d0f23
