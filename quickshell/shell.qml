@@ -18,6 +18,10 @@ import qs.services as Services
 import qs.wallpaper
 
 ShellRoot {
+    Services.FirstUpdateCheck {
+        online: Services.Network.isOnline
+    }
+
     IpcHandler {
         target: "clipboard"
 

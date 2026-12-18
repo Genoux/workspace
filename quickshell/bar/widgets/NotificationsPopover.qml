@@ -351,10 +351,10 @@ PopoverPanel {
                             anchors.rightMargin: StylePopover.contentPaddingH - root.fillInset
                             anchors.verticalCenter: parent.verticalCenter
                             active: true
-                            text: "Update"
+                            text: "Review"
                             onClicked: {
-                                Services.NotificationCenter.runSystemUpdate()
-                                root.collapseRequested()
+                                Services.NotificationCenter.clearSystemUpdate()
+                                Services.ShellLayout.requestPage("updates")
                             }
                         }
                     }

@@ -1,0 +1,3 @@
+#!/bin/bash
+exec /usr/bin/yad --entry --hide-text --title="Workspace update" \
+    --text="Enter your password to install system updates." --width=360 --center

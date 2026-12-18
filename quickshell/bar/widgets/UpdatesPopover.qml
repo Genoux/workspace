@@ -5,9 +5,6 @@ import qs.components
 import qs.config
 import qs.services as Services
 
-// The dotfiles system at a glance: whether it is current, then version, health
-// and backups. Every action hands off to the `dotfiles` engine; long ones open
-// a terminal.
 PopoverPanel {
     id: root
 
@@ -18,12 +15,21 @@ PopoverPanel {
 
     readonly property var service: Services.Updates
     readonly property var status: service.status
-    readonly property string version: status?.version ?? service.lastUpdate?.version ?? ""
+    readonly property string version: service.check?.current || status?.version || service.lastUpdate?.version || ""
     readonly property int textInset: StylePopover.contentPaddingH
+    readonly property bool retry: service.updateError.length > 0
+    readonly property string notes: service.releaseAvailable && !service.updating
+        ? (service.check.release_notes || "").trim().replace(/^- (?:\w+)(?:\(([^)]+)\))?!?: (.+)$/gm,
+            (_, scope, subject) => "• " + (scope ? scope + " · " : "") + subject)
+        : ""
 
     readonly property string headline: {
+        if (service.updating)
+            return service.stage ? `Updating · Step ${service.stage[1]} of ${service.stage[2]}` : "Starting update…"
         if (service.checking)
             return "Checking for updates…"
+        if (retry)
+            return "Update stopped"
         if (service.checkFailed)
             return "Check failed"
         if (!service.check)
@@ -34,14 +40,18 @@ PopoverPanel {
     }
 
     readonly property string detail: {
+        if (service.updating)
+            return service.stage?.[3] ?? service.step
+        if (retry)
+            return service.updateError
         if (!service.updateAvailable)
             return version ? `Version ${version}` : ""
         const parts = []
         if (service.releaseAvailable)
-            parts.push(`${service.check.latest} is out`)
+            parts.push(version ? `${version} → ${service.check.latest}` : service.check.latest)
         if (service.packagesPending > 0)
             parts.push(`${service.packagesPending} package update${service.packagesPending === 1 ? "" : "s"}`)
-        return parts.join(" · ")
+        return parts.join("\n")
     }
 
     readonly property var rows: {
@@ -70,8 +80,10 @@ PopoverPanel {
     }
 
     onDisplayingChanged: {
-        if (displaying)
+        if (displaying) {
             service.refreshStatus()
+            service.refreshProgress()
+        }
     }
 
     Item {
@@ -91,7 +103,7 @@ PopoverPanel {
                 Layout.fillWidth: true
                 title: "Updates"
                 FilledButton {
-                    visible: root.service.updateAvailable
+                    visible: root.service.updateAvailable && !root.service.updating
                     enabled: !root.service.checking
                     text: "Check again"
                     onClicked: root.service.checkNow()
@@ -113,7 +125,7 @@ PopoverPanel {
                     Text {
                         Layout.fillWidth: true
                         text: root.headline
-                        color: root.service.updateAvailable ? Colors.base0D : Colors.base07
+                        color: root.retry ? Colors.base08 : root.service.updateAvailable ? Colors.base0D : Colors.base07
                         font.family: StyleTokens.fontSans
                         font.pixelSize: StylePopover.rowTitleSize
                         font.weight: Font.Medium
@@ -124,6 +136,7 @@ PopoverPanel {
                         Layout.fillWidth: true
                         visible: text.length > 0
                         text: root.detail
+                        textFormat: Text.PlainText
                         color: Colors.base04
                         font.family: StyleTokens.fontSans
                         font.pixelSize: StylePopover.rowDetailSize
@@ -132,17 +145,86 @@ PopoverPanel {
                 }
 
                 FilledButton {
-                    text: root.service.updateAvailable ? "Update" : "Check"
-                    Accessible.name: root.service.updateAvailable ? "Update now" : "Check for updates"
-                    enabled: !root.service.checking
+                    visible: !root.service.updating
+                    text: root.retry ? "Retry" : root.service.updateAvailable ? "Update" : "Check"
+                    Accessible.name: root.retry ? "Retry update" : root.service.updateAvailable ? "Update now" : "Check for updates"
+                    enabled: !root.service.busy
                     onClicked: {
-                        if (!root.service.updateAvailable) {
+                        if (!root.service.updateAvailable && !root.retry) {
                             root.service.checkNow()
                             return
                         }
                         root.service.update()
-                        root.collapseRequested()
                     }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: root.textInset
+                Layout.rightMargin: root.textInset
+                Layout.bottomMargin: StyleTokens.space16
+                visible: root.service.updating
+                implicitHeight: StylePopover.forecastBarHeight
+                radius: height / 2
+                color: StyleTokens.alphaLight
+
+                Rectangle {
+                    height: parent.height
+                    width: parent.width * root.service.progress
+                    radius: parent.radius
+                    color: Colors.base0D
+                    Behavior on width { NumberAnimation { duration: 180 } }
+                }
+            }
+
+            Text {
+                Layout.leftMargin: root.textInset
+                Layout.bottomMargin: StyleTokens.space6
+                visible: root.notes.length > 0
+                text: "What’s new"
+                color: Colors.base07
+                font.family: StyleTokens.fontSans
+                font.pixelSize: StylePopover.rowTitleSize
+                font.weight: Font.Medium
+            }
+
+            Flickable {
+                id: notesView
+                Layout.fillWidth: true
+                Layout.leftMargin: root.textInset
+                Layout.rightMargin: root.textInset
+                Layout.bottomMargin: StyleTokens.space16
+                Layout.preferredHeight: Math.min(contentHeight, StylePopover.listMaxHeight / 2)
+                visible: root.notes.length > 0
+                clip: true
+                contentWidth: width
+                contentHeight: changes.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.VerticalFlick
+
+                Text {
+                    id: changes
+                    width: notesView.width - StyleTokens.space12
+                    text: root.notes
+                    onTextChanged: notesView.contentY = 0
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: Colors.base05
+                    font.family: StyleTokens.fontSans
+                    font.pixelSize: StylePopover.rowDetailSize
+                    lineHeight: 1.25
+                }
+
+                Rectangle {
+                    parent: notesView
+                    visible: notesView.visibleArea.heightRatio < 1
+                    anchors.right: parent.right
+                    y: notesView.visibleArea.yPosition * parent.height
+                    width: StyleTokens.space4
+                    height: notesView.visibleArea.heightRatio * parent.height
+                    radius: width / 2
+                    color: Colors.base04
                 }
             }
 

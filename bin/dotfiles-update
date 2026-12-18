@@ -18,7 +18,18 @@ usage() {
     die "usage: dotfiles update [--on-battery]"
 }
 
-step() { printf '\n==> %s\n' "$*" >&2; }
+update_status() {
+    [[ ${WORKSPACE_GRAPHICAL_UPDATE:-} == 1 ]] || return 0
+    systemd-notify --status="$*" || true
+}
+
+step() {
+    printf '\n==> %s\n' "$1" >&2
+    UPDATE_STEP=$1
+    UPDATE_INDEX=$((${UPDATE_INDEX:-0} + 1))
+    export UPDATE_INDEX
+    update_status "$UPDATE_INDEX/12 ${2:-$1}"
+}
 
 root_free_kib() { df -Pk / | awk 'NR == 2 { print $4 }'; }
 
@@ -116,14 +127,14 @@ stage_prepare() {
     exec > >(tee -a "$UPDATE_LOG") 2>&1
     acquire_lock
 
-    step "Preflight"
-    acquire_sudo
+    step "Preflight" "Checking power, permissions and disk space"
     $on_battery || check_power
+    acquire_sudo
     check_mirror
     check_disk
-    step "Snapshot"
+    step "Snapshot" "Preparing a system snapshot"
     prepare_snapshot
-    step "Moving to the newest version"
+    step "Moving to the newest version" "Fetching the latest Workspace release"
     move_checkout "$checkout"
     exec "$DOTFILES_LINK/bin/dotfiles-update" --apply
 }
@@ -188,7 +199,7 @@ report_dropped_packages() {
     mapfile -t dropped < <(dropped_packages)
     ((${#dropped[@]})) || return 0
     log_warn "no longer in any manifest, still installed: ${dropped[*]}"
-    if [[ -t 0 ]] && read -r -p "Remove them with pacman -Rns? [y/N] " answer && [[ $answer == [yY] ]]; then
+    if [[ -t 0 && ${WORKSPACE_GRAPHICAL_UPDATE:-} != 1 ]] && read -r -p "Remove them with pacman -Rns? [y/N] " answer && [[ $answer == [yY] ]]; then
         sudo pacman -Rns --noconfirm "${dropped[@]}" || log_warn "removal failed; nothing else changed"
     fi
 }
@@ -228,26 +239,26 @@ stage_apply() {
     local post
     acquire_lock
     acquire_sudo
-    step "Packages"
+    step "Packages" "Installing package updates"
     sync_packages
     warn_if_reboot_pending
-    step "Custom apps"
+    step "Custom apps" "Updating installed apps"
     if ! "$DOTFILES_PATH/bin/dotfiles-custom" --update; then
         AUR_WARNING="${AUR_WARNING:+$AUR_WARNING; }some custom apps failed to build; retried on the next update"
     fi
     report_dropped_packages
     record_managed_packages
-    step "Plugins"
+    step "Plugins" "Updating plugins"
     "$DOTFILES_PATH/bin/dotfiles-plugins"
-    step "System"
+    step "System" "Applying system settings"
     "$DOTFILES_PATH/bin/dotfiles-system"
-    step "Theme"
+    step "Theme" "Applying the desktop theme"
     "$DOTFILES_PATH/bin/dotfiles-theme"
-    step "Configs"
+    step "Configs" "Updating configuration files"
     "$DOTFILES_PATH/bin/dotfiles-apply"
-    step "Migrations"
+    step "Migrations" "Applying release changes"
     "$DOTFILES_PATH/bin/dotfiles-migrate"
-    step "Reload"
+    step "Reload" "Reloading the desktop and checking for updates"
     reload_session
     if [[ -n ${DOTFILES_PRE_SNAPSHOT:-} ]]; then
         if post="$(snapshot post "$DOTFILES_PRE_SNAPSHOT")" && [[ $post =~ ^[1-9][0-9]*$ ]]; then
@@ -269,6 +280,7 @@ on_failure() {
     local status=$?
     release_sudo
     ((status == 0)) && return
+    update_status "${DOTFILES_ERROR:-Stopped during ${UPDATE_STEP:-startup}. See ~/.local/state/dotfiles/update.log}"
     printf '\nerror: update stopped (exit %s); later steps did not run.\n' "$status" >&2
     if [[ -n ${DOTFILES_PRE_SNAPSHOT:-} ]]; then
         printf 'Pre-update root snapshot #%s. Boot it from Limine for recovery if listed. A separate /home is unchanged.\n' "$DOTFILES_PRE_SNAPSHOT" >&2

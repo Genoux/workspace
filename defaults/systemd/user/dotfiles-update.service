@@ -1,0 +1,12 @@
+[Unit]
+Description=Install Workspace and package updates
+
+[Service]
+Type=exec
+NotifyAccess=all
+Environment=SHELL=/bin/bash
+Environment=WORKSPACE_GRAPHICAL_UPDATE=1
+Environment=GIT_TERMINAL_PROMPT=0
+Environment=SUDO_ASKPASS=%h/.local/share/dotfiles/lib/update-askpass
+# A private PTY keeps sudo's per-terminal ticket valid across package helpers.
+ExecStart=/usr/bin/script -qec 'exec "$$HOME/.local/share/dotfiles/bin/dotfiles" update' /dev/null

@@ -105,13 +105,6 @@ Singleton {
         remove([entry])
     }
 
-    // The card has no notification action to wait on: `dotfiles check` exits
-    // right after sending it, so the button launches the update itself.
-    function runSystemUpdate() {
-        clearSystemUpdate()
-        ShellActions.run("system-update")
-    }
-
     function clearSystemUpdate() {
         if (systemUpdate)
             remove([systemUpdate])
