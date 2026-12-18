@@ -8,7 +8,7 @@ Item {
 
     required property var agent
     property bool fresh: false
-    readonly property bool local: agent.provider === "ollama"
+    readonly property bool local: agent.provider === "ollama" || !!agent.directChat
     readonly property bool unverified: agent.online && !local && agent.access?.[agent.provider] === "unknown"
     readonly property var suggestions: local ? [
         { icon: "utilities-terminal-symbolic", prompt: "Explain a shell command" },
@@ -57,6 +57,7 @@ Item {
                     if (root.agent.problem) return root.agent.problem
                     if (!root.agent.online) return "Reconnect to start a conversation."
                     if (root.unverified) return "Couldn’t verify access to " + root.agent.providers[root.agent.provider] + "."
+                    if (root.agent.directChat) return "Recent messages are sent to " + root.agent.providers[root.agent.provider] + "."
                     if (root.local) return "Local chat · " + root.agent.modelName
                     return ""
                 }

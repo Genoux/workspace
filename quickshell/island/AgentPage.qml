@@ -10,7 +10,7 @@ Item {
     property bool active: false
     property bool picking: false
     property bool confirmingClear: false
-    readonly property bool showPicker: agent.online && agent.selectable && (picking || agent.needsSetup)
+    readonly property bool showPicker: !agent.online || (agent.directChat ? picking : agent.selectable && (picking || agent.needsSetup))
     Connections {
         target: root.agent
         function onClearingChanged() {
@@ -80,21 +80,21 @@ Item {
 
         PopoverHeader {
             width: parent.width
-            title: !root.showPicker ? "Agent"
+            title: !root.showPicker ? (root.agent.directChat ? root.providerName : "Agent")
                 : providers.editing ? root.agent.providers[providers.editing] + " model" : "Providers"
 
             Row {
                 spacing: StyleTokens.space8
 
                 FilledButton {
-                    visible: root.showPicker && !providers.editing && root.agent.needsSetup
+                    visible: !root.agent.online || (root.showPicker && !providers.editing && root.agent.needsSetup)
                     enabled: !root.agent.checking
-                    text: root.agent.checking ? "Checking…" : "Refresh"
-                    onClicked: root.agent.refresh()
+                    text: !root.agent.online ? "Reconnect" : root.agent.checking ? "Checking…" : "Refresh"
+                    onClicked: root.agent.connect()
                 }
 
                 FilledButton {
-                    visible: root.showPicker && (!!providers.editing || !root.agent.needsSetup)
+                    visible: root.agent.online && root.showPicker && (!!providers.editing || !root.agent.needsSetup)
                     text: providers.editing ? "Cancel" : "Done"
                     onClicked: {
                         if (providers.editing)
@@ -117,7 +117,7 @@ Item {
                 }
 
                 HeaderIconButton {
-                    visible: !root.showPicker && root.agent.selectable
+                    visible: !root.showPicker && (root.agent.selectable || root.agent.directChat)
                     enabled: !root.agent.working && !root.agent.switching && !root.confirmingClear
                     iconSource: Qt.resolvedUrl("../assets/providers/" + root.agent.provider + ".svg")
                     Accessible.name: root.providerName + ", change provider or model"
@@ -228,7 +228,7 @@ Item {
             agent: root.agent
             fresh: newChatNotice.running
             onSuggested: prompt => root.suggested(prompt)
-            onSignInRequested: providers.signIn(root.agent.provider)
+            onSignInRequested: providers.launch(root.agent.provider, "login")
         }
     }
 }
