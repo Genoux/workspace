@@ -43,7 +43,7 @@ aur="$(yay -Qua 2>"$state")" || {
     aur=""
 }
 # yay -Qua also lists names that dotfiles-update excludes from AUR upgrades.
-aur="$(awk 'FILENAME != "-" { owned[$1] = 1; next } !($1 in owned)' <(custom_packages) - <<<"$aur")"
+aur="$(awk 'FILENAME != "-" { owned[$1] = 1; next } !($1 in owned)' <(aur_exclusions) - <<<"$aur")"
 packages="$(printf '%s\n' "$arch" "$aur" | awk 'NF { n++ } END { print n+0 }')"
 if [[ -n $warning ]]; then
     warning="Could not check $warning"

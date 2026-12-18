@@ -4,8 +4,6 @@
 source "$(dirname "$(readlink -f "$0")")/../lib/core.sh"
 # shellcheck source=../lib/packages.sh
 source "$DOTFILES_PATH/lib/packages.sh"
-# shellcheck source=../lib/custom-recipe.sh
-source "$DOTFILES_PATH/lib/custom-recipe.sh"
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/custom"
 built="$DOTFILES_STATE/custom-built"
@@ -48,10 +46,22 @@ build_pkgbuild() {
 }
 
 build_repo() {
-    local repo="$1" recipe_dir recipe_revision
+    local repo="$1" revision
     fetch_repo "$repo" || return 1
-    prepare_custom_recipe "$repo" "$cache/$repo" "$cache/.recipes/$repo" || return 1
-    build_pkgbuild "$repo" "$recipe_dir" "$recipe_revision" "${repo##*/}"
+    revision="$(git -C "$cache/$repo" rev-parse HEAD)" || return 1
+    build_pkgbuild "$repo" "$cache/$repo" "$revision" "${repo##*/}"
+}
+
+requested_repos() {
+    local repo
+    while IFS= read -r repo; do
+        # A successful build followed by removal is a user choice. An explicit
+        # `dotfiles custom` can still reinstall the package.
+        if [[ ${1:-} == --update && -n $(built_revision "$repo") ]] && ! pacman -Q "${repo##*/}" &>/dev/null; then
+            continue
+        fi
+        printf '%s\n' "$repo"
+    done < <(manifest_entries "$PACKAGES_DIR/custom.package")
 }
 
 missing_repos() {
@@ -88,7 +98,7 @@ build_rebuild() {
 }
 
 mapfile -t owned < <(owned_pkgbuilds)
-mapfile -t repos < <(manifest_entries "$PACKAGES_DIR/custom.package")
+mapfile -t repos < <(requested_repos "${1:-}")
 mapfile -t rebuilds < <(rebuild_entries)
 ((${#owned[@]} + ${#repos[@]} + ${#rebuilds[@]})) || exit 0
 

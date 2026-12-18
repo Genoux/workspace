@@ -196,6 +196,49 @@ def test_aur_upgrades_never_touch_custom_packages(system):
     assert yay_calls and all("--ignore flow" in call for call in yay_calls)
 
 
+def test_app_update_does_not_require_a_workspace_release(system, tmp_path):
+    stubs = tmp_path / "stubs"
+    (stubs / "gh").write_text('#!/bin/sh\ntest "$1 $2" = "auth status"\n')
+    checkout = system.home / ".cache/dotfiles/custom/owner/flow"
+    (checkout / ".git").mkdir(parents=True)
+    (checkout / "PKGBUILD").write_text("pkgver=2\n")
+    record = system.home / ".local/state/dotfiles/custom-built"
+    record.write_text("owner/flow previous\n")
+    git_stub = stubs / "git"
+    git_stub.write_text("""#!/bin/sh
+if [ "$2" = "$HOME/.cache/dotfiles/custom/owner/flow" ]; then
+    case "$3" in
+        pull) exit 0 ;;
+        rev-parse) echo updated; exit 0 ;;
+    esac
+fi
+exec /usr/bin/git "$@"
+""")
+    git_stub.chmod(0o755)
+    pacman = stubs / "pacman"
+    pacman.write_text('#!/bin/sh\n[ "$1 $2" = "-Q flow" ] && exit 0\n' + STUBS["pacman"])
+
+    version = described(system.clone)
+    system.update()
+    system.update()
+    assert described(system.clone) == version
+    assert record.read_text() == "owner/flow updated\n"
+    assert system.calls().count("makepkg flow") == 1
+
+
+def test_retired_custom_app_is_left_installed_without_aur_takeover(system, tmp_path):
+    record = system.home / ".local/state/dotfiles/custom-built"
+    record.write_text("owner/old-tool abc123\nrebuild/base 1.0\n")
+    system.release("2026.01.02.1", lambda source: (source / "packages/custom.package").write_text(""))
+    system.update()
+    calls = system.calls()
+    upgrades = [call for call in calls if call.startswith("yay ") and " -S" in call]
+    assert upgrades and all("--ignore old-tool" in call for call in upgrades)
+    assert not any(call.startswith(("makepkg ", "pacman -R")) for call in calls)
+    (tmp_path / "stubs/yay").write_text("#!/bin/sh\necho 'old-tool 1 -> 2'\n")
+    assert system.check_updates()[1]["packages_pending"] == 0
+
+
 def test_check_excludes_aur_names_managed_by_workspace(system, tmp_path):
     owned = system.clone / "packages/pkgbuilds/wl-screenrec"
     owned.mkdir(parents=True)

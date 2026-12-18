@@ -6,54 +6,48 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 
-def test_offhand_upgrade_rebuilds_once_and_leaves_github_checkout_clean(tmp_path):
-    previous = "3d6b45fb29215574b4c7ea44fe973695aa11b01b"
-    original = "pkgver=0.8.1\nsha256sums=('a9bc82316f1fae8893ae3de3c1adc79670f59536215b7ffc9a66d205000fcee2')\n"
+def test_custom_app_uses_upstream_recipe_and_respects_removal(tmp_path):
     shutil.copytree(REPO / "lib", tmp_path / "lib")
     tools = tmp_path / "bin"
     tools.mkdir()
     shutil.copy(REPO / "bin/dotfiles-custom", tools)
     packages = tmp_path / "packages"
     packages.mkdir()
-    (packages / "custom.package").write_text("Genoux/offhand\n")
-    checkout = tmp_path / ".cache/dotfiles/custom/Genoux/offhand"
+    (packages / "custom.package").write_text("owner/editor\n")
+    checkout = tmp_path / ".cache/dotfiles/custom/owner/editor"
     (checkout / ".git").mkdir(parents=True)
-    (checkout / "PKGBUILD").write_text(original)
-    (checkout / "offhand.install").write_text("install script\n")
+    recipe = checkout / "PKGBUILD"
+    recipe.write_text("pkgver=1.2.3\nsha256sums=('upstream')\n")
     record = tmp_path / ".local/state/dotfiles/custom-built"
     record.parent.mkdir(parents=True)
-    record.write_text(f"Genoux/offhand {previous}\n")
+    record.write_text("owner/editor previous\n")
     for name, body in {
         "gh": 'test "$1 $2" = "auth status"',
-        "pacman": 'test "$1 $2" = "-Q offhand"',
-        "git": '''case "$3" in
-            pull) exit 0 ;;
-            rev-parse) echo "$REVISION" ;;
-            show) cat "$2/${4#HEAD:}" ;;
-            *) exit 1 ;;
-        esac''',
-        "makepkg": 'test -s offhand.install && cat PKGBUILD >> "$HOME/builds"',
+        "pacman": 'test "$1 $2" = "-Q editor" && test -f "$HOME/installed"',
+        "git": 'case "$3" in pull) echo pull >> "$HOME/pulls";; rev-parse) echo "$REVISION";; *) exit 1;; esac',
+        "makepkg": 'cat PKGBUILD >> "$HOME/builds"; touch "$HOME/installed"',
     }.items():
         path = tools / name
         path.write_text("#!/bin/sh\n" + body + "\n")
         path.chmod(0o755)
 
-    def update(revision):
+    def run(revision, *args):
         env = {"HOME": str(tmp_path), "PATH": f"{tools}:/usr/bin", "REVISION": revision,
                "DOTFILES_SUDO_KEEPALIVE": "test"}
-        subprocess.run([tools / "dotfiles-custom"], env=env, check=True)
+        subprocess.run([tools / "dotfiles-custom", *args], env=env, check=True)
 
-    update(previous)
-    update(previous)
-    assert (checkout / "PKGBUILD").read_text() == original
-    corrected = (tmp_path / "builds").read_text()
-    assert corrected.count("pkgver=0.9.1") == 1
-    assert "6c3d6de55c5c52c3fcbb9cd99f6a32a2568b596227c5ee7d0a853682e7e6c39f" in corrected
-    assert record.read_text() == f"Genoux/offhand {previous} offhand-0.9.1\n"
-    (checkout / "PKGBUILD").write_text("pkgver=0.9.2\n")
-    update("new-revision")
-    assert (tmp_path / "builds").read_text() == corrected + "pkgver=0.9.2\n"
-    assert record.read_text() == "Genoux/offhand new-revision\n"
+    run("new", "--update")
+    assert not (tmp_path / "pulls").exists()
+    assert not (tmp_path / "builds").exists()
+    assert record.read_text() == "owner/editor previous\n"
+    run("new")
+    run("new", "--update")
+    assert (tmp_path / "builds").read_text() == recipe.read_text()
+    assert record.read_text() == "owner/editor new\n"
+    recipe.write_text("pkgver=2.0.0\n")
+    run("next", "--update")
+    assert (tmp_path / "builds").read_text().endswith("pkgver=2.0.0\n")
+    assert record.read_text() == "owner/editor next\n"
 
 
 def pending_swaps(tmp_path, installed):

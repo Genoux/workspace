@@ -16,6 +16,33 @@ def run(tmp_path, script, success=True):
     assert (result.returncode == 0) == success, result.stderr
 
 
+def test_empty_custom_manifest_needs_no_github_access(tmp_path):
+    run(tmp_path, 'gh() { touch contacted; exit 1; }; prepare_custom_repos custom </dev/null >built')
+    assert not (tmp_path / "contacted").exists()
+    assert (tmp_path / "built").read_text() == ""
+
+
+def test_iso_uses_public_recipe_unchanged_and_records_its_revision(tmp_path):
+    recipe = "pkgver=1.2.3\nsha256sums=('upstream')\n"
+    (tmp_path / "PKGBUILD").write_text(recipe)
+    command = """
+    gh() {
+        case "$2" in
+            view) echo "$private" ;;
+            clone) mkdir -p "$4"; cp PKGBUILD "$4/" ;;
+            *) exit 1 ;;
+        esac
+    }
+    git() { [[ "$*" == "-C custom/editor rev-parse HEAD" ]] && echo revision; }
+    echo owner/editor | prepare_custom_repos custom >built
+    """
+    run(tmp_path, "private=true;" + command, success=False)
+    assert not (tmp_path / "custom").exists()
+    run(tmp_path, "private=false;" + command)
+    assert (tmp_path / "custom/editor/PKGBUILD").read_text() == recipe
+    assert (tmp_path / "built").read_text() == "owner/editor revision\n"
+
+
 def icons(tmp_path):
     digest = hashlib.sha256(b"icons").hexdigest()
     recipe = tmp_path / "recipe"
@@ -208,3 +235,26 @@ def test_release_payload_checks_the_embedded_tree_installer_and_dev_files(tmp_pa
     verify("tree")
     git("bundle", "create", bundle, "HEAD", "--tags")
     verify("history")
+
+
+def test_zsh_payload_uses_only_pinned_trees(tmp_path):
+    pin = "a" * 40
+    manifest = tmp_path / "plugins"
+    manifest.write_text(f"ohmyzsh:https://github.com/example/core.git#{pin}\n"
+                        f"demo:https://github.com/example/demo.git#{pin}\n")
+    run(tmp_path, """
+git() {
+    case " $* " in
+        *" archive "*) touch oh-my-zsh.sh demo.plugin.zsh; tar -cf - oh-my-zsh.sh demo.plugin.zsh ;;
+        *" fetch "*) exit 1 ;;
+    esac
+}
+prepare_zsh plugins cache payload
+""")
+    assert (tmp_path / "payload/oh-my-zsh.sh").exists()
+    assert (tmp_path / "payload/custom/plugins/demo/demo.plugin.zsh").exists()
+    for bad in ("demo:https://github.com/example/demo.git#HEAD",
+                "../escape:https://github.com/example/demo.git#" + pin,
+                "demo:file:///home/user/private#" + pin):
+        manifest.write_text(bad + "\n")
+        run(tmp_path, 'git() { return 0; }; prepare_zsh plugins cache payload', success=False)
