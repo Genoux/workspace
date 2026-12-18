@@ -19,6 +19,7 @@ Item {
 
     Connections {
         target: root.agent
+        function onOnlineChanged() { root.editing = "" }
         function onLocalModelsChanged() {
             if (root.editing === "ollama" && !root.agent.localModels.length)
                 root.editing = ""
@@ -34,12 +35,9 @@ Item {
         field.selectAll()
     }
 
-    function signIn(name) {
-        const commands = { claude: ["claude", "auth", "login"], codex: ["codex", "login"], gemini: ["gemini"] }
-        if (commands[name]) {
-            ShellActions.run(["ghostty", "--wait-after-command=true", "-e"].concat(commands[name]))
-            collapseRequested()
-        }
+    function launch(name, mode) {
+        ShellActions.run(["ghostty", "--wait-after-command=true", "-e", ShellActions.dotfilesBin + "system-ai", name, mode])
+        collapseRequested()
     }
 
     Column {
@@ -50,8 +48,18 @@ Item {
         width: parent.width - x * 2
         spacing: StyleTokens.space4
 
+        Text {
+            width: parent.width
+            visible: root.agent.standalone
+            text: "Choose a provider to chat here. Sign in opens its terminal and asks before installing. Switching providers clears this chat."
+            wrapMode: Text.Wrap
+            font.family: StyleTokens.fontSans
+            font.pixelSize: StylePopover.rowDetailSize
+            color: Colors.base04
+        }
+
         Repeater {
-            model: Object.keys(root.agent.providers)
+            model: Object.keys(root.agent.providers).filter(name => !root.agent.standalone || name !== "ollama")
 
             Rectangle {
                 id: row
@@ -59,10 +67,11 @@ Item {
                 required property string modelData
                 readonly property string label: root.agent.providers[modelData]
                 readonly property string access: root.agent.access?.[modelData] ?? "unknown"
-                readonly property bool current: modelData === root.agent.provider
+                readonly property bool current: root.agent.online && modelData === root.agent.provider
                 readonly property bool login: access === "signedOut" || access === "mismatch"
-                readonly property bool missing: access === "unavailable" || (modelData === "ollama" && !root.agent.localModels.length)
-                readonly property bool unknown: access === "unknown" && modelData !== "ollama"
+                readonly property bool install: access === "unavailable" && modelData !== "ollama"
+                readonly property bool missing: modelData === "ollama" && (access === "unavailable" || !root.agent.localModels.length)
+                readonly property bool unknown: !root.agent.standalone && access === "unknown" && modelData !== "ollama"
                 readonly property bool busy: root.agent.checking || root.agent.switching || root.agent.working
 
                 visible: root.editing === ""
@@ -84,10 +93,12 @@ Item {
                     accent: row.login ? Colors.base08 : row.unknown ? Colors.base0A
                         : row.current && !row.missing ? Colors.base0B : Colors.base04
                     detail: {
+                        if (root.agent.standalone) return row.current ? "Selected" : "Chat here"
+                        if (row.install) return "Not installed"
                         if (root.agent.checking) return "Checking access…"
                         if (row.access === "noModels") return "No local models"
                         if (row.access === "offline") return "Server offline"
-                        if (row.missing) return row.modelData === "ollama" ? "No models found" : "Not installed"
+                        if (row.missing) return "No models found"
                         if (row.access === "mismatch") return "Account mismatch"
                         if (row.login) return "Signed out"
                         if (row.unknown) return "Access unverified"
@@ -106,8 +117,11 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     Accessible.name: row.label
                     onClicked: {
-                        if (row.login)
-                            root.signIn(row.modelData)
+                        if (root.agent.standalone) {
+                            root.agent.selectProvider(row.modelData, "")
+                            root.closeRequested()
+                        } else if (row.login || row.install)
+                            root.launch(row.modelData, "login")
                         else if (row.modelData === "ollama")
                             root.editModel(row.modelData)
                         else if (row.current)
@@ -126,7 +140,7 @@ Item {
                     visible: !row.missing && !root.agent.checking
 
                     ThemedIcon {
-                        visible: !row.current && !row.login && !row.unknown
+                        visible: !root.agent.standalone && !row.current && !row.login && !row.unknown && !row.install
                         anchors.verticalCenter: parent.verticalCenter
                         source: IconRegistry.shellIcon("chevron-right")
                         size: StyleControl.iconSizeSm
@@ -134,14 +148,14 @@ Item {
                     }
 
                     FilledButton {
-                        visible: row.login || row.unknown
+                        visible: root.agent.standalone || row.install || row.login || row.unknown
                         enabled: !row.busy
-                        text: row.access === "mismatch" ? "Switch account" : "Sign in"
-                        onClicked: root.signIn(row.modelData)
+                        text: row.install ? "Install" : row.access === "mismatch" ? "Switch account" : "Sign in"
+                        onClicked: root.launch(row.modelData, "login")
                     }
 
                     FilledButton {
-                        visible: row.current && !row.login
+                        visible: !root.agent.standalone && row.current && !row.login && !row.install
                         text: "Model"
                         enabled: !row.busy
                         onClicked: root.editModel(row.modelData)

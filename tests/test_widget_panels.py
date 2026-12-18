@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 
 import pytest
@@ -84,7 +85,10 @@ cat > "$HOME/copied"''',
 
 @pytest.mark.parametrize("scale", ["1", "1.25", "2"])
 def test_panel_geometry(tmp_path, scale):
-    output = run_panel(tmp_path, "panel_geometry.qml", scale)
+    with socket.socket(socket.AF_UNIX) as agent:
+        agent.bind(str(tmp_path / "machine-agent.sock"))
+        agent.listen()
+        output = run_panel(tmp_path, "panel_geometry.qml", scale)
     assert "Panel geometry passed" in output, output
 
 
@@ -282,3 +286,19 @@ def test_battery_warnings_require_a_valid_discharging_battery(tmp_path):
     output = run_panel(tmp_path, "battery_states.qml", prepare=mock_battery)
     assert "Battery states passed" in output, output
     assert (tmp_path / "warnings").read_text().splitlines() == ["normal", "critical", "critical"]
+
+
+def test_agent_offers_provider_sign_in_without_local_service(tmp_path):
+    output = run_panel(tmp_path, "agent_states.qml")
+    assert "Standalone providers available" in output, output
+
+
+def test_agent_chat_without_service(tmp_path):
+    helper = tmp_path / ".local/share/dotfiles/bin/system-ai"
+    helper.parent.mkdir(parents=True)
+    helper.write_text('#!/bin/bash\n[ "$*" = "codex chat" ] || exit 2\ncat >> "$HOME/prompts"\necho "test reply"\n')
+    helper.chmod(0o755)
+    output = run_panel(tmp_path, "agent_chat.qml")
+    assert "Provider chat passed" in output, output
+    prompts = (tmp_path / "prompts").read_text()
+    assert "test reply" in prompts and "second question" in prompts

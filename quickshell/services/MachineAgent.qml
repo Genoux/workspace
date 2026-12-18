@@ -16,7 +16,9 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property bool online: socket.connected
+    readonly property bool standalone: !socket.connected
+    property bool directChat: false
+    readonly property bool online: socket.connected || directChat
     property bool working: false
     property string provider: "claude"
     property string modelName: ""
@@ -31,17 +33,22 @@ Singleton {
     property bool resumable: false
     property bool clearing: false
     property string clearProblem: ""
-    readonly property bool canClear: online && supportsClear && !working && !live && !switching && !checking
+    readonly property bool canClear: online && (supportsClear || directChat) && !working && !live && !switching && !checking
         && !needsSetup && (turns.count > 0 || resumable)
     property string problem: ""
     readonly property bool needsSetup: ["signedOut", "mismatch", "unavailable"].includes(access?.[provider])
         || (provider === "ollama" && !!access && !localModels.includes(modelName))
-    readonly property bool canSend: online && !switching && !clearing && !choosing && !needsSetup && !checking && (!working || provider === "claude")
+    readonly property bool canSend: online && !switching && !clearing && !choosing && !needsSetup && !checking && (!working || (!standalone && provider === "claude"))
     readonly property var providers: ({ claude: "Claude", codex: "Codex", gemini: "Gemini", ollama: "Ollama" })
 
     function clearSession() {
         if (!canClear || clearing)
             return
+        if (directChat) {
+            replay([], Date.now())
+            problem = ""
+            return
+        }
         clearing = true
         clearProblem = ""
         send({ type: "clear", provider, model: modelName })
@@ -55,6 +62,14 @@ Singleton {
     }
 
     function selectProvider(name, model) {
+        if (standalone && !working && ["claude", "codex", "gemini"].includes(name)) {
+            if (name !== provider)
+                replay([], Date.now())
+            provider = name
+            directChat = true
+            problem = ""
+            return
+        }
         if (!selectable || !online || working || clearing || switching || checking || (name === "ollama" && !localModels.includes(model)))
             return
         switching = true
@@ -95,6 +110,8 @@ Singleton {
     property var queued: null
 
     function connect() {
+        if (directChat)
+            return
         if (!socket.connected)
             socket.connected = true
         else
@@ -106,13 +123,21 @@ Singleton {
         if (!trimmed || !canSend)
             return false
 
+        if (directChat) {
+            direct.start(trimmed)
+            return true
+        }
         send({ type: "prompt", id: uuid(), text: trimmed })
         return true
     }
 
     function interrupt() {
-        if (working)
+        if (working && directChat) {
+            direct.stopped = true
+            direct.signal(15)
+        } else if (working) {
             send({ type: "interrupt" })
+        }
     }
 
     function send(message) {
@@ -315,6 +340,49 @@ Singleton {
         }
     }
 
+    Process {
+        id: direct
+
+        property bool stopped: false
+        property string input: ""
+        stdout: StdioCollector { id: reply }
+        stderr: StdioCollector {}
+
+        function start(prompt) {
+            let context = ""
+            for (let i = root.turns.count - 1; i >= 0; --i) {
+                const turn = root.turns.get(i)
+                if (turn.outcome !== "done")
+                    continue
+                const pair = "User: " + turn.prompt + "\nAssistant: " + turn.reply + "\n"
+                if (pair.length + context.length > 16000)
+                    break
+                context = pair + context
+            }
+            input = context + "User: " + prompt + "\n"
+            root.working = true
+            root.startTurn(prompt, Date.now())
+            stopped = false
+            command = [Quickshell.env("HOME") + "/.local/share/dotfiles/bin/system-ai", root.provider, "chat"]
+            stdinEnabled = true
+            running = true
+        }
+
+        onStarted: {
+            write(input)
+            stdinEnabled = false
+            input = ""
+        }
+        onExited: code => {
+            root.working = false
+            const ok = !stopped && code === 0 && !!reply.text.trim()
+            root.liveReply = ok ? reply.text.trim() : ""
+            const error = code === 127 ? "Client missing. Choose Sign in to install it."
+                : "No reply. Check the connection or sign in from the provider menu."
+            root.finishTurn({ok, stopped, error: ok || stopped ? "" : error}, Date.now())
+        }
+    }
+
     Socket {
         id: socket
 
@@ -331,7 +399,11 @@ Singleton {
             }
         }
         onConnectedChanged: {
-            if (!connected) {
+            if (connected && root.directChat) {
+                connected = false
+                return
+            }
+            if (!connected && !root.directChat) {
                 root.working = false
                 root.checking = false
                 root.selectable = false

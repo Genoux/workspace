@@ -40,6 +40,7 @@ ShellRoot {
         markdown: ""
         Component.onCompleted: {
             const agent = Services.MachineAgent
+            agent.connect()
             agent.provider = "codex"
             const intro = "I’ll check for failures."
             const detail = "**One recent failure** — the script was missing."

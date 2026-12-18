@@ -1,0 +1,38 @@
+#!/bin/bash
+# summary: Open an optional AI client or its own sign-in flow
+set -euo pipefail
+
+provider=${1:-}
+mode=${2:-open}
+case $provider in
+    claude) package=@anthropic-ai/claude-code; login=(auth login) ;;
+    codex) package=@openai/codex; login=(login) ;;
+    gemini) package=@google/gemini-cli; login=() ;;
+    *) echo "Choose claude, codex or gemini." >&2; exit 2 ;;
+esac
+[[ $mode == login || $mode == open || $mode == chat ]] || exit 2
+
+export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$HOME/.local/share/pnpm:$PATH"
+if [[ $mode == chat ]]; then
+    type -P "$provider" >/dev/null || exit 127
+    work="${XDG_CACHE_HOME:-$HOME/.cache}/workspace/ai"
+    mkdir -p "$work"
+    cd "$work"
+    case $provider in
+        claude) exec claude -p --tools "" --no-session-persistence --output-format text ;;
+        codex) exec codex exec --skip-git-repo-check --ephemeral --sandbox read-only --ignore-user-config - ;;
+        gemini) exec gemini --approval-mode plan --prompt "Answer the user's last message." ;;
+    esac
+fi
+
+if ! type -P "$provider" >/dev/null; then
+    printf 'Install %s in ~/.local with npm for this account? [y/N] ' "$package"
+    read -r answer || exit 0
+    [[ $answer == [yY] || $answer == [yY][eE][sS] ]] || exit 0
+    npm install --global --prefix "$HOME/.local" "$package"
+fi
+
+if [[ $mode == login ]]; then
+    exec "$provider" "${login[@]}"
+fi
+exec "$provider"
