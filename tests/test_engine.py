@@ -334,3 +334,18 @@ def test_every_command_in_bin_is_executable():
     # the shell panel); system-update shipped that way once.
     not_executable = [path.name for path in (REPO / "bin").iterdir() if not os.access(path, os.X_OK)]
     assert not_executable == []
+
+
+@pytest.mark.skipif(not shutil.which("systemctl"), reason="needs systemd")
+def test_apply_enables_units_before_first_login(engine):
+    (engine.home.parent / "stubs/systemctl").unlink()
+    (engine.root / "links.conf").write_text(".local/share/systemd/user defaults/systemd/user\n")
+    shutil.copytree(REPO / "defaults/systemd/user", engine.root / "defaults/systemd/user")
+    shutil.copy(REPO / "units.conf", engine.root)
+    engine("dev", str(engine.root))
+    engine("apply")
+    wants = engine.home / ".config/systemd/user"
+    for target, unit in (("timers", "dotfiles-check.timer"), ("default", "bluetooth-auto-switch.service")):
+        link = wants / f"{target}.target.wants" / unit
+        assert link.resolve(strict=True) == engine.root / "defaults/systemd/user" / unit
+    assert engine("apply").stderr == ""

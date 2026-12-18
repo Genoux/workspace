@@ -75,12 +75,14 @@ apply_seeds() {
 # that list it in FEATURES.
 enable_units() {
     local unit feature
-    systemctl --user daemon-reload 2>/dev/null || return 0
+    local -a ctl=(systemctl --user)
+    # In the installer chroot there is no user manager. Write the wants links offline.
+    systemctl --user daemon-reload 2>/dev/null || ctl+=(--root=/ --no-reload)
     while read -r unit feature; do
         [[ -z $unit || $unit == \#* ]] && continue
         [[ -z $feature ]] || host_has_feature "$feature" || continue
-        systemctl --user is-enabled --quiet "$unit" 2>/dev/null && continue
-        if systemctl --user enable "$unit" 2>/dev/null; then
+        "${ctl[@]}" is-enabled --quiet "$unit" 2>/dev/null && continue
+        if "${ctl[@]}" enable "$unit" 2>/dev/null; then
             log_info "enabled $unit"
         else
             report_conflict "could not enable $unit"

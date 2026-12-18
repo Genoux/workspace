@@ -18,14 +18,16 @@ sync_repo() {
 
 sync_zsh() {
     local line name url
-    # A plain clone, not the upstream installer: that one rewrites ~/.zshrc.
-    sync_repo https://github.com/ohmyzsh/ohmyzsh.git "$ohmyzsh"
     while IFS= read -r line; do
         line="${line%%#*}"
         [[ $line == *:* ]] || continue
         name="${line%%:*}"
         url="${line#*:}"
-        sync_repo "${url// /}" "$ohmyzsh/custom/plugins/${name// /}"
+        if [[ $name == ohmyzsh ]]; then
+            sync_repo "$url" "$ohmyzsh"
+        else
+            sync_repo "$url" "$ohmyzsh/custom/plugins/$name"
+        fi
     done <"$DOTFILES_PATH/packages/zsh-plugins.package"
 }
 

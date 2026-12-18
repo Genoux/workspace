@@ -691,8 +691,12 @@ screen_summary() {
     notes=("${body[@]}" "")
     body=()
     local choice
-    choice="$(printf '%s\n' "Install:install" "Go back:back" | choose "Continue")" || return 1
-    [[ $choice == install ]]
+    choice="$(printf '%s\n' "Install:install" "Install with SSH (keys only):ssh" "Go back:back" | choose "Continue")" || return 1
+    case $choice in
+        install) answers[SSH]=off ;;
+        ssh) answers[SSH]=keys ;;
+        *) return 1 ;;
+    esac
 }
 
 # The installer's steps as the user sees them, in order; install.sh's own step
@@ -766,6 +770,7 @@ answers_file() {
     for key in LOCALE KEYMAP DISK ENCRYPT USERNAME PASSWORD HOSTNAME TIMEZONE; do
         printf '%s=%s\n' "$key" "${answers[$key]}"
     done
+    printf 'SSH=%s\n' "${answers[SSH]:-off}"
     printf 'CONFIRM_WIPE=%s\nROLE=%s\n' "${answers[DISK]}" "$(machine_role)"
     printf 'DOTFILES_SOURCE=/root/dotfiles.bundle\nDOTFILES_ORIGIN=https://github.com/Genoux/workspace.git\n'
 }

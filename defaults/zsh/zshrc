@@ -39,6 +39,10 @@ export PNPM_HOME=~/.local/share/pnpm BUN_INSTALL=~/.bun
 fpath=(~/.local/share/zsh/site-functions(N) $fpath)
 
 export ZSH=~/.oh-my-zsh
+if [[ ! -f $ZSH/oh-my-zsh.sh && -f ~/.local/share/workspace-zsh/oh-my-zsh.sh ]]; then
+    ZSH=~/.local/share/workspace-zsh
+    zstyle ':omz:update' mode disabled
+fi
 ZSH_THEME=""
 plugins=(
     git

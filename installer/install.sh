@@ -39,6 +39,7 @@ TIMEZONE="$(answer TIMEZONE UTC)"
 KEYMAP="$(answer KEYMAP us)"
 LOCALE="$(answer LOCALE en_US.UTF-8)"
 ENCRYPT="$(answer ENCRYPT yes)"
+SSH="$(answer SSH off)"
 DOTFILES_SOURCE="$(answer DOTFILES_SOURCE)"
 DOTFILES_ORIGIN="$(answer DOTFILES_ORIGIN "$DOTFILES_SOURCE")"
 EXTRA_PACKAGES="$(answer EXTRA_PACKAGES "")"
@@ -67,6 +68,7 @@ preflight() {
     [[ $USERNAME =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid user name: $USERNAME"
     [[ -f /usr/share/zoneinfo/$TIMEZONE ]] || die "unknown time zone: $TIMEZONE"
     [[ $ROLE == laptop || $ROLE == workstation ]] || die "ROLE must be laptop or workstation"
+    [[ $SSH == off || $SSH == keys ]] || die "SSH must be off or keys"
     release_previous_attempt
     findmnt -rno SOURCE | grep -q "^$DISK" && die "$DISK has mounted partitions; unmount them first"
     [[ -f /opt/workspace-repo/workspace.db ]] || die "no package repo on this ISO; build it with installer/iso/build.sh"
@@ -263,12 +265,17 @@ install_dotfiles() {
     mkdir -p "$home/.cache/dotfiles"
     cp /opt/workspace-sources/MacTahoe-gtk-theme-*.tar.gz "$home/.cache/dotfiles/"
 
+    if grep -q workspace-zsh "$release/defaults/zsh/zshrc"; then
+        cp -a /opt/workspace-sources/zsh "$home/.local/share/workspace-zsh"
+    fi
     HOME="$home" USER="$USERNAME" "$release/bin/dotfiles-system" --root "$target"
     arch-chroot "$target" chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
     local bin="/home/$USERNAME/.local/share/dotfiles/bin"
     # The chroot has no session bus; a private one lets gsettings write the
     # desktop settings now instead of at the first login.
     as_user dbus-run-session "$bin/dotfiles" apply
+    # shellcheck disable=SC2016 # The positional parameter belongs to bash in the chroot.
+    as_user bash -c 'source "$1/lib/core.sh"; source "$1/lib/packages.sh"; record_managed_packages' bash "${bin%/bin}"
     as_user "$bin/dotfiles-theme"
     # The first wallpaper and its theme exist before the first login: the
     # terminal and the shell read the generated colors the moment they start.
@@ -320,6 +327,19 @@ install_bootloader() {
     [[ -z $entry ]] || efibootmgr --quiet --bootnext "$entry"
 }
 
+configure_ssh() {
+    [[ $SSH == keys ]] || return 0
+    install -d -m 755 "$target/etc/ssh/sshd_config.d"
+    cat >"$target/etc/ssh/sshd_config.d/00-workspace.conf" <<'CONFIG'
+PermitRootLogin no
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+CONFIG
+    arch-chroot "$target" systemctl enable sshd.service
+}
+
 # Only a --dev ISO carries a key for root (build.sh): the installed system then
 # accepts the same key for the user over SSH, so a test VM can be driven
 # without its screen. A release ISO has no key and skips this.
@@ -342,6 +362,7 @@ main() {
     configure_system
     install_prebuilt
     install_dotfiles
+    configure_ssh
     authorize_dev_key
     build_initramfs
     install_bootloader
