@@ -88,6 +88,17 @@ install_mode() {
     fi
 }
 
+# The ISO's tag points to a flattened commit. Moving it to the upstream
+# commit would leave the installed HEAD unnamed after the first check.
+fetch_releases() {
+    local checkout=$1 installed
+    local -a refs=('refs/tags/*:refs/tags/*')
+    if installed="$(git -C "$checkout" describe --tags --exact-match --match '[0-9]*' 2>/dev/null)"; then
+        refs+=("^refs/tags/$installed")
+    fi
+    GIT_TERMINAL_PROMPT=0 git -C "$checkout" fetch --quiet --no-tags --force origin "${refs[@]}"
+}
+
 # Reads KEY=value files; the last occurrence wins. Prints nothing when the key
 # or the file is absent.
 conf_value() {

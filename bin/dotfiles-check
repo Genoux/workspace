@@ -8,20 +8,44 @@ source "$DOTFILES_PATH/lib/packages.sh"
 notify=false
 case ${1:-} in
 --notify) notify=true ;;
+--first-online)
+    [[ $(install_mode) == managed && ! -e $DOTFILES_STATE/first-check ]] || exit 0
+    notify=true
+    ;;
 "") ;;
-*) die "usage: dotfiles check [--notify]" ;;
+*) die "usage: dotfiles check [--notify|--first-online]" ;;
 esac
+
+# ISO bundles contain a synthetic commit, so walking HEAD..latest would
+# include the whole project history. Each annotated tag carries its own notes.
+release_notes() {
+    local tag body notes=""
+    while read -r tag; do
+        [[ $tag != "$current" ]] || break
+        body="$(git -C "$checkout" tag -l "$tag" --format='%(contents:body)')"
+        [[ -n $body ]] || continue
+        notes+="$tag"$'\n'"$body"$'\n\n'
+        if ((${#notes} > 12000)); then
+            printf '%s…' "${notes:0:12000}"
+            return
+        fi
+    done < <(git -C "$checkout" tag -l '[0-9]*' --sort=-v:refname | head -20)
+    printf '%s' "$notes"
+}
 
 checkout="$(active_path)" || die "$DOTFILES_LINK is missing"
 current="$(git -C "$checkout" describe --tags --always 2>/dev/null || echo unknown)"
 latest="$current"
 warning=""
+notes=""
 if [[ $(install_mode) == managed ]]; then
-    git -C "$checkout" fetch --quiet --tags --force origin 2>/dev/null || warning="Workspace"
+    fetch_releases "$checkout" 2>/dev/null || warning="Workspace"
     latest="$(git -C "$checkout" tag -l '[0-9]*' --sort=-v:refname | sed -n 1p)"
     if [[ -z $latest ]]; then
         warning="Workspace"
         latest="$current"
+    elif [[ $latest != "$current" ]]; then
+        notes="$(release_notes)"
     fi
 elif git -C "$checkout" rev-parse --abbrev-ref '@{upstream}' &>/dev/null; then
     git -C "$checkout" fetch --quiet 2>/dev/null || warning="Workspace"
@@ -30,6 +54,8 @@ elif git -C "$checkout" rev-parse --abbrev-ref '@{upstream}' &>/dev/null; then
 fi
 
 mkdir -p "$DOTFILES_STATE"
+workspace_ok=true
+[[ $warning != Workspace ]] || workspace_ok=false
 state="$(mktemp "$DOTFILES_STATE/check.json.XXXXXX")"
 trap 'rm -f "$state"' EXIT
 
@@ -52,11 +78,15 @@ fi
 
 previous_latest="$(jq -r '.latest // empty' "$DOTFILES_STATE/check.json" 2>/dev/null || true)"
 jq -n --arg current "$current" --arg latest "$latest" --argjson packages "$packages" \
-    --arg warning "$warning" \
+    --arg warning "$warning" --arg notes "$notes" \
     '{checked_at: (now | todate), current: $current, latest: $latest,
+      release_notes: $notes,
       release_available: ($current != $latest), packages_pending: $packages,
       warning: (if $warning == "" then null else $warning end)}' >"$state"
 mv "$state" "$DOTFILES_STATE/check.json"
+if $workspace_ok && [[ ! -e $DOTFILES_STATE/first-check ]]; then
+    touch "$DOTFILES_STATE/first-check"
+fi
 
 if [[ $current != "$latest" ]]; then
     echo "update available: $current -> $latest ($packages package update(s))"
@@ -70,4 +100,7 @@ elif ((packages > 0)); then
     echo "$packages package update(s) pending"
 else
     echo "up to date: $current"
+fi
+if [[ ${1:-} == --first-online ]] && ! $workspace_ok; then
+    exit 75
 fi
