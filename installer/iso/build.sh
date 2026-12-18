@@ -38,7 +38,6 @@ fi
 ISO_RESUME_KEY="$({
     git -C "$source_repo" rev-parse "$release^{commit}"
     sha256sum "$installer"/iso/{build-repo,build-in-chroot,sources,checkpoints}.sh
-    sha256sum "$installer/../lib/custom-recipe.sh"
 } | sha256sum)"
 export ISO_RESUME_KEY
 rm -rf "$work/release"
@@ -97,6 +96,10 @@ mkdir -p "$profile/airootfs/opt"
 cp -al "$work/repo" "$profile/airootfs/opt/workspace-repo"
 mkdir -p "$profile/airootfs/opt/workspace-sources"
 cp "$theme_archive" "$profile/airootfs/opt/workspace-sources/"
+source "$installer/iso/sources.sh"
+if grep -q workspace-zsh "$work/release/defaults/zsh/zshrc"; then
+    prepare_zsh "$work/release/packages/zsh-plugins.package" "$work/zsh.git" "$profile/airootfs/opt/workspace-sources/zsh"
+fi
 # One commit holding the release's tree, not the repository: its history has
 # the maintainer's email on every commit and credentials that were committed
 # and later removed. The updater only checks out tags, so an installed copy
@@ -113,7 +116,7 @@ bash "$installer/iso/bundle.sh" "$flat" "$release" "$profile/airootfs/root/dotfi
 
 # The label's $(date …) stays literal: profiledef.sh evaluates it at build time.
 # shellcheck disable=SC2016
-sed -i -e 's/^iso_name=.*/iso_name="dotfiles"/' \
+sed -i -e 's/^iso_name=.*/iso_name="workspace"/' -e "s/^iso_version=.*/iso_version=\"$release\"/" \
     -e 's/^iso_label=.*/iso_label="DOTFILES_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"/' \
     -e 's/^iso_application=.*/iso_application="Dotfiles installer"/' "$profile/profiledef.sh"
 sed -i 's|^file_permissions=(|file_permissions=(\n  ["/root/installer/install.sh"]="0:0:755"\n  ["/root/installer/ui.sh"]="0:0:755"\n  ["/root/installer/start.sh"]="0:0:755"|' "$profile/profiledef.sh"
@@ -134,7 +137,7 @@ fi
 if $dev; then
     # Named apart so a dev ISO, with an SSH key and Wi-Fi passwords, is never
     # mistaken for a release.
-    sed -i 's/^iso_name=.*/iso_name="dotfiles-DEV"/' "$profile/profiledef.sh"
+    sed -i 's/^iso_name=.*/iso_name="workspace-DEV"/' "$profile/profiledef.sh"
     key="$(find "$HOME/.ssh" -maxdepth 1 -name "id_*.pub" | sort | sed -n 1p)"
     mkdir -p "$profile/airootfs/root/.ssh"
     cp "$key" "$profile/airootfs/root/.ssh/authorized_keys"

@@ -109,6 +109,24 @@ custom_packages() {
     } | sort -u
 }
 
+# A retired GitHub app can still be installed. An AUR package with the same
+# name must not take it over when it disappears from the manifest.
+aur_exclusions() {
+    local repo package
+    {
+        custom_packages
+        if [[ -f $DOTFILES_STATE/custom-built ]]; then
+            while read -r repo _; do
+                [[ $repo == */* && $repo != rebuild/* && $repo != owned/* ]] || continue
+                package=${repo##*/}
+                if pacman -Q "$package" &>/dev/null; then
+                    printf '%s\n' "$package"
+                fi
+            done <"$DOTFILES_STATE/custom-built"
+        fi
+    } | sort -u
+}
+
 managed_packages() {
     { official_packages; aur_packages; custom_packages; } | sort -u
 }

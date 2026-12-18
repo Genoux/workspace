@@ -76,8 +76,6 @@ hl.layer_rule({ name = "component-gallery", blur = true, ignore_alpha = 0.3, no_
 
 
 hl.layer_rule({ name = "capture-preview", animation = "slide", match = { namespace = "^(capture-preview)$" } })
-hl.window_rule({ name = "offhand-console", float = true, match = { class = "^(offhand-console)$" } })
-hl.layer_rule({ name = "offhand-overlay", blur = true, blur_popups = true, ignore_alpha = 0.1, animation = "fade", match = { namespace = "^(offhand-overlay)$" } })
 
 hl.window_rule({ name = "noted", float = true, center = true, size = "800 640", rounding = 18, border_size = 0, match = { class = "^(noted)$" } })
 -- focus-noted: give Noted keyboard focus whenever its panel appears. Wayland

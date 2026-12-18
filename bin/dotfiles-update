@@ -140,7 +140,7 @@ sync_packages() {
     local -a official aur ignore
     mapfile -t official < <(official_packages)
     mapfile -t aur < <(aur_packages)
-    mapfile -t ignore < <(custom_packages)
+    mapfile -t ignore < <(aur_exclusions)
 
     # Only what is missing: --needed would print a "skipping" line per installed
     # package. pacman -T honours provides, so yay-bin satisfies yay.
@@ -232,7 +232,7 @@ stage_apply() {
     sync_packages
     warn_if_reboot_pending
     step "Custom apps"
-    if ! "$DOTFILES_PATH/bin/dotfiles-custom"; then
+    if ! "$DOTFILES_PATH/bin/dotfiles-custom" --update; then
         AUR_WARNING="${AUR_WARNING:+$AUR_WARNING; }some custom apps failed to build; retried on the next update"
     fi
     report_dropped_packages

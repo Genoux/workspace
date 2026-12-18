@@ -1,6 +1,5 @@
-# Custom packages built from source with makepkg, one "owner/repo" GitHub
-# path per line. Each repo must have a PKGBUILD at its root. Built last, via
-# `dotfiles packages custom` (requires GitHub authentication for private
-# repos — see lib/package/custom.sh).
+# Preinstalled GitHub packages, one public owner/repo per line. Each repository
+# supplies its own PKGBUILD at the root. The package name must match the repo.
+# Run `dotfiles custom` to reinstall a listed app after removing it.
 
 Genoux/offhand

@@ -12,8 +12,6 @@ repo_dir="$(readlink -m "${2:?usage: build-repo.sh <dotfiles checkout> <output d
 here="$(dirname "$(readlink -f "$0")")"
 work="$repo_dir.work"
 source "$here/sources.sh"
-# shellcheck source=../../lib/custom-recipe.sh
-source "$here/../../lib/custom-recipe.sh"
 
 DOTFILES_PATH="$dotfiles"
 DOTFILES_STATE="$work"
@@ -51,19 +49,8 @@ prepare_sources() {
             cp "$cached/$file" "$work/src/rebuild-sources/$name/"
         done < <(git -C "$cached" ls-files --others -- ':!out')
     done < <(rebuild_entries)
-    local repository checkout recipe_dir recipe_revision
-    while IFS= read -r repository; do
-        # The ISO is public: a private repo would publish its code there.
-        if [[ $(gh repo view "$repository" --json isPrivate --jq .isPrivate) != false ]]; then
-            echo "error: $repository is private or unreachable; custom.package must list public repos" >&2
-            exit 1
-        fi
-        checkout="$work/src/custom/${repository##*/}"
-        gh repo clone "$repository" "$checkout" -- --quiet --depth 1
-        prepare_custom_recipe "$repository" "$checkout" "$checkout"
-        [[ -s $recipe_dir/PKGBUILD ]] || { echo "error: $repository has no PKGBUILD" >&2; return 1; }
-        printf '%s %s\n' "$repository" "$recipe_revision"
-    done < <(manifest_entries "$PACKAGES_DIR/custom.package") >"$repo_dir/custom-built"
+    manifest_entries "$PACKAGES_DIR/custom.package" |
+        prepare_custom_repos "$work/src/custom" >"$repo_dir/custom-built"
     local name
     while IFS= read -r name; do
         printf 'owned/%s %s\n' "$name" "$(owned_revision "$name")"
