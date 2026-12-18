@@ -83,7 +83,7 @@ prepare_snapshot() {
 move_checkout() {
     local checkout="$1" newest
     if [[ $(install_mode) == managed ]]; then
-        git -C "$checkout" fetch --quiet --tags --force origin
+        fetch_releases "$checkout"
         newest="$(git -C "$checkout" tag -l '[0-9]*' --sort=-v:refname | sed -n 1p)"
         [[ -n $newest ]] || die "no release tags in $checkout"
         if [[ $(git -C "$checkout" describe --tags --exact-match 2>/dev/null) != "$newest" ]]; then

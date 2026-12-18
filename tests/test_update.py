@@ -82,12 +82,13 @@ def system(tmp_path):
 
     env = {"HOME": str(home), "USER": "tester", "PATH": f"{stubs}:{os.environ['PATH']}", "GIT_CONFIG_GLOBAL": "/dev/null"}
 
-    def release(tag, change=None):
+    def release(tag, change=None, notes=None):
         if change:
             change(source)
         git(source, "add", "-A")
         git(source, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", tag)
-        git(source, "-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", tag, "-m", tag)
+        git(source, "-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", tag, "-m", tag,
+            *(["-m", notes] if notes else []))
         git(source, "push", "-q", "--tags", str(tmp_path / "origin.git"), "main")
 
     def update(*args, check=True, extra_env=None):
@@ -100,10 +101,11 @@ def system(tmp_path):
             raise AssertionError(f"exit {result.returncode}\n{result.output}")
         return result
 
-    def check_updates():
+    def check_updates(*args, expected=0):
         result = subprocess.run(
-            [str(clone / "bin/dotfiles"), "check"], env=env, capture_output=True, text=True, check=True,
+            [str(clone / "bin/dotfiles"), "check", *args], env=env, capture_output=True, text=True,
         )
+        assert result.returncode == expected, result.stderr
         return result.stdout, json.loads((home / ".local/state/dotfiles/check.json").read_text())
 
     subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "origin.git")], check=True)
@@ -122,6 +124,44 @@ def system(tmp_path):
 
 def described(clone):
     return subprocess.run(["git", "-C", str(clone), "describe", "--tags"], capture_output=True, text=True).stdout.strip()
+
+
+def test_iso_tag_stays_on_the_installed_commit_until_update(system):
+    clone = system.clone
+    git(clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-m", "ISO bundle")
+    git(clone, "tag", "-f", "2026.01.01.1")
+    for _ in range(2):
+        _, state = system.check_updates()
+        assert state["current"] == state["latest"] == "2026.01.01.1"
+        assert not state["release_available"]
+        assert state["warning"] is None
+    system.release("2026.01.02.1", notes="- fix: a new release")
+    assert system.check_updates()[1]["release_available"]
+    system.update()
+    assert described(clone) == "2026.01.02.1"
+
+
+def test_first_online_retries_and_includes_skipped_releases(system, tmp_path):
+    system.release("2026.01.02.1", notes="- fix(audio): restore output")
+    system.release("2026.01.03.1", notes="- feat: review changes")
+    notify = tmp_path / "stubs/notify-send"
+    notify.write_text('#!/bin/sh\necho "$*" >> "$HOME/notifications"\n')
+    notify.chmod(0o755)
+    origin = tmp_path / "origin.git"
+    offline = origin.rename(tmp_path / "offline.git")
+    _, state = system.check_updates("--first-online", expected=75)
+    assert state["warning"] == "Could not check Workspace"
+    offline.rename(origin)
+    _, state = system.check_updates("--first-online")
+    assert state["current"] == "2026.01.01.1"
+    assert state["latest"] == "2026.01.03.1"
+    assert state["release_notes"] == (
+        "2026.01.03.1\n- feat: review changes\n\n2026.01.02.1\n- fix(audio): restore output"
+    )
+    system.release("2026.01.04.1")
+    assert system.check_updates("--first-online") == ("", state)
+    assert len((system.home / "notifications").read_text().splitlines()) == 1
+    assert system.check_updates()[1]["latest"] == "2026.01.04.1"
 
 
 def test_check_reports_unreachable_sources_and_recovers(system, tmp_path):
