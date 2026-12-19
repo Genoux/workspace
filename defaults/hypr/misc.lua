@@ -16,6 +16,7 @@ hl.config({
     initial_workspace_tracking = false,
     focus_on_activate = true,
     render_unfocused_fps = 60,
+    bell_sound = "none",
   },
 
   xwayland = {
