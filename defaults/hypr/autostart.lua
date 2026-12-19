@@ -20,7 +20,6 @@ local startupCommands = {
   "gsettings set org.gnome.desktop.wm.preferences button-layout ':'",
   "system-wallpaper --if-missing",
   "system-bluetooth-reconnect",
-  "wl-paste -p --watch wl-copy -pc",
   "system-clipboard watch",
   -- Noted waits hidden so SUPER+Z opens it instantly.
   [[test -x "$HOME/.local/bin/noted" && app2unit -- "$HOME/.local/bin/noted" --hidden]],

@@ -17,6 +17,9 @@ hl.config({
     focus_on_activate = true,
     render_unfocused_fps = 60,
     bell_sound = "none",
+    -- Not `wl-paste -p --watch wl-copy -pc`: clearing primary makes GTK4 text
+    -- fields drop their selection the moment it is made.
+    middle_click_paste = false,
   },
 
   xwayland = {
