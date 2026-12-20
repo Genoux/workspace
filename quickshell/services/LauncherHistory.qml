@@ -79,13 +79,6 @@ Singleton {
         }
     }
 
-    function recentEntries() {
-        return recentIds
-            // An uninstalled app lingers in history and has no index entry.
-            .map((entryId) => searchIndex.get(entryId)?.entry)
-            .filter((entry) => !!entry)
-    }
-
     // Tier ahead of recency: an app whose NAME opens with the query outranks
     // one that merely mentions it in a category, however recently that one ran.
     // Matching still spans the whole haystack, only the ordering is tiered.
@@ -101,18 +94,9 @@ Singleton {
     }
 
     function search(normalizedQuery, limit) {
+        // An empty query matches every app at one tier, so it lists recent
+        // apps first and then the rest by name.
         const terms = normalizedQuery.split(/\s+/).filter((term) => term.length > 0)
-        if (terms.length === 0) {
-            const recent = recentEntries()
-            if (recent.length > 0)
-                return recent
-            // A fresh install has no history yet: the apps by name, not "No Results".
-            return Array.from(searchIndex.values())
-                .sort((left, right) => left.name.localeCompare(right.name))
-                .slice(0, limit)
-                .map((indexed) => indexed.entry)
-        }
-
         return Array.from(searchIndex.values())
             .map((indexed) => ({
                 indexed: indexed,
