@@ -14,9 +14,6 @@ local portalServices = {
 local startupCommands = {
   "quickshell -n",
   "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
-  -- hyprpm reports "outdated headers" even without -n until the first
-  -- `dotfiles update` builds the plugins, which a fresh install has not run.
-  "test -d /var/cache/hyprpm/$USER && hyprpm reload -n",
   "gsettings set org.gnome.desktop.wm.preferences button-layout ':'",
   "system-wallpaper --if-missing",
   "system-bluetooth-reconnect",

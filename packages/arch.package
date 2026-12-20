@@ -67,14 +67,12 @@ docker
 # --- Hyprland / QuickShell desktop ---
 wtype
 hyprland
-hyprpm
 hyprlang
 hypridle
 hyprpicker
 hyprshot
 cmake
 meson
-# ^ cmake/meson: build deps for `hyprpm` plugin builds (lib/hyprland-plugins.sh)
 quickshell
 qt6-5compat
 # ^ qt6-5compat: Qt5Compat.GraphicalEffects, imported by the shell's QML (ColorOverlay);
