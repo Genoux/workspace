@@ -22,6 +22,10 @@ ShellRoot {
         online: Services.Network.isOnline
     }
 
+    Services.IconThemeRestart {
+        locked: SessionLock.sessionLocked
+    }
+
     IpcHandler {
         target: "clipboard"
 
