@@ -132,11 +132,12 @@ Item {
             ListView {
                 id: results
 
-                // The clip ends a padding above the panel's edge, like the
-                // field's top, so a row scrolling out is cut there and not flat
-                // against the glass's rim.
+                // Rows scroll to the panel's edge and fade there; the padding
+                // is a content margin, so it shows only below the last row.
                 anchors.fill: parent
-                anchors.bottomMargin: StyleLauncher.padding
+                bottomMargin: StyleLauncher.padding
+                layer.enabled: contentHeight > height
+                layer.effect: PanelEdgeFade { view: results }
                 model: ScriptModel {
                     values: root.filteredEntries
                 }
