@@ -47,7 +47,6 @@ def system(tmp_path):
     (source / "packages/aur.package").write_text("some-aur-app\n")
     (source / "packages/custom.package").write_text("owner/flow\n")
     (source / "packages/zsh-plugins.package").write_text("")
-    (source / "packages/hyprland-plugins.package").write_text("")
     (source / "system").mkdir()
     (source / "system/.gitkeep").write_text("")
     (source / "migrations").mkdir()
